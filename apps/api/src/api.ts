@@ -11,6 +11,13 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import type { AssetsFetcher, AuthConfig } from "./auth/index.ts";
+import {
+  createAuthRuntime,
+  makeAssetsFallbackRoutes,
+  makeAuthMiddleware,
+  makeAuthRoutes,
+} from "./auth/index.ts";
 import {
   Notifier,
   createChannel,
@@ -37,6 +44,8 @@ export interface PigeonApiDeps {
   readonly webhookTimeoutMs?: number;
   readonly fetch?: typeof globalThis.fetch;
   readonly isDev: boolean;
+  readonly auth: AuthConfig;
+  readonly assets?: AssetsFetcher | undefined;
 }
 
 export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
@@ -262,6 +271,10 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     fetch: deps.fetch,
   });
 
+  const authRuntime = createAuthRuntime(deps.auth);
+  const AuthRoutes = makeAuthRoutes(authRuntime, deps.isDev);
+  const AuthMiddleware = makeAuthMiddleware(authRuntime, deps.isDev);
+
   const ApiLayer = HttpApiBuilder.layer(PigeonApi).pipe(
     Layer.provide(HealthLive),
     Layer.provide(PingLive),
@@ -274,5 +287,8 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     Layer.provide(HttpPlatform.layer),
   );
 
-  return Layer.mergeAll(ApiLayer, DevEmailRoute);
+  const BaseRoutes = Layer.mergeAll(ApiLayer, DevEmailRoute, AuthRoutes, AuthMiddleware);
+  const AssetsRoutes = deps.assets ? makeAssetsFallbackRoutes(deps.assets) : Layer.empty;
+
+  return Layer.mergeAll(BaseRoutes, AssetsRoutes);
 };
