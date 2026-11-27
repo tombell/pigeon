@@ -53,7 +53,7 @@ pnpm dev
 
 ### 3. One-command deploy
 
-Authenticate with Cloudflare either via `pnpm exec alchemy login` or by setting `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`, configure `PIGEON_ALERT_EMAIL`, `PIGEON_FROM_EMAIL`, `PIGEON_AUTH_SECRET` (and optionally `PIGEON_DOMAIN`), then deploy:
+Authenticate with Cloudflare either via `pnpm exec alchemy login` or by setting `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`, configure `PIGEON_ALERT_EMAIL`, `PIGEON_FROM_EMAIL`, your authentication mode (`PIGEON_AUTH_MODE=access` or `PIGEON_AUTH_MODE=password`, see [Authentication & Security](#authentication--security)), and optionally `PIGEON_DOMAIN`, then deploy:
 
 ```bash
 pnpm deploy
@@ -66,6 +66,57 @@ To tear down the stack:
 ```bash
 pnpm destroy
 ```
+
+## Authentication & Security
+
+Pigeon is designed for a single self-hosted operator. Authentication is enforced inside the API Worker middleware — not just the React app — and **fails closed** whenever credentials are missing, invalid, or misconfigured. Exactly one authentication mode is active in a given deployment (`PIGEON_AUTH_MODE=access` or `PIGEON_AUTH_MODE=password`).
+
+### Recommended Production Setup: Cloudflare Access (`PIGEON_AUTH_MODE=access`)
+
+Cloudflare Access is free for up to 50 users and is the recommended zero-password setup for production deployments.
+
+1. In the **Cloudflare Zero Trust** dashboard, go to **Access → Applications → Add an application → Self-hosted**.
+2. Set the application domain to your Pigeon hostname (for example `pigeon.example.com`) covering the dashboard and `/api/*`.
+3. Add an **Allow** policy for your operator identity (for example, your email address or GitHub/Google IdP login).
+4. **Keep `/ping/*` unauthenticated**: add a second Self-hosted Access application (or path-scoped **Bypass** policy) for `pigeon.example.com/ping/*` with Action **Bypass** → **Everyone** so cron jobs and backup scripts can hit `/ping/:key` without Cloudflare Access credentials. If you monitor health externally, you can also bypass `/api/health`.
+5. Copy the **Team Domain** (`<team>.cloudflareaccess.com`) and the application's **Application Audience (AUD) Tag** into `.env`:
+
+```bash
+PIGEON_AUTH_MODE=access
+PIGEON_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
+PIGEON_ACCESS_AUD=<your-application-aud-tag>
+# Optional defense-in-depth email allowlist:
+# PIGEON_ACCESS_ALLOWED_EMAILS=you@example.com
+```
+
+On every protected request, the Worker verifies the `Cf-Access-Jwt-Assertion` RS256 signature against `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` using Web Crypto, validates `iss`, `aud`, `exp`, and `nbf`, and rejects missing or invalid tokens with `401 Unauthorized`.
+
+### Fallback Setup: Shared Secret / Password Session (`PIGEON_AUTH_MODE=password`)
+
+For local `alchemy dev` or deployments without Cloudflare Access, Pigeon supports a single-owner password login backed by an HMAC-SHA256 signed `HttpOnly` cookie:
+
+```bash
+PIGEON_AUTH_MODE=password
+PIGEON_AUTH_SECRET=<output of `openssl rand -hex 32`>
+```
+
+- Visiting any protected dashboard route while signed out redirects to `/login`.
+- Submitting `PIGEON_AUTH_SECRET` via `/login` (`POST /api/auth/login`) sets a signed `pigeon_session` cookie (`HttpOnly`, `SameSite=Lax`, and `Secure` in production).
+- Clicking **Sign out** (`POST /api/auth/logout`) clears the cookie immediately.
+- Password login is automatically disabled when `PIGEON_AUTH_MODE=access` is active.
+
+### Route Separation & Security Headers
+
+| Path                                                       | Access Policy                                                | Notes                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/ping/*`                                                  | **Public** (authorized by `ping_key` only)                   | Never requires Cloudflare Access or a session cookie in either mode.                                                             |
+| `/api/health`                                              | **Public**                                                   | Returns service/database health without operator data.                                                                           |
+| `/api/auth/session`, `/api/auth/login`, `/api/auth/logout` | **Auth surface**                                             | Session status, password login (`password` mode only), and cookie logout.                                                        |
+| `/api/*` (all other endpoints)                             | **Protected**                                                | Returns `401` with `@pigeon/contract` `Unauthorized` JSON (`{ "_tag": "Unauthorized", "message": "..." }`) when unauthenticated. |
+| `/login` and `/assets/*`                                   | **Public in `password` mode** (`/assets/*` always reachable) | Keeps login page assets loadable before sign-in.                                                                                 |
+| `/` and other SPA routes                                   | **Protected**                                                | Redirects to `/login` in `password` mode; returns `401` in `access` mode when unauthenticated.                                   |
+
+The Worker enforces same-origin checks on state-changing `/api/*` requests and attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` (on HTML routes), `Cache-Control: no-store` (on API responses), and `Strict-Transport-Security` (in production).
 
 ## Database Schema & Migrations
 

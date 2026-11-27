@@ -4,9 +4,13 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 
 import { AlertDispatcherLogLive } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
+import type { AssetsFetcher } from "./auth/index.ts";
+import { resolveAuthConfig } from "./auth/index.ts";
 import { runDueCheckSweep } from "./sweep.ts";
 
 export const PigeonDb = Cloudflare.D1.Database("PigeonDb", {
@@ -28,12 +32,21 @@ const workerProps: Cloudflare.Workers.WorkerProps = {
   assets: {
     directory: "./apps/web/dist",
     notFoundHandling: "single-page-application",
-    runWorkerFirst: ["/api/*", "/ping/*"],
+    // Run the Worker first for everything except hashed static assets so the
+    // Worker enforces auth on /api/* and the dashboard SPA while keeping
+    // /assets/* reachable unauthenticated for the fallback login page.
+    runWorkerFirst: ["/*", "!/assets/*"],
   },
 };
 if (process.env.PIGEON_DOMAIN) {
   workerProps.domain = { name: process.env.PIGEON_DOMAIN };
 }
+
+const isAssetsFetcher = (value: unknown): value is AssetsFetcher =>
+  typeof value === "object" &&
+  value !== null &&
+  "fetch" in value &&
+  typeof (value as { fetch?: unknown }).fetch === "function";
 
 export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker>()(
   "PigeonWorker",
@@ -41,6 +54,7 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
   Effect.gen(function* () {
     const db = yield* Cloudflare.D1.QueryDatabase(PigeonDb);
     const email = yield* Cloudflare.Email.Send(PigeonEmail);
+    const workerEnv = yield* Cloudflare.Workers.WorkerEnvironment;
 
     const isDev = yield* Alchemy.ALCHEMY_DEV;
     const fromEmail = yield* Config.String("PIGEON_FROM_EMAIL").pipe(
@@ -59,6 +73,32 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
         : configuredDomain.trim().length > 0
           ? `https://${configuredDomain.trim()}`
           : null;
+
+    const rawAuthMode = yield* Config.String("PIGEON_AUTH_MODE").pipe(Config.option);
+    const rawAuthSecret = yield* Config.Redacted("PIGEON_AUTH_SECRET").pipe(Config.option);
+    const rawAccessTeamDomain = yield* Config.String("PIGEON_ACCESS_TEAM_DOMAIN").pipe(
+      Config.option,
+    );
+    const rawAccessAud = yield* Config.String("PIGEON_ACCESS_AUD").pipe(Config.option);
+    const rawAccessAllowedEmails = yield* Config.String("PIGEON_ACCESS_ALLOWED_EMAILS").pipe(
+      Config.option,
+    );
+
+    const auth = resolveAuthConfig({
+      rawMode: Option.getOrUndefined(rawAuthMode),
+      secret: Option.getOrUndefined(Option.map(rawAuthSecret, Redacted.value)),
+      teamDomain: Option.getOrUndefined(rawAccessTeamDomain),
+      audience: Option.getOrUndefined(rawAccessAud),
+      allowedEmails: Option.getOrUndefined(rawAccessAllowedEmails),
+      isDev,
+    });
+
+    if (auth.mode === "misconfigured") {
+      yield* Effect.logWarning("Pigeon auth is misconfigured and will fail closed", {
+        configuredMode: auth.configuredMode,
+        reason: auth.reason,
+      });
+    }
 
     yield* Cloudflare.Workers.cron("* * * * *", (controller) =>
       runDueCheckSweep(db, {
@@ -81,6 +121,8 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
       ),
     );
 
+    const assets = isAssetsFetcher(workerEnv.ASSETS) ? workerEnv.ASSETS : undefined;
+
     const fetch = yield* HttpRouter.toHttpEffect(
       makePigeonHttpLayer({
         db,
@@ -89,6 +131,8 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
         alertEmail,
         publicUrl,
         isDev,
+        auth,
+        assets,
       }),
     );
 

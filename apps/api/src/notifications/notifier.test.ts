@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
 import { makePigeonHttpLayer } from "../api.ts";
+import { createSessionToken } from "../auth/index.ts";
 import { DEFAULT_EMAIL_CHANNEL_ID, createChannel, makeNotifier, updateChannel } from "./index.ts";
 import type {
   DbClient,
@@ -484,6 +485,9 @@ describe("Channels HTTP API & test notification endpoint", () => {
     const sentEmails: Array<Cloudflare.Email.SendEmailMessage> = [];
     let shouldFailEmail = false;
 
+    const testSecret = "test-notifier-secret";
+    const sessionToken = await createSessionToken(testSecret);
+
     const apiLayer = makePigeonHttpLayer({
       db,
       email: {
@@ -499,6 +503,11 @@ describe("Channels HTTP API & test notification endpoint", () => {
       alertEmail: "ops@example.com",
       publicUrl: "https://pigeon.example.com",
       isDev: false,
+      auth: {
+        mode: "password",
+        secret: testSecret,
+        secureCookie: false,
+      },
     }).pipe(
       Layer.provide(RuntimeContext.phantom),
       Layer.provide(FileSystem.layerNoop({})),
@@ -510,8 +519,11 @@ describe("Channels HTTP API & test notification endpoint", () => {
     try {
       const testRuntimeContext = makeStubRuntimeContext();
       const mockFetch: typeof globalThis.fetch = (input, init) => {
-        const request =
+        const baseRequest =
           typeof input === "object" && "method" in input ? input : new Request(input, init);
+        const headers = new Headers(baseRequest.headers);
+        headers.set("cookie", `pigeon_session=${sessionToken}`);
+        const request = new Request(baseRequest, { headers });
         return handler(request, testRuntimeContext);
       };
 
