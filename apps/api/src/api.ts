@@ -1,5 +1,5 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import { PigeonApi } from "@pigeon/contract";
+import { ChannelNotFound, CheckNotFound, PigeonApi, Unauthorized } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
 import * as Effect from "effect/Effect";
 import * as Etag from "effect/http/Etag";
@@ -54,17 +54,158 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
       .handle("get", ({ params }) =>
         Effect.succeed({
           ok: true,
-          slug: params.slug,
+          pingKey: params.key,
+          kind: "success" as const,
           receivedAt: new Date().toISOString(),
         }),
       )
       .handle("post", ({ params }) =>
         Effect.succeed({
           ok: true,
-          slug: params.slug,
+          pingKey: params.key,
+          kind: "success" as const,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("startGet", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "start" as const,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("start", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "start" as const,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("failGet", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "fail" as const,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("fail", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "fail" as const,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("exitCodeGet", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "exit_code" as const,
+          exitCode: params.exitCode,
+          receivedAt: new Date().toISOString(),
+        }),
+      )
+      .handle("exitCode", ({ params }) =>
+        Effect.succeed({
+          ok: true,
+          pingKey: params.key,
+          kind: "exit_code" as const,
+          exitCode: params.exitCode,
           receivedAt: new Date().toISOString(),
         }),
       ),
+  );
+
+  const ChecksLive = HttpApiBuilder.group(PigeonApi, "checks", (handlers) =>
+    handlers
+      .handle("list", () => Effect.succeed({ checks: [] }))
+      .handle("get", ({ params }) =>
+        Effect.fail(
+          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+        ),
+      )
+      .handle("create", () => Effect.fail(new Unauthorized({ message: "Not implemented yet" })))
+      .handle("update", ({ params }) =>
+        Effect.fail(
+          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+        ),
+      )
+      .handle("pause", ({ params }) =>
+        Effect.fail(
+          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+        ),
+      )
+      .handle("resume", ({ params }) =>
+        Effect.fail(
+          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+        ),
+      )
+      .handle("delete", ({ params }) =>
+        Effect.fail(
+          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+        ),
+      ),
+  );
+
+  const PingsLive = HttpApiBuilder.group(PigeonApi, "pings", (handlers) =>
+    handlers.handle("list", ({ params }) =>
+      Effect.fail(
+        new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
+      ),
+    ),
+  );
+
+  const ChannelsLive = HttpApiBuilder.group(PigeonApi, "channels", (handlers) =>
+    handlers
+      .handle("list", () => Effect.succeed({ channels: [] }))
+      .handle("get", ({ params }) =>
+        Effect.fail(
+          new ChannelNotFound({
+            channelId: params.id,
+            message: `Channel ${params.id} not found`,
+          }),
+        ),
+      )
+      .handle("create", () => Effect.fail(new Unauthorized({ message: "Not implemented yet" })))
+      .handle("update", ({ params }) =>
+        Effect.fail(
+          new ChannelNotFound({
+            channelId: params.id,
+            message: `Channel ${params.id} not found`,
+          }),
+        ),
+      )
+      .handle("delete", ({ params }) =>
+        Effect.fail(
+          new ChannelNotFound({
+            channelId: params.id,
+            message: `Channel ${params.id} not found`,
+          }),
+        ),
+      )
+      .handle("test", ({ params }) =>
+        Effect.fail(
+          new ChannelNotFound({
+            channelId: params.id,
+            message: `Channel ${params.id} not found`,
+          }),
+        ),
+      ),
+  );
+
+  const DashboardLive = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
+    handlers.handle("summary", () =>
+      Effect.succeed({
+        counts: { total: 0, new: 0, up: 0, grace: 0, down: 0, paused: 0 },
+        recentlyDown: [],
+        upcomingDeadlines: [],
+        recentNotifications: [],
+        generatedAt: new Date().toISOString(),
+      }),
+    ),
   );
 
   const DevEmailRoute = HttpRouter.add(
@@ -116,6 +257,10 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   const ApiLayer = HttpApiBuilder.layer(PigeonApi).pipe(
     Layer.provide(HealthLive),
     Layer.provide(PingLive),
+    Layer.provide(ChecksLive),
+    Layer.provide(PingsLive),
+    Layer.provide(ChannelsLive),
+    Layer.provide(DashboardLive),
     Layer.provide(Etag.layerWeak),
     Layer.provide(HttpPlatform.layer),
   );
