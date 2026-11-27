@@ -1,0 +1,16 @@
+{
+  "name": "@pigeon/core",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pigeon/contract": "workspace:*",
+    "effect": "^4.1.7"
+  }
+}
