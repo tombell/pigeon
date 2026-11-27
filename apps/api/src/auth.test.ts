@@ -32,17 +32,48 @@ const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
     set: (id) => Effect.succeed(id),
   });
 
-const makeMockDb = (): DbClient<RuntimeContext> => {
-  const statement: DbPreparedStatement<RuntimeContext> = {
-    bind: () => statement,
-    all: () => Effect.succeed({ results: [], success: true }),
-    first: () => Effect.succeed(null),
-    run: () => Effect.succeed({ results: [], success: true }),
-  };
-  return {
-    prepare: () => statement,
-  };
+const MOCK_PING_CHECK_ROW = {
+  id: "chk_auth_test",
+  ping_key: "backup_key_1234",
+  name: "Backup Auth Test",
+  description: null,
+  tags: "[]",
+  schedule_type: "period",
+  period_seconds: 3600,
+  cron_expr: null,
+  timezone: null,
+  grace_seconds: 300,
+  status: "up",
+  last_ping_at: "2026-11-27T20:00:00.000Z",
+  last_start_at: null,
+  next_deadline_at: "2026-11-27T21:00:00.000Z",
+  current_incident_id: null,
+  status_changed_at: "2026-11-27T20:00:00.000Z",
+  created_at: "2026-11-27T19:00:00.000Z",
+  updated_at: "2026-11-27T20:00:00.000Z",
 };
+
+const makeMockDb = (): DbClient<RuntimeContext> => ({
+  prepare: (query: string) => {
+    const makeStmt = (
+      params: ReadonlyArray<unknown> = [],
+    ): DbPreparedStatement<RuntimeContext> => ({
+      bind: (...values) => makeStmt(values),
+      all: () => Effect.succeed({ results: [], success: true }),
+      first: <T>() =>
+        Effect.sync(() => {
+          if (query.includes("WHERE ping_key = ?") && params[0] === MOCK_PING_CHECK_ROW.ping_key) {
+            const serialized = JSON.stringify(MOCK_PING_CHECK_ROW);
+            const parsed: T = JSON.parse(serialized);
+            return parsed;
+          }
+          return null;
+        }),
+      run: () => Effect.succeed({ results: [], success: true, meta: { changes: 1 } }),
+    });
+    return makeStmt();
+  },
+});
 
 const makeMockEmail = (): EmailTransport<RuntimeContext> => ({
   send: () => Effect.void,

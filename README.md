@@ -67,6 +67,53 @@ To tear down the stack:
 pnpm destroy
 ```
 
+## Ping Ingestion (`/ping/*`)
+
+Pigeon exposes a lightweight, unauthenticated public ping surface authorized solely by each check's unlisted `ping_key`. Every route accepts both `GET` and `POST`, returns a small JSON body with `Cache-Control: no-store`, and responds `404` for unknown keys.
+
+### Routes & `curl` Examples
+
+Replace `https://pigeon.example.com` and `<PING_KEY>` with your deployment URL and check ping key:
+
+| Route                  | Methods       | Meaning                                                                                                    |
+| ---------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/ping/:key`           | `GET`, `POST` | **Success** — marks the job `up` and schedules the next deadline                                           |
+| `/ping/:key/start`     | `GET`, `POST` | **Start** — opens a run (`last_start_at`) so the finishing ping records `duration_ms`                      |
+| `/ping/:key/fail`      | `GET`, `POST` | **Fail** — marks the job `down` immediately and triggers a `fail` notification                             |
+| `/ping/:key/:exitCode` | `GET`, `POST` | **Exit code** (`0`–`255`) — `0` is treated as **success**; any non-zero (`1`–`255`) is treated as **fail** |
+
+```bash
+# Success ping (GET)
+curl -fsS -m 10 --retry 3 "https://pigeon.example.com/ping/<PING_KEY>"
+
+# Success ping with log snippet (POST, truncated to 10 KB UTF-8)
+curl -fsS -m 10 --retry 3 --data-raw "Backup finished: 1.4 GB uploaded" \
+  "https://pigeon.example.com/ping/<PING_KEY>"
+
+# Start ping (opens a run for duration tracking)
+curl -fsS -m 10 --retry 3 -X POST "https://pigeon.example.com/ping/<PING_KEY>/start"
+
+# Explicit failure ping with error output
+curl -fsS -m 10 --retry 3 --data-raw "pg_dump exited with error" \
+  "https://pigeon.example.com/ping/<PING_KEY>/fail"
+
+# Exit-code ping (0 = success, 1-255 = failure)
+/usr/local/bin/nightly-backup.sh
+EXIT_CODE=$?
+curl -fsS -m 10 --retry 3 -X POST "https://pigeon.example.com/ping/<PING_KEY>/${EXIT_CODE}"
+```
+
+### Semantics & Workers Free Tier Budget
+
+- **Body truncation**: Optional `POST` request bodies are stored in `pings.body` truncated cleanly on UTF-8 boundaries to **10,240 bytes (10 KB)** — oversized payloads are truncated, never rejected.
+- **Diagnostics**: Each ping records timestamp, kind, optional exit code, `duration_ms` (computed from `last_start_at` when a finishing ping follows `/start`), client IP (`CF-Connecting-IP` / `X-Forwarded-For`), and `User-Agent`.
+- **State transitions & `next_deadline_at`**:
+  - **Success (`/ping/:key` or exit code `0`)**: Transitions `new | up | grace | down` → `up`, clears `last_start_at`, recalculates `next_deadline_at` via `@pigeon/core` (period or timezone-aware cron), and dispatches a `recovery` alert via `Notifier` if the check was `down`.
+  - **Fail (`/ping/:key/fail` or non-zero exit code)**: Transitions `new | up | grace` → `down`, clears `last_start_at`, sets `next_deadline_at = NULL` (the check remains `down` without further sweep re-alerts until a recovery ping arrives), opens a new incident, and dispatches a `fail` alert via `Notifier`.
+  - **Paused checks**: Pings are accepted (`200 OK`) and recorded in `pings` for diagnostics, but the check remains `paused` with `next_deadline_at = NULL` and emits no notifications.
+  - **Unknown keys**: Return `404 Not Found` with `{ "_tag": "PingKeyNotFound", ... }`.
+- **Workers Free 10 ms CPU budget**: Each ping performs only one indexed `checks(ping_key)` lookup (`idx_checks_ping_key`), one `INSERT INTO pings`, and one primary-key `UPDATE checks`. The due-check sweep never runs on the ping path.
+
 ## Authentication & Security
 
 Pigeon is designed for a single self-hosted operator. Authentication is enforced inside the API Worker middleware — not just the React app — and **fails closed** whenever credentials are missing, invalid, or misconfigured. Exactly one authentication mode is active in a given deployment (`PIGEON_AUTH_MODE=access` or `PIGEON_AUTH_MODE=password`).
