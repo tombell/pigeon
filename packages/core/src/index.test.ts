@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { isAlertableStatus, SERVICE_NAME } from "./index.ts";
 
 describe("@pigeon/core smoke test", () => {

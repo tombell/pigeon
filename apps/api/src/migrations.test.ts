@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+
 import { describe, expect, it } from "vitest";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");

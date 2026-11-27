@@ -2,12 +2,12 @@ import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelNotFound, CheckNotFound, PigeonApi, Unauthorized } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
 import * as Effect from "effect/Effect";
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Etag from "effect/http/Etag";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
