@@ -27,7 +27,7 @@ describe("D1 SQL migrations", () => {
     const db = openMigratedDb();
 
     const meta = db.prepare("SELECT value FROM _pigeon_meta WHERE key = ?").get("schema_version");
-    expect(meta?.value).toBe("0002");
+    expect(meta?.value).toBe("0003");
 
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -293,21 +293,21 @@ describe("D1 SQL migrations", () => {
        VALUES ('n-3', 'chk-1', 'ch-email', 'inc-2', 'down', 'sent')`,
     ).run();
 
-    // Repeated test notifications (incident_id = NULL) and fail notifications are allowed.
+    // Repeated test notifications (incident_id = NULL) and channel-only test notifications (check_id = NULL) are allowed.
     db.prepare(
       `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status)
        VALUES ('n-test-1', 'chk-1', 'ch-discord', NULL, 'test', 'sent')`,
     ).run();
     db.prepare(
       `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status)
-       VALUES ('n-test-2', 'chk-1', 'ch-discord', NULL, 'test', 'sent')`,
+       VALUES ('n-test-2', NULL, 'ch-discord', NULL, 'test', 'sent')`,
     ).run();
     db.prepare(
       `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status, error)
        VALUES ('n-fail-1', 'chk-1', 'ch-discord', NULL, 'fail', 'failed', 'HTTP 502 Bad Gateway')`,
     ).run();
 
-    // `down` without incident_id fails; `test` with incident_id fails.
+    // `down` without incident_id fails; `test` with incident_id fails; `fail` without check_id fails.
     expect(() =>
       db
         .prepare(
@@ -321,6 +321,14 @@ describe("D1 SQL migrations", () => {
         .prepare(
           `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status)
            VALUES ('n-bad-2', 'chk-1', 'ch-email', 'inc-1', 'test', 'pending')`,
+        )
+        .run(),
+    ).toThrow();
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status)
+           VALUES ('n-bad-3', NULL, 'ch-email', NULL, 'fail', 'pending')`,
         )
         .run(),
     ).toThrow();

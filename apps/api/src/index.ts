@@ -49,6 +49,16 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
     const alertEmail = yield* Config.String("PIGEON_ALERT_EMAIL").pipe(
       Config.withDefault("ops@pigeon.local"),
     );
+    const configuredPublicUrl = yield* Config.String("PIGEON_PUBLIC_URL").pipe(
+      Config.withDefault(""),
+    );
+    const configuredDomain = yield* Config.String("PIGEON_DOMAIN").pipe(Config.withDefault(""));
+    const publicUrl =
+      configuredPublicUrl.trim().length > 0
+        ? configuredPublicUrl.trim()
+        : configuredDomain.trim().length > 0
+          ? `https://${configuredDomain.trim()}`
+          : null;
 
     yield* Cloudflare.Workers.cron("* * * * *", (controller) =>
       runDueCheckSweep(db, {
@@ -77,6 +87,7 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
         email,
         fromEmail,
         alertEmail,
+        publicUrl,
         isDev,
       }),
     );
