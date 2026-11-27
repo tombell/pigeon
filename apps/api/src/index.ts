@@ -7,10 +7,11 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { AlertDispatcherLogLive } from "./alerts.ts";
+import { makeNotifierAlertDispatcherLayer } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
 import type { AssetsFetcher } from "./auth/index.ts";
 import { resolveAuthConfig } from "./auth/index.ts";
+import { makeNotifier } from "./notifications/index.ts";
 import { runDueCheckSweep } from "./sweep.ts";
 
 export const PigeonDb = Cloudflare.D1.Database("PigeonDb", {
@@ -100,11 +101,20 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
       });
     }
 
+    const notifier = makeNotifier({
+      db,
+      email,
+      fromEmail,
+      defaultAlertEmail: alertEmail,
+      publicUrl,
+    });
+    const AlertDispatcherNotifierLive = makeNotifierAlertDispatcherLayer(notifier);
+
     yield* Cloudflare.Workers.cron("* * * * *", (controller) =>
       runDueCheckSweep(db, {
         now: new Date(controller.scheduledTime),
       }).pipe(
-        Effect.provide(AlertDispatcherLogLive),
+        Effect.provide(AlertDispatcherNotifierLive),
         Effect.tap((summary) =>
           Effect.logInfo("Pigeon scheduled sweep completed", {
             cron: controller.cron,

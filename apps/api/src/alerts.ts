@@ -1,6 +1,12 @@
+import { CheckId } from "@pigeon/contract";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+
+import type { NotifierService } from "./notifications/index.ts";
+
+const decodeCheckIdSync = Schema.decodeUnknownSync(CheckId);
 
 /**
  * Domain event emitted once per incident when a check transitions into `down`
@@ -45,3 +51,35 @@ export const AlertDispatcherLogLive = Layer.succeed(AlertDispatcher, {
       transitionedAt: event.transitionedAt,
     }),
 });
+
+/**
+ * Concrete `AlertDispatcher` layer backed by the real `Notifier` service
+ * (Cloudflare Email Sending + webhooks with per-incident deduplication).
+ */
+export const makeNotifierAlertDispatcherLayer = <R = never>(
+  notifier: NotifierService<R>,
+): Layer.Layer<AlertDispatcher, never, R> =>
+  Layer.effect(
+    AlertDispatcher,
+    Effect.gen(function* () {
+      const services = yield* Effect.context<R>();
+      return {
+        dispatchDownAlert: (event) =>
+          notifier
+            .notifyCheck({
+              check: {
+                id: decodeCheckIdSync(event.checkId),
+                name: event.checkName,
+                status: "down",
+                lastPingAt: event.lastPingAt,
+                nextDeadlineAt: null,
+                currentIncidentId: event.incidentId,
+              },
+              event: "down",
+              incidentId: event.incidentId,
+              occurredAt: event.transitionedAt,
+            })
+            .pipe(Effect.provide(services), Effect.asVoid),
+      };
+    }),
+  );

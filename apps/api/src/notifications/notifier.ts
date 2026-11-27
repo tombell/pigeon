@@ -241,7 +241,7 @@ const hasPriorDownNotification = <R>(
     .prepare(
       `SELECT 1 AS found
        FROM notifications
-       WHERE check_id = ? AND incident_id = ? AND event = 'down'
+       WHERE check_id = ? AND incident_id = ? AND event IN ('down', 'fail')
        LIMIT 1`,
     )
     .bind(checkId, incidentId)

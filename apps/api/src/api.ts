@@ -1,4 +1,4 @@
-import { CheckNotFound, PigeonApi, Unauthorized } from "@pigeon/contract";
+import { PigeonApi } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Effect from "effect/Effect";
@@ -19,6 +19,17 @@ import {
   makeAuthRoutes,
 } from "./auth/index.ts";
 import {
+  createCheck,
+  deleteCheck,
+  getCheckById,
+  getDashboardSummary,
+  listCheckPings,
+  listChecks,
+  pauseCheck,
+  resumeCheck,
+  updateCheck,
+} from "./checks.ts";
+import {
   Notifier,
   createChannel,
   deleteChannel,
@@ -28,6 +39,7 @@ import {
   updateChannel,
 } from "./notifications/index.ts";
 import type { DbClient, EmailTransport } from "./notifications/index.ts";
+import { handleHttpPing } from "./ping.ts";
 
 const TestEmailPayload = Schema.Struct({
   to: Schema.optional(Schema.String),
@@ -46,6 +58,7 @@ export interface PigeonApiDeps {
   readonly isDev: boolean;
   readonly auth: AuthConfig;
   readonly assets?: AssetsFetcher | undefined;
+  readonly now?: () => Date;
 }
 
 export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
@@ -72,112 +85,119 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     ),
   );
 
+  const nowIso = () => (deps.now ? deps.now() : new Date()).toISOString();
+
   const PingLive = HttpApiBuilder.group(PigeonApi, "ping", (handlers) =>
-    handlers
-      .handle("get", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "success" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("post", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "success" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("startGet", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "start" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("start", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "start" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("failGet", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "fail" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("fail", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "fail" as const,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("exitCodeGet", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "exit_code" as const,
-          exitCode: params.exitCode,
-          receivedAt: new Date().toISOString(),
-        }),
-      )
-      .handle("exitCode", ({ params }) =>
-        Effect.succeed({
-          ok: true,
-          pingKey: params.key,
-          kind: "exit_code" as const,
-          exitCode: params.exitCode,
-          receivedAt: new Date().toISOString(),
-        }),
-      ),
+    Effect.gen(function* () {
+      const notifier = yield* Notifier;
+      return handlers
+        .handle("get", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "success" },
+            readBody: false,
+            now: deps.now,
+          }),
+        )
+        .handle("post", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "success" },
+            readBody: true,
+            now: deps.now,
+          }),
+        )
+        .handle("startGet", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "start" },
+            readBody: false,
+            now: deps.now,
+          }),
+        )
+        .handle("start", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "start" },
+            readBody: true,
+            now: deps.now,
+          }),
+        )
+        .handle("failGet", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "fail" },
+            readBody: false,
+            now: deps.now,
+          }),
+        )
+        .handle("fail", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "fail" },
+            readBody: true,
+            now: deps.now,
+          }),
+        )
+        .handle("exitCodeGet", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "exit_code", exitCode: params.exitCode },
+            readBody: false,
+            now: deps.now,
+          }),
+        )
+        .handle("exitCode", ({ params }) =>
+          handleHttpPing({
+            db: deps.db,
+            notifier,
+            pingKey: params.key,
+            event: { kind: "exit_code", exitCode: params.exitCode },
+            readBody: true,
+            now: deps.now,
+          }),
+        );
+    }),
   );
 
   const ChecksLive = HttpApiBuilder.group(PigeonApi, "checks", (handlers) =>
     handlers
-      .handle("list", () => Effect.succeed({ checks: [] }))
-      .handle("get", ({ params }) =>
-        Effect.fail(
-          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-        ),
+      .handle("list", ({ query }) =>
+        listChecks(deps.db, {
+          status: query.status,
+          tag: query.tag,
+          search: query.search,
+        }).pipe(Effect.map((checks) => ({ checks }))),
       )
-      .handle("create", () => Effect.fail(new Unauthorized({ message: "Not implemented yet" })))
-      .handle("update", ({ params }) =>
-        Effect.fail(
-          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-        ),
-      )
-      .handle("pause", ({ params }) =>
-        Effect.fail(
-          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-        ),
-      )
-      .handle("resume", ({ params }) =>
-        Effect.fail(
-          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-        ),
-      )
-      .handle("delete", ({ params }) =>
-        Effect.fail(
-          new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-        ),
-      ),
+      .handle("get", ({ params }) => getCheckById(deps.db, params.id))
+      .handle("create", ({ payload }) => createCheck(deps.db, payload, nowIso()))
+      .handle("update", ({ params, payload }) => updateCheck(deps.db, params.id, payload, nowIso()))
+      .handle("pause", ({ params }) => pauseCheck(deps.db, params.id, nowIso()))
+      .handle("resume", ({ params }) => resumeCheck(deps.db, params.id, nowIso()))
+      .handle("delete", ({ params }) => deleteCheck(deps.db, params.id)),
   );
 
   const PingsLive = HttpApiBuilder.group(PigeonApi, "pings", (handlers) =>
-    handlers.handle("list", ({ params }) =>
-      Effect.fail(
-        new CheckNotFound({ checkId: params.id, message: `Check ${params.id} not found` }),
-      ),
+    handlers.handle("list", ({ params, query }) =>
+      listCheckPings(deps.db, params.id, {
+        limit: query.limit,
+        cursor: query.cursor,
+        kind: query.kind,
+      }),
     ),
   );
 
@@ -204,15 +224,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   );
 
   const DashboardLive = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
-    handlers.handle("summary", () =>
-      Effect.succeed({
-        counts: { total: 0, new: 0, up: 0, grace: 0, down: 0, paused: 0 },
-        recentlyDown: [],
-        upcomingDeadlines: [],
-        recentNotifications: [],
-        generatedAt: new Date().toISOString(),
-      }),
-    ),
+    handlers.handle("summary", () => getDashboardSummary(deps.db, nowIso())),
   );
 
   const DevEmailRoute = HttpRouter.add(
@@ -269,6 +281,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     publicUrl: deps.publicUrl,
     webhookTimeoutMs: deps.webhookTimeoutMs,
     fetch: deps.fetch,
+    now: nowIso,
   });
 
   const authRuntime = createAuthRuntime(deps.auth);

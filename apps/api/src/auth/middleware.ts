@@ -151,6 +151,7 @@ export const applySecurityHeaders = (
   }
 
   if (
+    options.routeKind === "public-ping" ||
     options.routeKind === "protected-api" ||
     options.routeKind === "auth-endpoint" ||
     options.routeKind === "public-health"
