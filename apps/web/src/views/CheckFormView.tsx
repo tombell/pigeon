@@ -1,0 +1,630 @@
+import type { Channel, ChannelId, Check } from "@pigeon/contract";
+import { CheckId } from "@pigeon/contract";
+import * as Schema from "effect/Schema";
+import type { FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { ErrorBanner } from "../components/ui.tsx";
+import type { PigeonApiRunner } from "../lib/api.ts";
+import { formatApiError } from "../lib/api.ts";
+import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
+import type { CheckFormValues, DurationUnit } from "../lib/schedule.ts";
+import {
+  COMMON_TIMEZONES,
+  computeSchedulePreview,
+  detectLocalTimezone,
+  parseDurationUnit,
+  splitDuration,
+  validateCheckForm,
+} from "../lib/schedule.ts";
+
+const PERIOD_PRESETS: ReadonlyArray<{
+  readonly label: string;
+  readonly value: string;
+  readonly unit: DurationUnit;
+}> = [
+  { label: "5m", value: "5", unit: "minutes" },
+  { label: "15m", value: "15", unit: "minutes" },
+  { label: "1h", value: "1", unit: "hours" },
+  { label: "24h", value: "24", unit: "hours" },
+  { label: "7d", value: "7", unit: "days" },
+];
+
+const CRON_PRESETS: ReadonlyArray<{ readonly label: string; readonly expr: string }> = [
+  { label: "Every 5 min", expr: "*/5 * * * *" },
+  { label: "Hourly", expr: "0 * * * *" },
+  { label: "Daily 03:00", expr: "0 3 * * *" },
+  { label: "Weekly Mon 00:00", expr: "0 0 * * 1" },
+];
+
+const makeDefaultValues = (): CheckFormValues => ({
+  name: "",
+  description: "",
+  tagsText: "",
+  scheduleType: "period",
+  periodValue: "1",
+  periodUnit: "hours",
+  cronExpr: "0 3 * * *",
+  timezone: detectLocalTimezone(),
+  graceValue: "10",
+  graceUnit: "minutes",
+  channelIds: [],
+});
+
+const valuesFromCheck = (check: Check): CheckFormValues => {
+  const grace = splitDuration(check.schedule.graceSeconds);
+  if (check.schedule.scheduleType === "period") {
+    const period = splitDuration(check.schedule.periodSeconds);
+    return {
+      name: check.name,
+      description: check.description ?? "",
+      tagsText: check.tags.join(", "),
+      scheduleType: "period",
+      periodValue: period.value,
+      periodUnit: period.unit,
+      cronExpr: "0 3 * * *",
+      timezone: detectLocalTimezone(),
+      graceValue: grace.value,
+      graceUnit: grace.unit,
+      channelIds: [...check.channelIds],
+    };
+  }
+
+  return {
+    name: check.name,
+    description: check.description ?? "",
+    tagsText: check.tags.join(", "),
+    scheduleType: "cron",
+    periodValue: "1",
+    periodUnit: "hours",
+    cronExpr: check.schedule.cronExpr,
+    timezone: check.schedule.timezone,
+    graceValue: grace.value,
+    graceUnit: grace.unit,
+    channelIds: [...check.channelIds],
+  };
+};
+
+export function CheckFormView({
+  api,
+  checkId,
+  navigate,
+}: {
+  readonly api: PigeonApiRunner;
+  readonly checkId?: string;
+  readonly navigate: (to: string) => void;
+}) {
+  const isEditing = Boolean(checkId);
+  const [values, setValues] = useState<CheckFormValues>(makeDefaultValues);
+  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [previewBaseDate] = useState(() => new Date());
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      try {
+        const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
+        const [channelsRes, existingCheck] = await Promise.all([
+          api.run((client) => client.channels.list()),
+          parsedId
+            ? api.run((client) => client.checks.get({ params: { id: parsedId } }))
+            : Promise.resolve(null),
+        ]);
+        if (!active) {
+          return;
+        }
+        setChannels(channelsRes.channels);
+        if (existingCheck) {
+          setValues(valuesFromCheck(existingCheck));
+        }
+        setLoadError(null);
+      } catch (error) {
+        if (active) {
+          setLoadError(formatApiError(error));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [api, checkId]);
+
+  const validation = useMemo(() => validateCheckForm(values), [values]);
+
+  const preview = useMemo(() => {
+    if (!validation.schedule) {
+      return null;
+    }
+    return computeSchedulePreview(validation.schedule, previewBaseDate, 3);
+  }, [validation.schedule, previewBaseDate]);
+
+  const toggleChannel = (channelId: ChannelId) => {
+    setValues((prev) => {
+      const exists = prev.channelIds.includes(channelId);
+      return {
+        ...prev,
+        channelIds: exists
+          ? prev.channelIds.filter((id) => id !== channelId)
+          : [...prev.channelIds, channelId],
+      };
+    });
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitAttempted(true);
+    setSubmitError(null);
+
+    const payload = validation.payload;
+    if (!payload) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
+      const saved = parsedId
+        ? await api.run((client) =>
+            client.checks.update({
+              params: { id: parsedId },
+              payload,
+            }),
+          )
+        : await api.run((client) =>
+            client.checks.create({
+              payload,
+            }),
+          );
+      navigate(`/checks/${encodeURIComponent(saved.id)}`);
+    } catch (error) {
+      setSubmitError(formatApiError(error));
+      setSubmitting(false);
+    }
+  };
+
+  const previewTimezone =
+    validation.schedule?.scheduleType === "cron" ? validation.schedule.timezone : undefined;
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        {isEditing ? "Loading check..." : "Loading form..."}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">
+            {isEditing ? "Edit check" : "Create check"}
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Configure the expected schedule, grace window, and alert channels.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
+          className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+        >
+          Cancel
+        </button>
+      </div>
+
+      {loadError && <ErrorBanner message={loadError} />}
+      {submitError && <ErrorBanner message={submitError} />}
+
+      <form
+        className="space-y-6"
+        onSubmit={(event) => {
+          void handleSubmit(event);
+        }}
+        noValidate
+      >
+        {/* Basics */}
+        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Details</h2>
+
+          <div>
+            <label htmlFor="check-name" className="block text-sm font-medium text-slate-200">
+              Name <span className="text-rose-400">*</span>
+            </label>
+            <input
+              id="check-name"
+              type="text"
+              value={values.name}
+              onChange={(event) => setValues((prev) => ({ ...prev, name: event.target.value }))}
+              placeholder="Nightly Postgres backup"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+            />
+            {submitAttempted && validation.errors.name && (
+              <p className="mt-1 text-xs text-rose-400">{validation.errors.name}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="check-description" className="block text-sm font-medium text-slate-200">
+              Description <span className="text-xs font-normal text-slate-500">(optional)</span>
+            </label>
+            <textarea
+              id="check-description"
+              rows={2}
+              value={values.description}
+              onChange={(event) =>
+                setValues((prev) => ({ ...prev, description: event.target.value }))
+              }
+              placeholder="pg_dump to R2 bucket from prod-db-01"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+            />
+            {validation.errors.description && (
+              <p className="mt-1 text-xs text-rose-400">{validation.errors.description}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="check-tags" className="block text-sm font-medium text-slate-200">
+              Tags <span className="text-xs font-normal text-slate-500">(comma-separated)</span>
+            </label>
+            <input
+              id="check-tags"
+              type="text"
+              value={values.tagsText}
+              onChange={(event) => setValues((prev) => ({ ...prev, tagsText: event.target.value }))}
+              placeholder="backups, prod, database"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+            />
+            {validation.errors.tags && (
+              <p className="mt-1 text-xs text-rose-400">{validation.errors.tags}</p>
+            )}
+          </div>
+        </section>
+
+        {/* Schedule */}
+        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              Schedule
+            </h2>
+
+            <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+              <button
+                type="button"
+                onClick={() => setValues((prev) => ({ ...prev, scheduleType: "period" }))}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  values.scheduleType === "period"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Simple Period
+              </button>
+              <button
+                type="button"
+                onClick={() => setValues((prev) => ({ ...prev, scheduleType: "cron" }))}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  values.scheduleType === "cron"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Cron + Timezone
+              </button>
+            </div>
+          </div>
+
+          {values.scheduleType === "period" ? (
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="check-period" className="block text-sm font-medium text-slate-200">
+                  Expected interval (period)
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  <input
+                    id="check-period"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={values.periodValue}
+                    onChange={(event) =>
+                      setValues((prev) => ({ ...prev, periodValue: event.target.value }))
+                    }
+                    className="w-32 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                  />
+                  <select
+                    aria-label="Period unit"
+                    value={values.periodUnit}
+                    onChange={(event) =>
+                      setValues((prev) => ({
+                        ...prev,
+                        periodUnit: parseDurationUnit(event.target.value),
+                      }))
+                    }
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                  >
+                    <option value="seconds">seconds</option>
+                    <option value="minutes">minutes</option>
+                    <option value="hours">hours</option>
+                    <option value="days">days</option>
+                  </select>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {PERIOD_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setValues((prev) => ({
+                          ...prev,
+                          periodValue: preset.value,
+                          periodUnit: preset.unit,
+                        }))
+                      }
+                      className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-white"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                {validation.errors.period && (
+                  <p className="mt-1.5 text-xs text-rose-400">{validation.errors.period}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="check-cron" className="block text-sm font-medium text-slate-200">
+                  Cron expression (5 fields)
+                </label>
+                <input
+                  id="check-cron"
+                  type="text"
+                  value={values.cronExpr}
+                  onChange={(event) =>
+                    setValues((prev) => ({ ...prev, cronExpr: event.target.value }))
+                  }
+                  placeholder="0 3 * * *"
+                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {CRON_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
+                      className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-white"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                {validation.errors.cronExpr && (
+                  <p className="mt-1.5 text-xs text-rose-400">{validation.errors.cronExpr}</p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="check-timezone"
+                  className="block text-sm font-medium text-slate-200"
+                >
+                  IANA timezone
+                </label>
+                <input
+                  id="check-timezone"
+                  type="text"
+                  list="pigeon-timezones"
+                  value={values.timezone}
+                  onChange={(event) =>
+                    setValues((prev) => ({ ...prev, timezone: event.target.value }))
+                  }
+                  placeholder="UTC"
+                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                />
+                <datalist id="pigeon-timezones">
+                  {COMMON_TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz} />
+                  ))}
+                </datalist>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York).
+                </p>
+                {validation.errors.timezone && (
+                  <p className="mt-1 text-xs text-rose-400">{validation.errors.timezone}</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="check-grace" className="block text-sm font-medium text-slate-200">
+              Grace period
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="check-grace"
+                type="number"
+                min={1}
+                step={1}
+                value={values.graceValue}
+                onChange={(event) =>
+                  setValues((prev) => ({ ...prev, graceValue: event.target.value }))
+                }
+                className="w-32 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+              />
+              <select
+                aria-label="Grace unit"
+                value={values.graceUnit}
+                onChange={(event) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    graceUnit: parseDurationUnit(event.target.value),
+                  }))
+                }
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+              >
+                <option value="seconds">seconds</option>
+                <option value="minutes">minutes</option>
+                <option value="hours">hours</option>
+                <option value="days">days</option>
+              </select>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Extra leeway after the expected ping before alerting as down.
+            </p>
+            {validation.errors.grace && (
+              <p className="mt-1 text-xs text-rose-400">{validation.errors.grace}</p>
+            )}
+          </div>
+
+          {/* Live next-run preview */}
+          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              Next-run &amp; deadline preview
+            </h3>
+            {preview?.ok ? (
+              <div className="mt-2.5 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400">
+                      <th className="pb-2 pr-4 font-medium">#</th>
+                      <th className="pb-2 pr-4 font-medium">
+                        Expected ping{previewTimezone ? ` (${previewTimezone})` : ""}
+                      </th>
+                      <th className="pb-2 font-medium">
+                        Grace deadline{previewTimezone ? ` (${previewTimezone})` : ""}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/70 font-mono text-slate-200">
+                    {preview.occurrences.map((item, idx) => (
+                      <tr key={item.expectedAt}>
+                        <td className="py-2 pr-4 text-slate-500">{idx + 1}</td>
+                        <td className="py-2 pr-4" title={item.expectedAt}>
+                          {formatTimestamp(item.expectedAt, previewTimezone)}
+                        </td>
+                        <td className="py-2 text-amber-300/90" title={item.graceEndsAt}>
+                          {formatTimestamp(item.graceEndsAt, previewTimezone)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-slate-400">
+                Enter a valid schedule and positive grace duration to preview upcoming deadlines.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Channels */}
+        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Notification channels
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Choose which channels receive down, fail, and recovery alerts for this check.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/channels")}
+              className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+            >
+              Manage channels
+            </button>
+          </div>
+
+          {channels.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-400">
+              No notification channels configured yet. You can create email or webhook channels on
+              the Channels page.
+            </p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {channels.map((channel) => {
+                const checked = values.channelIds.includes(channel.id);
+                return (
+                  <label
+                    key={channel.id}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                      checked
+                        ? "border-emerald-500/40 bg-emerald-500/5"
+                        : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleChannel(channel.id)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 accent-emerald-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium text-white">
+                          {channel.name}
+                        </span>
+                        {!channel.enabled && (
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                            Disabled
+                          </span>
+                        )}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {channel.config.type === "email"
+                          ? `Email · ${channel.config.address}`
+                          : `${WEBHOOK_PRESET_LABELS[channel.config.preset]} · ${channel.config.url}`}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <div className="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
+            className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          >
+            {submitting
+              ? isEditing
+                ? "Saving..."
+                : "Creating..."
+              : isEditing
+                ? "Save changes"
+                : "Create check"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
