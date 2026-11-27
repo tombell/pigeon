@@ -1,0 +1,79 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Alchemy from "alchemy";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
+import { makePigeonHttpLayer } from "./api.ts";
+
+export const PigeonDb = Cloudflare.D1.Database("PigeonDb", {
+  migrations: "./migrations",
+});
+
+const sendEmailProps: Cloudflare.Email.SendEmailProps = {};
+if (process.env.PIGEON_ALERT_EMAIL) {
+  sendEmailProps.destinationAddress = process.env.PIGEON_ALERT_EMAIL;
+}
+if (process.env.PIGEON_FROM_EMAIL) {
+  sendEmailProps.allowedSenderAddresses = [process.env.PIGEON_FROM_EMAIL];
+}
+
+export const PigeonEmail = Cloudflare.Email.SendEmail("PigeonEmail", sendEmailProps);
+
+const workerProps: Cloudflare.Workers.WorkerProps = {
+  main: import.meta.url,
+  assets: {
+    directory: "./apps/web/dist",
+    notFoundHandling: "single-page-application",
+    runWorkerFirst: ["/api/*", "/ping/*"],
+  },
+};
+if (process.env.PIGEON_DOMAIN) {
+  workerProps.domain = { name: process.env.PIGEON_DOMAIN };
+}
+
+export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker>()(
+  "PigeonWorker",
+  workerProps,
+  Effect.gen(function* () {
+    const db = yield* Cloudflare.D1.QueryDatabase(PigeonDb);
+    const email = yield* Cloudflare.Email.Send(PigeonEmail);
+
+    const isDev = yield* Alchemy.ALCHEMY_DEV;
+    const fromEmail = yield* Config.String("PIGEON_FROM_EMAIL").pipe(
+      Config.withDefault("alerts@pigeon.local"),
+    );
+    const alertEmail = yield* Config.String("PIGEON_ALERT_EMAIL").pipe(
+      Config.withDefault("ops@pigeon.local"),
+    );
+
+    yield* Cloudflare.Workers.cron("* * * * *", (controller) =>
+      Effect.logInfo("Pigeon scheduled check stub fired", {
+        cron: controller.cron,
+        scheduledTime: controller.scheduledTime,
+      }),
+    );
+
+    const fetch = yield* HttpRouter.toHttpEffect(
+      makePigeonHttpLayer({
+        db,
+        email,
+        fromEmail,
+        alertEmail,
+        isDev,
+      }),
+    );
+
+    return {
+      fetch,
+    };
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        Cloudflare.D1.QueryDatabaseBinding,
+        Cloudflare.Email.SendBinding,
+        Cloudflare.Workers.CronEventSourceLive,
+      ),
+    ),
+  ),
+) {}
