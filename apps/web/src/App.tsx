@@ -1,5 +1,6 @@
-import { HealthResponse } from "@pigeon/contract";
-import * as Schema from "effect/Schema";
+import type { HealthResponse } from "@pigeon/contract";
+import { makePigeonClient } from "@pigeon/contract";
+import * as Effect from "effect/Effect";
 import { useEffect, useState } from "react";
 
 type HealthState =
@@ -12,13 +13,12 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/health")
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return Schema.decodeUnknownSync(HealthResponse)(await res.json());
-      })
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const client = yield* makePigeonClient({ baseUrl: window.location.origin });
+        return yield* client.health.check();
+      }),
+    )
       .then((data) => {
         if (active) {
           setHealth({ kind: "ok", data });
