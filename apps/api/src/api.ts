@@ -1,6 +1,6 @@
-import type * as Cloudflare from "@alchemy.run/cloudflare";
-import { ChannelNotFound, CheckNotFound, PigeonApi, Unauthorized } from "@pigeon/contract";
+import { CheckNotFound, PigeonApi, Unauthorized } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
+import type { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Etag from "effect/http/Etag";
@@ -11,6 +11,17 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import {
+  Notifier,
+  createChannel,
+  deleteChannel,
+  getChannelById,
+  listChannels,
+  makeNotifierLayer,
+  updateChannel,
+} from "./notifications/index.ts";
+import type { DbClient, EmailTransport } from "./notifications/index.ts";
+
 const TestEmailPayload = Schema.Struct({
   to: Schema.optional(Schema.String),
   subject: Schema.optional(Schema.String),
@@ -18,10 +29,13 @@ const TestEmailPayload = Schema.Struct({
 });
 
 export interface PigeonApiDeps {
-  readonly db: Cloudflare.D1.QueryDatabaseClient;
-  readonly email: Cloudflare.Email.SendClient;
+  readonly db: DbClient<RuntimeContext>;
+  readonly email: EmailTransport<RuntimeContext>;
   readonly fromEmail: string;
   readonly alertEmail: string;
+  readonly publicUrl?: string | null;
+  readonly webhookTimeoutMs?: number;
+  readonly fetch?: typeof globalThis.fetch;
   readonly isDev: boolean;
 }
 
@@ -159,41 +173,25 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   );
 
   const ChannelsLive = HttpApiBuilder.group(PigeonApi, "channels", (handlers) =>
-    handlers
-      .handle("list", () => Effect.succeed({ channels: [] }))
-      .handle("get", ({ params }) =>
-        Effect.fail(
-          new ChannelNotFound({
-            channelId: params.id,
-            message: `Channel ${params.id} not found`,
+    Effect.gen(function* () {
+      const notifier = yield* Notifier;
+      return handlers
+        .handle("list", () => listChannels(deps.db).pipe(Effect.map((channels) => ({ channels }))))
+        .handle("get", ({ params }) => getChannelById(deps.db, params.id))
+        .handle("create", ({ payload }) => createChannel(deps.db, payload))
+        .handle("update", ({ params, payload }) => updateChannel(deps.db, params.id, payload))
+        .handle("delete", ({ params }) => deleteChannel(deps.db, params.id))
+        .handle("test", ({ params, payload }) =>
+          Effect.gen(function* () {
+            const channel = yield* getChannelById(deps.db, params.id);
+            const notification = yield* notifier.sendTest({
+              channel,
+              message: payload?.message,
+            });
+            return { notification };
           }),
-        ),
-      )
-      .handle("create", () => Effect.fail(new Unauthorized({ message: "Not implemented yet" })))
-      .handle("update", ({ params }) =>
-        Effect.fail(
-          new ChannelNotFound({
-            channelId: params.id,
-            message: `Channel ${params.id} not found`,
-          }),
-        ),
-      )
-      .handle("delete", ({ params }) =>
-        Effect.fail(
-          new ChannelNotFound({
-            channelId: params.id,
-            message: `Channel ${params.id} not found`,
-          }),
-        ),
-      )
-      .handle("test", ({ params }) =>
-        Effect.fail(
-          new ChannelNotFound({
-            channelId: params.id,
-            message: `Channel ${params.id} not found`,
-          }),
-        ),
-      ),
+        );
+    }),
   );
 
   const DashboardLive = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
@@ -254,6 +252,16 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     ),
   );
 
+  const NotifierLive = makeNotifierLayer({
+    db: deps.db,
+    email: deps.email,
+    fromEmail: deps.fromEmail,
+    defaultAlertEmail: deps.alertEmail,
+    publicUrl: deps.publicUrl,
+    webhookTimeoutMs: deps.webhookTimeoutMs,
+    fetch: deps.fetch,
+  });
+
   const ApiLayer = HttpApiBuilder.layer(PigeonApi).pipe(
     Layer.provide(HealthLive),
     Layer.provide(PingLive),
@@ -261,6 +269,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     Layer.provide(PingsLive),
     Layer.provide(ChannelsLive),
     Layer.provide(DashboardLive),
+    Layer.provide(NotifierLive),
     Layer.provide(Etag.layerWeak),
     Layer.provide(HttpPlatform.layer),
   );
