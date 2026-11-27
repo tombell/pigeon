@@ -5,7 +5,9 @@ import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 
+import { AlertDispatcherLogLive } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
+import { runDueCheckSweep } from "./sweep.ts";
 
 export const PigeonDb = Cloudflare.D1.Database("PigeonDb", {
   migrations: "./migrations",
@@ -49,10 +51,24 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
     );
 
     yield* Cloudflare.Workers.cron("* * * * *", (controller) =>
-      Effect.logInfo("Pigeon scheduled check stub fired", {
-        cron: controller.cron,
-        scheduledTime: controller.scheduledTime,
-      }),
+      runDueCheckSweep(db, {
+        now: new Date(controller.scheduledTime),
+      }).pipe(
+        Effect.provide(AlertDispatcherLogLive),
+        Effect.tap((summary) =>
+          Effect.logInfo("Pigeon scheduled sweep completed", {
+            cron: controller.cron,
+            ...summary,
+          }),
+        ),
+        Effect.tapError((error) =>
+          Effect.logError("Pigeon scheduled sweep failed", {
+            cron: controller.cron,
+            scheduledTime: controller.scheduledTime,
+            error: String(error),
+          }),
+        ),
+      ),
     );
 
     const fetch = yield* HttpRouter.toHttpEffect(
