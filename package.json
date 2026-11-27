@@ -1,0 +1,42 @@
+{
+  "name": "pigeon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev",
+    "deploy": "pnpm build && alchemy deploy",
+    "destroy": "alchemy destroy",
+    "build": "pnpm --filter @pigeon/web build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit && pnpm --filter @pigeon/web typecheck",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-node": "^4.1.7",
+    "@pigeon/api": "workspace:*",
+    "@pigeon/contract": "workspace:*",
+    "@pigeon/core": "workspace:*",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "tsrs": "^7.1.0-beta.tsrs5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

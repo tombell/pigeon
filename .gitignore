@@ -1,0 +1,9 @@
+node_modules/
+.alchemy/
+.env
+.env.local
+.env.*.local
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
