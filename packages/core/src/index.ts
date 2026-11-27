@@ -1,9 +1,38 @@
+import type { CheckStatus } from "@pigeon/contract";
+
 export const SERVICE_NAME = "pigeon" as const;
 
-export type CheckStatus = "new" | "up" | "grace" | "down" | "paused";
-
 /**
- * Placeholder state helper until full check scheduling and state-machine logic
- * lands in follow-up issues.
+ * Returns `true` when a check status represents an alertable outage.
  */
 export const isAlertableStatus = (status: CheckStatus): boolean => status === "down";
+
+export { computePingRetentionCutoff, PING_RETENTION_POLICY } from "./retention.ts";
+export {
+  computeGraceDeadline,
+  computeNextDeadlines,
+  computeNextExpectedAt,
+  type CronEvaluationOptions,
+  type CronScheduleConfig,
+  type DstOverlapPolicy,
+  formatUtcTimestamp,
+  parseCronSchedule,
+  type PeriodScheduleConfig,
+  type ScheduleConfig,
+  type ScheduleDeadlines,
+  ScheduleError,
+  toUtcDateTime,
+  validateSchedule,
+} from "./schedule.ts";
+export {
+  type AlertTransitionKind,
+  applyPing,
+  type CheckState,
+  type CheckStatus,
+  computeRunDurationMs,
+  evaluateSweep,
+  type PingEvent,
+  type PingKind,
+  type PingTransition,
+  type SweepTransition,
+} from "./state-machine.ts";

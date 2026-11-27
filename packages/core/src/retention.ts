@@ -1,0 +1,27 @@
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import type { ScheduleError } from "./schedule.ts";
+import { toUtcDateTime } from "./schedule.ts";
+
+/**
+ * Ping retention policy matching `migrations/0002_core_schema.sql`:
+ * - Global age cap: delete pings older than 30 days
+ * - Per-check count cap: retain at most the latest 100 pings per check
+ * - Payload body cap: at most 10,240 bytes (10 KB UTF-8) per ping
+ */
+export const PING_RETENTION_POLICY = {
+  maxAgeDays: 30,
+  maxPingsPerCheck: 100,
+  maxBodyBytes: 10_240,
+} as const;
+
+/**
+ * Computes the UTC cutoff instant before which pings are eligible for global
+ * age-based retention pruning (`received_at < cutoff`).
+ */
+export const computePingRetentionCutoff = (
+  nowInput: DateTime.DateTime.Input,
+  maxAgeDays: number = PING_RETENTION_POLICY.maxAgeDays,
+): Effect.Effect<DateTime.Utc, ScheduleError> =>
+  Effect.map(toUtcDateTime(nowInput), (now) => DateTime.subtract(now, { days: maxAgeDays }));
