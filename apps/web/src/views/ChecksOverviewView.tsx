@@ -1,6 +1,7 @@
-import type { Check, CheckStatus, DashboardSummary } from "@pigeon/contract";
+import type { Check, CheckStatus, DashboardSummary, RunHistoryEntry } from "@pigeon/contract";
 import { useEffect, useState } from "react";
 
+import { RUN_STRIP_LENGTH, RunLegend, RunStrip } from "../components/RunStrip.tsx";
 import { SplitFlap } from "../components/SplitFlap.tsx";
 import { ErrorBanner } from "../components/ui.tsx";
 import type { PigeonApiRunner } from "../lib/api.ts";
@@ -27,7 +28,7 @@ const STATUS_TEXT: Record<CheckStatus, string> = {
 };
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)_68px_minmax(160px,0.8fr)] sm:items-center sm:gap-x-4";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)_68px_minmax(160px,0.8fr)] sm:items-center sm:gap-x-4 lg:grid-cols-[110px_minmax(0,1fr)_68px_112px_minmax(160px,0.8fr)]";
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 
@@ -51,10 +52,12 @@ function BoardClock() {
 
 function BoardRow({
   check,
+  runs,
   now,
   onNavigate,
 }: {
   readonly check: Check;
+  readonly runs: ReadonlyArray<RunHistoryEntry>;
   readonly now: Date;
   readonly onNavigate: (to: string) => void;
 }) {
@@ -100,7 +103,11 @@ function BoardRow({
         <SplitFlap text={formatDueClock(check)} width={5} className="text-board-amber" />
       </div>
 
-      <div className="col-span-2 row-start-3 min-w-0 text-[11.5px] leading-snug tracking-wide text-board-ink sm:col-span-1 sm:col-start-4 sm:row-start-1">
+      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1">
+        <RunStrip runs={runs} />
+      </div>
+
+      <div className="col-start-1 row-start-3 min-w-0 text-[11.5px] leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 lg:col-start-5">
         <div className="truncate">{remark.text}</div>
         {remark.detail && (
           <div className="truncate text-[10.5px] text-board-dim">{remark.detail}</div>
@@ -119,6 +126,9 @@ export function ChecksOverviewView({
 }) {
   const [checks, setChecks] = useState<ReadonlyArray<Check>>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [runsByCheck, setRunsByCheck] = useState<
+    ReadonlyMap<string, ReadonlyArray<RunHistoryEntry>>
+  >(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<CheckStatus | "all">("all");
@@ -131,7 +141,7 @@ export function ChecksOverviewView({
 
     const load = async () => {
       try {
-        const [checksRes, summaryRes] = await Promise.all([
+        const [checksRes, summaryRes, runsRes] = await Promise.all([
           api.run((client) =>
             client.checks.list({
               query: {
@@ -141,12 +151,21 @@ export function ChecksOverviewView({
             }),
           ),
           api.run((client) => client.dashboard.summary()),
+          // The run strip is secondary: keep the board up if history fails to load.
+          api
+            .run((client) => client.dashboard.runs({ query: { limit: RUN_STRIP_LENGTH } }))
+            .catch(() => null),
         ]);
         if (!active) {
           return;
         }
         setChecks(checksRes.checks);
         setSummary(summaryRes);
+        if (runsRes) {
+          setRunsByCheck(
+            new Map(runsRes.histories.map((history) => [history.checkId, history.runs])),
+          );
+        }
         setError(null);
         setNow(new Date());
       } catch (error_) {
@@ -286,6 +305,7 @@ export function ChecksOverviewView({
         <div>STATUS</div>
         <div>CHECK</div>
         <div>DUE</div>
+        <div className="hidden lg:block">LAST {RUN_STRIP_LENGTH} RUNS</div>
         <div>REMARKS</div>
       </div>
 
@@ -314,10 +334,18 @@ export function ChecksOverviewView({
       ) : (
         <div className="divide-y divide-board-row">
           {rows.map((check) => (
-            <BoardRow key={check.id} check={check} now={now} onNavigate={navigate} />
+            <BoardRow
+              key={check.id}
+              check={check}
+              runs={runsByCheck.get(check.id) ?? []}
+              now={now}
+              onNavigate={navigate}
+            />
           ))}
         </div>
       )}
+
+      {rows.length > 0 && <RunLegend />}
     </section>
   );
 }

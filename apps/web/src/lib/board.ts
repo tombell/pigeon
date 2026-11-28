@@ -1,6 +1,6 @@
-import type { Check, CheckStatus } from "@pigeon/contract";
+import type { Check, CheckStatus, RunHistoryEntry, RunOutcome } from "@pigeon/contract";
 
-import { formatRelativeTime } from "./format.ts";
+import { formatDurationMs, formatRelativeTime, formatTimestamp } from "./format.ts";
 
 /**
  * Departures-board vocabulary for each check status.
@@ -115,3 +115,41 @@ export const buildBoardRemark = (check: Check, now: Date): BoardRemark => {
  */
 export const buildDocumentTitle = (downCount: number): string =>
   downCount > 0 ? `(${downCount}) Pigeon` : "Pigeon";
+
+const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
+  ok: "On time",
+  late: "Late",
+  fail: "Failed",
+  missed: "Missed",
+};
+
+/**
+ * Tooltip text for one run, e.g. `Failed · 27 Nov 2026, 03:04:00 · exit 1 · 4.1s`.
+ */
+export const describeRun = (run: RunHistoryEntry): string => {
+  const parts = [RUN_OUTCOME_LABELS[run.outcome]];
+  if (run.at !== null) {
+    parts.push(formatTimestamp(run.at));
+  }
+  if (run.exitCode !== null && run.exitCode !== 0) {
+    parts.push(`exit ${run.exitCode}`);
+  }
+  if (run.durationMs !== null) {
+    parts.push(formatDurationMs(run.durationMs));
+  }
+  return parts.join(" · ");
+};
+
+/**
+ * Screen-reader summary of a run strip, e.g. `Last 14 runs: 12 on time, 1 late, 1 missed`.
+ */
+export const summarizeRuns = (runs: ReadonlyArray<RunHistoryEntry>): string => {
+  if (runs.length === 0) {
+    return "No runs yet";
+  }
+  const counts = (["ok", "late", "fail", "missed"] as const).flatMap((outcome) => {
+    const count = runs.filter((run) => run.outcome === outcome).length;
+    return count > 0 ? [`${count} ${RUN_OUTCOME_LABELS[outcome].toLowerCase()}`] : [];
+  });
+  return `Last ${runs.length} runs: ${counts.join(", ")}`;
+};
