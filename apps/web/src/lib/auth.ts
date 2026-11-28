@@ -1,16 +1,15 @@
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
+import * as z from "zod/mini";
 
-export const SessionResponseSchema = Schema.Struct({
-  authenticated: Schema.Boolean,
-  mode: Schema.Literals(["access", "password", "misconfigured"]),
-  email: Schema.optional(Schema.String),
+export const SessionResponseSchema = z.object({
+  authenticated: z.boolean(),
+  mode: z.enum(["access", "password", "misconfigured"]),
+  email: z.optional(z.string()),
 });
 
-export type SessionResponse = typeof SessionResponseSchema.Type;
+export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 
-const ErrorMessageSchema = Schema.Struct({
-  message: Schema.optional(Schema.String),
+const ErrorMessageSchema = z.object({
+  message: z.optional(z.string()),
 });
 
 export type SessionState =
@@ -44,7 +43,7 @@ export const fetchAuthSession = async (): Promise<SessionResponse> => {
     throw new Error(`HTTP ${response.status}`);
   }
   const raw: unknown = await response.json();
-  return Schema.decodeUnknownSync(SessionResponseSchema)(raw);
+  return z.parse(SessionResponseSchema, raw);
 };
 
 export const submitPasswordLogin = async (
@@ -60,13 +59,11 @@ export const submitPasswordLogin = async (
 
     if (!response.ok) {
       const raw: unknown = await response.json().catch(() => null);
-      const decoded = Schema.decodeUnknownOption(ErrorMessageSchema)(raw);
+      const decoded = z.safeParse(ErrorMessageSchema, raw);
       return {
         ok: false,
         message:
-          Option.isSome(decoded) && decoded.value.message
-            ? decoded.value.message
-            : "Invalid password.",
+          decoded.success && decoded.data.message ? decoded.data.message : "Invalid password.",
       };
     }
 

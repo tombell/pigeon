@@ -1,17 +1,11 @@
-import type { Channel, CreateChannelPayload, WebhookPreset } from "@pigeon/contract";
-import {
-  ChannelId,
-  CreateChannelPayload as CreateChannelPayloadSchema,
-  isValidHttpUrl,
-} from "@pigeon/contract";
-import * as Schema from "effect/Schema";
 import type { TargetedSubmitEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
+import type { Channel, CreateChannelPayload, WebhookPreset } from "../lib/schemas.ts";
 
 interface HeaderRow {
   readonly key: string;
@@ -83,6 +77,15 @@ type TestOutcome =
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const isHttpUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
   const name = form.name.trim();
   if (name.length === 0) {
@@ -105,7 +108,7 @@ const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
     };
   } else {
     const url = form.webhookUrl.trim();
-    if (!isValidHttpUrl(url)) {
+    if (!isHttpUrl(url)) {
       return { payload: null, error: "Enter a valid http:// or https:// webhook URL." };
     }
     const headers: Record<string, string> = {};
@@ -139,18 +142,10 @@ const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
           };
   }
 
-  try {
-    const decoded = Schema.decodeUnknownSync(CreateChannelPayloadSchema)(candidate);
-    return { payload: decoded, error: null };
-  } catch (error) {
-    return {
-      payload: null,
-      error: error instanceof Error ? error.message : "Invalid channel configuration.",
-    };
-  }
+  return { payload: candidate, error: null };
 };
 
-export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
+export function ChannelsView({ api }: { readonly api: PigeonApi }) {
   const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
   const [loading, setLoading] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -168,7 +163,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
 
     const load = async () => {
       try {
-        const res = await api.run((client) => client.channels.list());
+        const res = await api.channels.list();
         if (!active) {
           return;
         }
@@ -222,16 +217,10 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
     setSaving(true);
     try {
       if (form.editingId) {
-        const parsedId = Schema.decodeUnknownSync(ChannelId)(form.editingId);
-        const updated = await api.run((client) =>
-          client.channels.update({
-            params: { id: parsedId },
-            payload,
-          }),
-        );
+        const updated = await api.channels.update(form.editingId, payload);
         setChannels((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       } else {
-        const created = await api.run((client) => client.channels.create({ payload }));
+        const created = await api.channels.create(payload);
         setChannels((prev) => [...prev, created]);
       }
       setFormOpen(false);
@@ -250,7 +239,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
     setDeleting(true);
     setError(null);
     try {
-      await api.run((client) => client.channels.delete({ params: { id: deleteTarget.id } }));
+      await api.channels.delete(deleteTarget.id);
       setChannels((prev) => prev.filter((item) => item.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (error_) {
@@ -263,14 +252,9 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
   const handleTestChannel = async (channel: Channel) => {
     setTestState((prev) => ({ ...prev, [channel.id]: { kind: "sending" } }));
     try {
-      const res = await api.run((client) =>
-        client.channels.test({
-          params: { id: channel.id },
-          payload: {
-            message: `Test alert from Pigeon dashboard for "${channel.name}".`,
-          },
-        }),
-      );
+      const res = await api.channels.test(channel.id, {
+        message: `Test alert from Pigeon dashboard for "${channel.name}".`,
+      });
       const deliveredAt = res.notification.deliveredAt ?? res.notification.attemptedAt;
       setTestState((prev) => ({
         ...prev,

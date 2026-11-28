@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { HealthState } from "./components/Shell.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { ErrorBanner } from "./components/ui.tsx";
-import { createPigeonApiRunner, formatApiError } from "./lib/api.ts";
+import { createPigeonApi, formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
 import { buildLoginRedirectUrl, fetchAuthSession } from "./lib/auth.ts";
 import { getApiBaseUrl, getPublicBaseUrl } from "./lib/config.ts";
@@ -25,7 +25,7 @@ export function App() {
 
   const api = useMemo(
     () =>
-      createPigeonApiRunner({
+      createPigeonApi({
         baseUrl: apiBaseUrl,
         onUnauthorized: () => {
           if (sessionMode === "password") {
@@ -70,7 +70,7 @@ export function App() {
     let active = true;
 
     api
-      .run((client) => client.health.check())
+      .health()
       .then((data) => {
         if (active) {
           setHealth({ kind: "ok", data });

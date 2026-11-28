@@ -1,8 +1,7 @@
-import type { Check, CheckStatus, DashboardSummary } from "@pigeon/contract";
 import { useEffect, useState } from "preact/hooks";
 
 import { CopyButton, ErrorBanner, StatusBadge } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import {
   formatRelativeTime,
@@ -10,6 +9,7 @@ import {
   formatTimestamp,
   STATUS_LABELS,
 } from "../lib/format.ts";
+import type { Check, CheckStatus, DashboardSummary } from "../lib/schemas.ts";
 import type { CurlVariant } from "../lib/snippets.ts";
 import { buildCurlCommand } from "../lib/snippets.ts";
 
@@ -146,7 +146,7 @@ export function ChecksOverviewView({
   publicBaseUrl,
   navigate,
 }: {
-  readonly api: PigeonApiRunner;
+  readonly api: PigeonApi;
   readonly publicBaseUrl: string;
   readonly navigate: (to: string) => void;
 }) {
@@ -166,15 +166,11 @@ export function ChecksOverviewView({
     const load = async () => {
       try {
         const [checksRes, summaryRes] = await Promise.all([
-          api.run((client) =>
-            client.checks.list({
-              query: {
-                status: statusFilter === "all" ? undefined : statusFilter,
-                search: search.trim().length > 0 ? search.trim() : undefined,
-              },
-            }),
-          ),
-          api.run((client) => client.dashboard.summary()),
+          api.checks.list({
+            status: statusFilter === "all" ? undefined : statusFilter,
+            search: search.trim().length > 0 ? search.trim() : undefined,
+          }),
+          api.dashboard.summary(),
         ]);
         if (!active) {
           return;
@@ -214,13 +210,11 @@ export function ChecksOverviewView({
     setTogglingId(check.id);
     setError(null);
     try {
-      const updated = await api.run((client) =>
-        check.status === "paused"
-          ? client.checks.resume({ params: { id: check.id } })
-          : client.checks.pause({ params: { id: check.id } }),
-      );
+      const updated = await (check.status === "paused"
+        ? api.checks.resume(check.id)
+        : api.checks.pause(check.id));
       setChecks((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      const refreshedSummary = await api.run((client) => client.dashboard.summary());
+      const refreshedSummary = await api.dashboard.summary();
       setSummary(refreshedSummary);
     } catch (error_) {
       setError(formatApiError(error_));
