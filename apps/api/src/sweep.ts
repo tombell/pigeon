@@ -1,12 +1,14 @@
 import type { CheckState, ScheduleConfig } from "@pigeon/core";
 import {
+  computeNotificationRetentionCutoff,
   computePingRetentionCutoff,
   evaluateSweep,
   formatUtcTimestamp,
+  NOTIFICATION_RETENTION_POLICY,
   PING_RETENTION_POLICY,
   toUtcDateTime,
 } from "@pigeon/core";
-import type * as DateTime from "effect/DateTime";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 
@@ -67,10 +69,19 @@ export interface SweepOptions {
   readonly pruneAgeBatchSize?: number;
   /** Maximum checks inspected for per-check count pruning per invocation. Defaults to 25. */
   readonly prunePerCheckLimit?: number;
+  /** Maximum expired notifications deleted per invocation. Defaults to 200. */
+  readonly pruneNotificationsBatchSize?: number;
   /** Global ping age retention in days. Defaults to `PING_RETENTION_POLICY.maxAgeDays` (30). */
   readonly maxAgeDays?: number;
   /** Per-check ping count retention cap. Defaults to `PING_RETENTION_POLICY.maxPingsPerCheck` (100). */
   readonly maxPingsPerCheck?: number;
+  /** Notification log age retention in days. Defaults to `NOTIFICATION_RETENTION_POLICY.maxAgeDays` (30). */
+  readonly maxNotificationAgeDays?: number;
+  /**
+   * Override the default hourly retention pruning cadence (`now.minute === 0`).
+   * Useful in tests to force pruning on any timestamp or explicitly skip it.
+   */
+  readonly forcePrune?: boolean;
   /** Incident ID generator used when a check transitions into `down`. */
   readonly generateIncidentId?: () => string;
 }
@@ -84,6 +95,7 @@ export interface SweepSummary {
   readonly alertErrors: number;
   readonly prunedByAge: number;
   readonly prunedByCount: number;
+  readonly prunedNotifications: number;
 }
 
 export const DEFAULT_SWEEP_OPTIONS = {
@@ -91,8 +103,10 @@ export const DEFAULT_SWEEP_OPTIONS = {
   maxBatches: 5,
   pruneAgeBatchSize: 200,
   prunePerCheckLimit: 25,
+  pruneNotificationsBatchSize: 200,
   maxAgeDays: PING_RETENTION_POLICY.maxAgeDays,
   maxPingsPerCheck: PING_RETENTION_POLICY.maxPingsPerCheck,
+  maxNotificationAgeDays: NOTIFICATION_RETENTION_POLICY.maxAgeDays,
 } as const;
 
 /**
@@ -167,6 +181,16 @@ const PRUNE_PINGS_PER_CHECK_DELETE = `
       ORDER BY received_at DESC, id DESC
       LIMIT ?2
     )
+`;
+
+export const PRUNE_NOTIFICATIONS_BY_AGE_DELETE = `
+  DELETE FROM notifications
+  WHERE id IN (
+    SELECT id FROM notifications
+    WHERE created_at < ?1
+    ORDER BY created_at ASC
+    LIMIT ?2
+  )
 `;
 
 const readString = (row: SqlRow, key: string): string | null => {
@@ -295,12 +319,36 @@ export const pruneOldPings = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
   });
 
 /**
+ * Bounded age-based notification retention pruner enforcing the global age cap
+ * (default 30 days) via `idx_notifications_created_at`.
+ */
+export const pruneOldNotifications = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
+  db: SweepDatabase<Stmt, R>,
+  now: DateTime.Utc,
+  options: {
+    readonly pruneNotificationsBatchSize: number;
+    readonly maxNotificationAgeDays: number;
+  },
+): Effect.Effect<number, unknown, R> =>
+  Effect.gen(function* () {
+    const cutoff = yield* computeNotificationRetentionCutoff(now, options.maxNotificationAgeDays);
+    const cutoffIso = formatUtcTimestamp(cutoff);
+
+    const result = yield* db
+      .prepare(PRUNE_NOTIFICATIONS_BY_AGE_DELETE)
+      .bind(cutoffIso, options.pruneNotificationsBatchSize)
+      .run();
+    return result.meta.changes ?? 0;
+  });
+
+/**
  * Runs one minute-level Workers Cron Trigger sweep:
  * - Queries due `up` / `grace` checks via `idx_checks_due_sweep` in bounded batches
  * - Applies idempotent `up -> grace -> down` transitions via conditional `UPDATE`s
  * - Dispatches a down alert through `AlertDispatcher` ONLY when a check wins the
  *   transition into `down`
- * - Runs bounded ping retention pruning (30-day age cap + 100-per-check count cap)
+ * - Periodically (hourly when `now.minute === 0`, or when `forcePrune: true`)
+ *   runs bounded ping and notification retention pruning
  */
 export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
   db: SweepDatabase<Stmt, R>,
@@ -316,8 +364,13 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
     const pruneAgeBatchSize = options.pruneAgeBatchSize ?? DEFAULT_SWEEP_OPTIONS.pruneAgeBatchSize;
     const prunePerCheckLimit =
       options.prunePerCheckLimit ?? DEFAULT_SWEEP_OPTIONS.prunePerCheckLimit;
+    const pruneNotificationsBatchSize =
+      options.pruneNotificationsBatchSize ?? DEFAULT_SWEEP_OPTIONS.pruneNotificationsBatchSize;
     const maxAgeDays = options.maxAgeDays ?? DEFAULT_SWEEP_OPTIONS.maxAgeDays;
     const maxPingsPerCheck = options.maxPingsPerCheck ?? DEFAULT_SWEEP_OPTIONS.maxPingsPerCheck;
+    const maxNotificationAgeDays =
+      options.maxNotificationAgeDays ?? DEFAULT_SWEEP_OPTIONS.maxNotificationAgeDays;
+    const shouldPrune = options.forcePrune ?? DateTime.getPartUtc(now, "minute") === 0;
     const generateIncidentId = options.generateIncidentId ?? (() => crypto.randomUUID());
 
     let inspected = 0;
@@ -458,12 +511,24 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
       }
     }
 
-    const { prunedByAge, prunedByCount } = yield* pruneOldPings(db, now, {
-      pruneAgeBatchSize,
-      prunePerCheckLimit,
-      maxAgeDays,
-      maxPingsPerCheck,
-    });
+    let prunedByAge = 0;
+    let prunedByCount = 0;
+    let prunedNotifications = 0;
+
+    if (shouldPrune) {
+      const pingPruneResult = yield* pruneOldPings(db, now, {
+        pruneAgeBatchSize,
+        prunePerCheckLimit,
+        maxAgeDays,
+        maxPingsPerCheck,
+      });
+      prunedByAge = pingPruneResult.prunedByAge;
+      prunedByCount = pingPruneResult.prunedByCount;
+      prunedNotifications = yield* pruneOldNotifications(db, now, {
+        pruneNotificationsBatchSize,
+        maxNotificationAgeDays,
+      });
+    }
 
     return {
       evaluatedAt: nowIso,
@@ -474,5 +539,6 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
       alertErrors,
       prunedByAge,
       prunedByCount,
+      prunedNotifications,
     };
   });

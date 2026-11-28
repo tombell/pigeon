@@ -46,7 +46,7 @@ export type ScheduleType = typeof ScheduleType.Type;
 export const PeriodSchedule = Schema.Struct({
   scheduleType: Schema.Literal("period"),
   periodSeconds: PositiveInt,
-  graceSeconds: PositiveInt,
+  graceSeconds: NonNegativeInt,
 });
 export type PeriodSchedule = typeof PeriodSchedule.Type;
 
@@ -58,7 +58,7 @@ export const CronSchedule = Schema.Struct({
   scheduleType: Schema.Literal("cron"),
   cronExpr: CronExpression,
   timezone: IanaTimezone,
-  graceSeconds: PositiveInt,
+  graceSeconds: NonNegativeInt,
 });
 export type CronSchedule = typeof CronSchedule.Type;
 

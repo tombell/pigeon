@@ -16,7 +16,8 @@ import { describe, expect, it } from "vitest";
 
 import { makePigeonHttpLayer } from "./api.ts";
 import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
-import { truncatePingBody } from "./ping.ts";
+import { makeNotifier } from "./notifications/index.ts";
+import { ingestPing, truncatePingBody } from "./ping.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
 const textEncoder = new TextEncoder();
@@ -48,45 +49,88 @@ const toSqlInputValue = (value: unknown): SQLInputValue => {
   return String(value);
 };
 
-function makeSqliteDbClient(sqlite: DatabaseSync): DbClient<RuntimeContext> {
+function makeSqliteDbClient<R = RuntimeContext>(
+  sqlite: DatabaseSync,
+  hooks?: { readonly onBatch?: (statementCount: number) => void },
+): DbClient<R> {
+  const runners = new WeakMap<
+    DbPreparedStatement<R>,
+    () => {
+      readonly results: ReadonlyArray<never>;
+      readonly success: boolean;
+      readonly meta: { readonly changes: number };
+    }
+  >();
+
   const makeStatement = (
     query: string,
     params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<RuntimeContext> => ({
-    bind: (...values) => makeStatement(query, values),
-    all: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const rawRows = stmt.all(...params.map(toSqlInputValue));
-        const serialized = JSON.stringify(rawRows);
-        const results: Array<T> = JSON.parse(serialized);
-        return { results, success: true };
-      }),
-    first: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const row = stmt.get(...params.map(toSqlInputValue));
-        if (row === undefined) {
-          return null;
-        }
-        const serialized = JSON.stringify(row);
-        const parsed: T = JSON.parse(serialized);
-        return parsed;
-      }),
-    run: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const info = stmt.run(...params.map(toSqlInputValue));
-        return {
-          results: [] as Array<T>,
-          success: true,
-          meta: { changes: Number(info.changes) },
-        };
-      }),
-  });
+  ): DbPreparedStatement<R> => {
+    const statement: DbPreparedStatement<R> = {
+      bind: (...values) => makeStatement(query, values),
+      all: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const rawRows = stmt.all(...params.map(toSqlInputValue));
+          const serialized = JSON.stringify(rawRows);
+          const results: Array<T> = JSON.parse(serialized);
+          return { results, success: true };
+        }),
+      first: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const row = stmt.get(...params.map(toSqlInputValue));
+          if (row === undefined) {
+            return null;
+          }
+          const serialized = JSON.stringify(row);
+          const parsed: T = JSON.parse(serialized);
+          return parsed;
+        }),
+      run: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const info = stmt.run(...params.map(toSqlInputValue));
+          return {
+            results: [] as Array<T>,
+            success: true,
+            meta: { changes: Number(info.changes) },
+          };
+        }),
+    };
+    runners.set(statement, () => {
+      const stmt = sqlite.prepare(query);
+      const info = stmt.run(...params.map(toSqlInputValue));
+      return {
+        results: [],
+        success: true,
+        meta: { changes: Number(info.changes) },
+      };
+    });
+    return statement;
+  };
 
   return {
     prepare: (query) => makeStatement(query),
+    batch: (statements: Array<DbPreparedStatement<R>>) =>
+      Effect.sync(() => {
+        hooks?.onBatch?.(statements.length);
+        sqlite.exec("BEGIN");
+        try {
+          const results = statements.map((stmt) => {
+            const run = runners.get(stmt);
+            if (!run) {
+              throw new Error("Statement did not originate from this DbClient");
+            }
+            return run();
+          });
+          sqlite.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sqlite.exec("ROLLBACK");
+          throw error;
+        }
+      }),
   };
 }
 
@@ -511,5 +555,67 @@ describe("Public ping ingestion endpoints (/ping/*)", () => {
       await dispose();
       sqlite.close();
     }
+  });
+
+  it("batches ping INSERT and check UPDATE atomically and offloads notifications when waitUntil is provided", async () => {
+    const sqlite = openMigratedDb();
+    const batchSizes: Array<number> = [];
+    const db = makeSqliteDbClient<never>(sqlite, {
+      onBatch: (count) => batchSizes.push(count),
+    });
+
+    const { pingKey } = seedCheck(sqlite, {
+      id: "chk_batch_1",
+      pingKey: "key_batch_123456",
+      status: "up",
+    });
+
+    let releaseEmail: (() => void) | undefined;
+    let emailDelivered = false;
+    const notifier = makeNotifier({
+      db,
+      email: {
+        send: () =>
+          Effect.promise(
+            () =>
+              new Promise<void>((resolve) => {
+                releaseEmail = () => {
+                  emailDelivered = true;
+                  resolve();
+                };
+              }),
+          ),
+      },
+      fromEmail: "alerts@pigeon.test",
+      defaultAlertEmail: "ops@pigeon.test",
+    });
+
+    const backgroundTasks: Array<Promise<unknown>> = [];
+    const response = await Effect.runPromise(
+      ingestPing({
+        db,
+        notifier,
+        pingKey,
+        event: { kind: "fail" },
+        now: "2026-11-27T12:00:00.000Z",
+        waitUntil: (effect) =>
+          Effect.sync(() => {
+            backgroundTasks.push(Effect.runPromise(effect));
+          }),
+      }),
+    );
+
+    // Ping response resolved immediately before the slow notification completed,
+    // and both INSERT INTO pings + UPDATE checks ran in a single batch of 2.
+    expect(response.ok).toBe(true);
+    expect(batchSizes).toEqual([2]);
+    expect(backgroundTasks).toHaveLength(1);
+    expect(emailDelivered).toBe(false);
+
+    releaseEmail?.();
+    await Promise.all(backgroundTasks);
+    expect(emailDelivered).toBe(true);
+
+    sqlite.close();
   });
 });

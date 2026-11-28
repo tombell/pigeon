@@ -143,6 +143,7 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
         isDev,
         auth,
         assets,
+        waitUntil: (effect) => Cloudflare.Workers.waitUntil(effect),
       }),
     );
 

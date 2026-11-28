@@ -106,6 +106,19 @@ const decodeStoredTagsSync = Schema.decodeUnknownSync(StoredTagsSchema);
 const DEFAULT_PING_LIST_LIMIT = 50;
 const DASHBOARD_LIST_LIMIT = 10;
 const DEFAULT_RUN_HISTORY_LIMIT = 14;
+// Cloudflare D1 caps bound parameters per statement at 100; stay safely below that.
+const D1_IN_CHUNK_SIZE = 90;
+
+const chunkArray = <T>(
+  items: ReadonlyArray<T>,
+  chunkSize: number,
+): ReadonlyArray<ReadonlyArray<T>> => {
+  const chunks: Array<ReadonlyArray<T>> = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    chunks.push(items.slice(i, i + chunkSize));
+  }
+  return chunks;
+};
 
 export const CHECK_SELECT_COLUMNS = `
   id,
@@ -286,26 +299,42 @@ const fetchChannelIdsMap = <R>(
       return map;
     }
 
-    const query = checkIds
-      ? `SELECT check_id, channel_id
-         FROM check_channels
-         WHERE check_id IN (${checkIds.map(() => "?").join(", ")})
-         ORDER BY created_at ASC, channel_id ASC`
-      : `SELECT check_id, channel_id
-         FROM check_channels
-         ORDER BY created_at ASC, channel_id ASC`;
-
-    const stmt = checkIds ? db.prepare(query).bind(...checkIds) : db.prepare(query);
-    const { results } = yield* stmt.all<CheckChannelRow>();
-
-    for (const row of results) {
-      const channelId = decodeChannelIdSync(row.channel_id);
-      const list = map.get(row.check_id);
-      if (list) {
-        list.push(channelId);
-      } else {
-        map.set(row.check_id, [channelId]);
+    const appendRows = (rows: ReadonlyArray<CheckChannelRow>) => {
+      for (const row of rows) {
+        const channelId = decodeChannelIdSync(row.channel_id);
+        const list = map.get(row.check_id);
+        if (list) {
+          list.push(channelId);
+        } else {
+          map.set(row.check_id, [channelId]);
+        }
       }
+    };
+
+    if (!checkIds) {
+      const { results } = yield* db
+        .prepare(
+          `SELECT check_id, channel_id
+           FROM check_channels
+           ORDER BY created_at ASC, channel_id ASC`,
+        )
+        .all<CheckChannelRow>();
+      appendRows(results);
+      return map;
+    }
+
+    for (const chunk of chunkArray(checkIds, D1_IN_CHUNK_SIZE)) {
+      const placeholders = chunk.map(() => "?").join(", ");
+      const { results } = yield* db
+        .prepare(
+          `SELECT check_id, channel_id
+           FROM check_channels
+           WHERE check_id IN (${placeholders})
+           ORDER BY created_at ASC, channel_id ASC`,
+        )
+        .bind(...chunk)
+        .all<CheckChannelRow>();
+      appendRows(results);
     }
 
     return map;
@@ -320,13 +349,19 @@ const verifyChannelsExist = <R>(
       return;
     }
 
-    const placeholders = channelIds.map(() => "?").join(", ");
-    const { results } = yield* db
-      .prepare(`SELECT id FROM channels WHERE id IN (${placeholders})`)
-      .bind(...channelIds)
-      .all<{ readonly id: string }>();
+    const existing = new Set<string>();
+    for (const chunk of chunkArray(channelIds, D1_IN_CHUNK_SIZE)) {
+      const placeholders = chunk.map(() => "?").join(", ");
+      const { results } = yield* db
+        .prepare(`SELECT id FROM channels WHERE id IN (${placeholders})`)
+        .bind(...chunk)
+        .all<{ readonly id: string }>();
 
-    const existing = new Set(results.map((row) => row.id));
+      for (const row of results) {
+        existing.add(row.id);
+      }
+    }
+
     for (const channelId of channelIds) {
       if (!existing.has(channelId)) {
         return yield* Effect.fail(
@@ -426,10 +461,13 @@ export const listChecks = <R>(
       return [];
     }
 
-    const channelMap = yield* fetchChannelIdsMap(
-      db,
-      rows.map((row) => row.id),
-    );
+    const channelMap =
+      clauses.length === 0
+        ? yield* fetchChannelIdsMap(db)
+        : yield* fetchChannelIdsMap(
+            db,
+            rows.map((row) => row.id),
+          );
     return rows.map((row) => rowToCheck(row, channelMap.get(row.id) ?? []));
   });
 

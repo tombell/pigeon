@@ -17,11 +17,30 @@ export const PING_RETENTION_POLICY = {
 } as const;
 
 /**
+ * Notification delivery log retention policy matching `idx_notifications_created_at`
+ * in `migrations/0002_core_schema.sql`:
+ * - Global age cap: delete notification rows older than 30 days
+ */
+export const NOTIFICATION_RETENTION_POLICY = {
+  maxAgeDays: 30,
+} as const;
+
+/**
  * Computes the UTC cutoff instant before which pings are eligible for global
  * age-based retention pruning (`received_at < cutoff`).
  */
 export const computePingRetentionCutoff = (
   nowInput: DateTime.DateTime.Input,
   maxAgeDays: number = PING_RETENTION_POLICY.maxAgeDays,
+): Effect.Effect<DateTime.Utc, ScheduleError> =>
+  Effect.map(toUtcDateTime(nowInput), (now) => DateTime.subtract(now, { days: maxAgeDays }));
+
+/**
+ * Computes the UTC cutoff instant before which notifications are eligible for
+ * age-based retention pruning (`created_at < cutoff`).
+ */
+export const computeNotificationRetentionCutoff = (
+  nowInput: DateTime.DateTime.Input,
+  maxAgeDays: number = NOTIFICATION_RETENTION_POLICY.maxAgeDays,
 ): Effect.Effect<DateTime.Utc, ScheduleError> =>
   Effect.map(toUtcDateTime(nowInput), (now) => DateTime.subtract(now, { days: maxAgeDays }));

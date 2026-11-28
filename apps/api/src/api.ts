@@ -61,6 +61,9 @@ export interface PigeonApiDeps {
   readonly auth: AuthConfig;
   readonly assets?: AssetsFetcher | undefined;
   readonly now?: () => Date;
+  readonly waitUntil?: (
+    effect: Effect.Effect<unknown, never, RuntimeContext>,
+  ) => Effect.Effect<void, never, RuntimeContext>;
 }
 
 export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
@@ -101,6 +104,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "success" },
             readBody: false,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("post", ({ params }) =>
@@ -111,6 +115,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "success" },
             readBody: true,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("startGet", ({ params }) =>
@@ -121,6 +126,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "start" },
             readBody: false,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("start", ({ params }) =>
@@ -131,6 +137,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "start" },
             readBody: true,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("failGet", ({ params }) =>
@@ -141,6 +148,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "fail" },
             readBody: false,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("fail", ({ params }) =>
@@ -151,6 +159,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "fail" },
             readBody: true,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("exitCodeGet", ({ params }) =>
@@ -161,6 +170,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "exit_code", exitCode: params.exitCode },
             readBody: false,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         )
         .handle("exitCode", ({ params }) =>
@@ -171,6 +181,7 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
             event: { kind: "exit_code", exitCode: params.exitCode },
             readBody: true,
             now: deps.now,
+            waitUntil: deps.waitUntil,
           }),
         );
     }),

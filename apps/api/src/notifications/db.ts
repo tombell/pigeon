@@ -29,4 +29,7 @@ export interface DbPreparedStatement<R = never> {
  */
 export interface DbClient<R = never> {
   prepare(query: string): DbPreparedStatement<R>;
+  batch<T = unknown>(
+    statements: Array<DbPreparedStatement<R>>,
+  ): Effect.Effect<ReadonlyArray<DbResult<T>>, never, R>;
 }

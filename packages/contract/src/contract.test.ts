@@ -104,6 +104,21 @@ describe("@pigeon/contract schedule validation", () => {
       graceSeconds: 600,
     });
     expect(cron.scheduleType).toBe("cron");
+
+    const zeroGracePeriod = decode(CheckSchedule, {
+      scheduleType: "period",
+      periodSeconds: 60,
+      graceSeconds: 0,
+    });
+    expect(zeroGracePeriod.graceSeconds).toBe(0);
+
+    const zeroGraceCron = decode(CheckSchedule, {
+      scheduleType: "cron",
+      cronExpr: "0 * * * *",
+      timezone: "UTC",
+      graceSeconds: 0,
+    });
+    expect(zeroGraceCron.graceSeconds).toBe(0);
   });
 
   it("rejects invalid period and cron schedule payloads", () => {

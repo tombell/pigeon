@@ -202,7 +202,7 @@ export function ScheduleSection({
           <input
             id="check-grace"
             type="number"
-            min={1}
+            min={0}
             step={1}
             value={values.graceValue}
             onInput={({ currentTarget: { value } }) =>
