@@ -5,8 +5,8 @@ import {
   isValidHttpUrl,
 } from "@pigeon/contract";
 import * as Schema from "effect/Schema";
-import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
+import type { TargetedSubmitEvent } from "preact";
+import { useEffect, useState } from "preact/hooks";
 
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
 import type { PigeonApiRunner } from "../lib/api.ts";
@@ -208,7 +208,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
     setFormOpen(true);
   };
 
-  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: TargetedSubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
 
@@ -345,7 +345,9 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                 id="channel-name"
                 type="text"
                 value={form.name}
-                onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                onInput={({ currentTarget: { value } }) =>
+                  setForm((prev) => ({ ...prev, name: value }))
+                }
                 placeholder="Ops Discord #alerts"
                 className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
               />
@@ -389,8 +391,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                 id="channel-email"
                 type="email"
                 value={form.emailAddress}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, emailAddress: event.target.value }))
+                onInput={({ currentTarget: { value } }) =>
+                  setForm((prev) => ({ ...prev, emailAddress: value }))
                 }
                 placeholder="ops@example.com"
                 className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
@@ -430,8 +432,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                   id="channel-url"
                   type="url"
                   value={form.webhookUrl}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, webhookUrl: event.target.value }))
+                  onInput={({ currentTarget: { value } }) =>
+                    setForm((prev) => ({ ...prev, webhookUrl: value }))
                   }
                   placeholder={
                     form.preset === "discord"
@@ -470,11 +472,11 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                     <input
                       type="text"
                       value={row.key}
-                      onChange={(event) =>
+                      onInput={({ currentTarget: { value } }) =>
                         setForm((prev) => ({
                           ...prev,
                           headers: prev.headers.map((item, idx) =>
-                            idx === index ? { ...item, key: event.target.value } : item,
+                            idx === index ? { ...item, key: value } : item,
                           ),
                         }))
                       }
@@ -485,11 +487,11 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                     <input
                       type="text"
                       value={row.value}
-                      onChange={(event) =>
+                      onInput={({ currentTarget: { value } }) =>
                         setForm((prev) => ({
                           ...prev,
                           headers: prev.headers.map((item, idx) =>
-                            idx === index ? { ...item, value: event.target.value } : item,
+                            idx === index ? { ...item, value } : item,
                           ),
                         }))
                       }
@@ -519,7 +521,9 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
             <input
               type="checkbox"
               checked={form.enabled}
-              onChange={(event) => setForm((prev) => ({ ...prev, enabled: event.target.checked }))}
+              onChange={({ currentTarget: { checked } }) =>
+                setForm((prev) => ({ ...prev, enabled: checked }))
+              }
               className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-emerald-500"
             />
             Channel enabled

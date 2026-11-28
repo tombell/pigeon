@@ -1,5 +1,5 @@
 import type { Check, CheckStatus, DashboardSummary } from "@pigeon/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 
 import { CopyButton, ErrorBanner, StatusBadge } from "../components/ui.tsx";
 import type { PigeonApiRunner } from "../lib/api.ts";
@@ -304,7 +304,7 @@ export function ChecksOverviewView({
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onInput={({ currentTarget: { value } }) => setSearch(value)}
             placeholder="Filter checks by name..."
             aria-label="Filter checks"
             className="w-full rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"

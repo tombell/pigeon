@@ -1,5 +1,5 @@
 import type { HealthResponse } from "@pigeon/contract";
-import type { ReactNode } from "react";
+import type { ComponentChildren, TargetedMouseEvent } from "preact";
 
 import type { SessionResponse } from "../lib/auth.ts";
 import { logoutSession } from "../lib/auth.ts";
@@ -22,7 +22,7 @@ export function Shell({
   readonly navigate: (to: string) => void;
   readonly session: SessionResponse | null;
   readonly health: HealthState;
-  readonly children: ReactNode;
+  readonly children: ComponentChildren;
 }) {
   const isChecksActive =
     route.kind === "overview" ||
@@ -31,7 +31,7 @@ export function Shell({
     route.kind === "check-edit";
   const isChannelsActive = route.kind === "channels";
 
-  const handleLinkClick = (to: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleLinkClick = (to: string) => (event: TargetedMouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
       return;
     }
