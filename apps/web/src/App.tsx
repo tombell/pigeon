@@ -2,13 +2,12 @@ import { useStore } from "@nanostores/preact";
 import { useMemo } from "preact/hooks";
 
 import { ErrorBanner } from "./components/ErrorBanner.tsx";
-import type { HealthState } from "./components/Shell.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
 import { getPublicBaseUrl } from "./lib/config.ts";
 import { $router } from "./lib/router.ts";
-import { $health, $session } from "./lib/stores.ts";
+import { $session } from "./lib/stores.ts";
 import { ChannelsView } from "./views/ChannelsView.tsx";
 import { CheckDetailView } from "./views/CheckDetailView.tsx";
 import { CheckFormView } from "./views/CheckFormView.tsx";
@@ -18,18 +17,12 @@ import { LoginView } from "./views/LoginView.tsx";
 export function App() {
   const page = useStore($router);
   const sessionResult = useStore($session);
-  const healthResult = useStore($health);
   const publicBaseUrl = useMemo(() => getPublicBaseUrl(), []);
 
   const session: SessionState = sessionResult.data
     ? { kind: "ready", data: sessionResult.data }
     : sessionResult.error
       ? { kind: "error", message: formatApiError(sessionResult.error) }
-      : { kind: "loading" };
-  const health: HealthState = healthResult.data
-    ? { kind: "ok", data: healthResult.data }
-    : healthResult.error
-      ? { kind: "error", message: formatApiError(healthResult.error) }
       : { kind: "loading" };
 
   const showPasswordLogin =
@@ -52,7 +45,7 @@ export function App() {
   const readySession = session.kind === "ready" ? session.data : null;
 
   return (
-    <Shell page={page} session={readySession} health={health}>
+    <Shell page={page} session={readySession}>
       {session.kind === "error" && (
         <div className="mb-6">
           <ErrorBanner message={`Session check failed: ${session.message}`} />

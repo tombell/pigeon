@@ -162,22 +162,19 @@ function CheckForm({
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
-            {isEditing ? "Edit check" : "Create check"}
-          </h1>
-          <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim uppercase">
-            Schedule, grace window and alert channels
-          </p>
-        </div>
-
+      <div>
         <a
           href={cancelHref}
-          className="rounded border border-board-edge px-3 py-1.5 text-[10.5px] tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint"
+          className="inline-block text-[10.5px] tracking-[0.2em] text-board-dim transition hover:text-board-amber"
         >
-          Cancel
+          {isEditing ? "← FLIGHT LOG" : "← ARRIVALS"}
         </a>
+        <h1 className="mt-2 text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
+          {isEditing ? "Edit check" : "Create check"}
+        </h1>
+        <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim uppercase">
+          Schedule, grace window and alert channels
+        </p>
       </div>
 
       {loadError && <ErrorBanner message={loadError} />}

@@ -4,22 +4,14 @@ import type { SessionResponse } from "../lib/auth.ts";
 import { logoutSession } from "../lib/auth.ts";
 import type { AppPage } from "../lib/router.ts";
 import { paths } from "../lib/router.ts";
-import type { HealthResponse } from "../lib/schemas.ts";
-
-export type HealthState =
-  | { readonly kind: "loading" }
-  | { readonly kind: "ok"; readonly data: HealthResponse }
-  | { readonly kind: "error"; readonly message: string };
 
 export function Shell({
   page,
   session,
-  health,
   children,
 }: {
   readonly page: AppPage | undefined;
   readonly session: SessionResponse | null;
-  readonly health: HealthState;
   readonly children: ComponentChildren;
 }) {
   const isChannelsActive = page?.route === "channels";
@@ -69,29 +61,9 @@ export function Shell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {health.kind === "ok" && (
-              <span
-                title={`API: ${health.data.status} · D1: ${health.data.database}${health.data.schemaVersion ? ` · schema ${health.data.schemaVersion}` : ""}`}
-                className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium sm:inline-flex ${
-                  health.data.status === "ok"
-                    ? "border-board-green/25 bg-board-green/10 text-board-green"
-                    : "border-board-amber/30 bg-board-amber/10 text-board-amber"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    health.data.status === "ok" ? "bg-board-green" : "bg-board-amber"
-                  }`}
-                />
-                {health.data.status === "ok" ? "Worker healthy" : "Worker degraded"}
-              </span>
-            )}
-
-            {session?.authenticated && (
+            {session?.authenticated && session.mode === "access" && (
               <span className="hidden rounded-full border border-board-edge bg-board px-2.5 py-1 text-xs text-board-ink md:inline-flex">
-                {session.mode === "access"
-                  ? (session.email ?? "Cloudflare Access")
-                  : "Session Auth"}
+                {session.email ?? "Cloudflare Access"}
               </span>
             )}
 

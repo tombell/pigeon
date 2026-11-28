@@ -14,7 +14,6 @@ import type {
   CheckListFilters,
   CheckListResponse,
   DashboardSummary,
-  HealthResponse,
   PingListResponse,
   RunHistoryResponse,
 } from "./schemas.ts";
@@ -89,10 +88,6 @@ const handleUnauthorized = (): void => {
 export const api = createPigeonApi({
   baseUrl: getApiBaseUrl(),
   onUnauthorized: handleUnauthorized,
-});
-
-export const $health = createFetcherStore<HealthResponse, unknown>("health", {
-  fetcher: () => api.health(),
 });
 
 // ---------------------------------------------------------------------------
