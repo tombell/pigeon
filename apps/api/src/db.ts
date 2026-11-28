@@ -1,8 +1,7 @@
 import type * as Effect from "effect/Effect";
 
 /**
- * Minimal subset of Cloudflare D1's `D1Result` needed by the notification
- * repository and channel store.
+ * Minimal subset of Cloudflare D1's `D1Result` needed by the API data layer.
  */
 export interface DbResult<T = unknown> {
   readonly results: ReadonlyArray<T>;

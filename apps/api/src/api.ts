@@ -1,5 +1,6 @@
 import { PigeonApi } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
+import type { PingEvent } from "@pigeon/core";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -31,6 +32,7 @@ import {
   resumeCheck,
   updateCheck,
 } from "./checks.ts";
+import type { DbClient } from "./db.ts";
 import {
   Notifier,
   createChannel,
@@ -40,7 +42,7 @@ import {
   makeNotifierLayer,
   updateChannel,
 } from "./notifications/index.ts";
-import type { DbClient, EmailTransport } from "./notifications/index.ts";
+import type { EmailTransport, NotifierService } from "./notifications/index.ts";
 import { handleHttpPing } from "./ping.ts";
 
 const TestEmailPayload = Schema.Struct({
@@ -55,6 +57,7 @@ export interface PigeonApiDeps {
   readonly fromEmail: string;
   readonly alertEmail: string;
   readonly publicUrl?: string | null;
+  readonly notifier?: NotifierService<RuntimeContext>;
   readonly webhookTimeoutMs?: number;
   readonly fetch?: typeof globalThis.fetch;
   readonly isDev: boolean;
@@ -95,94 +98,29 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   const PingLive = HttpApiBuilder.group(PigeonApi, "ping", (handlers) =>
     Effect.gen(function* () {
       const notifier = yield* Notifier;
+      const ping = (pingKey: string, event: PingEvent, readBody: boolean) =>
+        handleHttpPing({
+          db: deps.db,
+          notifier,
+          pingKey,
+          event,
+          readBody,
+          now: deps.now,
+          waitUntil: deps.waitUntil,
+        });
+
       return handlers
-        .handle("get", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "success" },
-            readBody: false,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
-        .handle("post", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "success" },
-            readBody: true,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
-        .handle("startGet", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "start" },
-            readBody: false,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
-        .handle("start", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "start" },
-            readBody: true,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
-        .handle("failGet", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "fail" },
-            readBody: false,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
-        .handle("fail", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "fail" },
-            readBody: true,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
-        )
+        .handle("get", ({ params }) => ping(params.key, { kind: "success" }, false))
+        .handle("post", ({ params }) => ping(params.key, { kind: "success" }, true))
+        .handle("startGet", ({ params }) => ping(params.key, { kind: "start" }, false))
+        .handle("start", ({ params }) => ping(params.key, { kind: "start" }, true))
+        .handle("failGet", ({ params }) => ping(params.key, { kind: "fail" }, false))
+        .handle("fail", ({ params }) => ping(params.key, { kind: "fail" }, true))
         .handle("exitCodeGet", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "exit_code", exitCode: params.exitCode },
-            readBody: false,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
+          ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, false),
         )
         .handle("exitCode", ({ params }) =>
-          handleHttpPing({
-            db: deps.db,
-            notifier,
-            pingKey: params.key,
-            event: { kind: "exit_code", exitCode: params.exitCode },
-            readBody: true,
-            now: deps.now,
-            waitUntil: deps.waitUntil,
-          }),
+          ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, true),
         );
     }),
   );
@@ -289,16 +227,18 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     ),
   );
 
-  const NotifierLive = makeNotifierLayer({
-    db: deps.db,
-    email: deps.email,
-    fromEmail: deps.fromEmail,
-    defaultAlertEmail: deps.alertEmail,
-    publicUrl: deps.publicUrl,
-    webhookTimeoutMs: deps.webhookTimeoutMs,
-    fetch: deps.fetch,
-    now: nowIso,
-  });
+  const NotifierLive = deps.notifier
+    ? Layer.succeed(Notifier, deps.notifier)
+    : makeNotifierLayer({
+        db: deps.db,
+        email: deps.email,
+        fromEmail: deps.fromEmail,
+        defaultAlertEmail: deps.alertEmail,
+        publicUrl: deps.publicUrl,
+        webhookTimeoutMs: deps.webhookTimeoutMs,
+        fetch: deps.fetch,
+        now: nowIso,
+      });
 
   const authRuntime = createAuthRuntime(deps.auth);
   const AuthRoutes = makeAuthRoutes(authRuntime, deps.isDev);

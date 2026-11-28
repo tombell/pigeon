@@ -7,8 +7,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import type { DbClient } from "../db.ts";
 import { resolveChannelsForCheck } from "./channels.ts";
-import type { DbClient } from "./db.ts";
 import {
   formatEmailMessage,
   formatWebhookRequest,
@@ -56,14 +56,14 @@ export interface NotifierService<R = never> {
   ) => Effect.Effect<Notification, ChannelDeliveryError, R>;
 }
 
-interface NotificationRow {
+export interface NotificationRow {
   readonly id: string;
   readonly check_id: string | null;
   readonly channel_id: string;
-  readonly incident_id: string | null;
+  readonly incident_id?: string | null;
   readonly event: NotificationEvent;
   readonly status: NotificationStatus;
-  readonly attempt_count: number;
+  readonly attempt_count?: number;
   readonly created_at: string;
   readonly last_attempt_at: string | null;
   readonly sent_at: string | null;
@@ -72,7 +72,7 @@ interface NotificationRow {
 
 const decodeNotificationSync = Schema.decodeUnknownSync(Notification);
 
-const rowToNotification = (row: NotificationRow): Notification =>
+export const rowToNotification = (row: NotificationRow): Notification =>
   decodeNotificationSync({
     id: row.id,
     checkId: row.check_id,

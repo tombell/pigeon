@@ -37,6 +37,7 @@ export {
   type CheckStatus,
   computeRunDurationMs,
   evaluateSweep,
+  isFailurePing,
   type PingEvent,
   type PingKind,
   type PingTransition,

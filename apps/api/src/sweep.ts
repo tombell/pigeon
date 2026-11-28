@@ -1,4 +1,3 @@
-import type { CheckState, ScheduleConfig } from "@pigeon/core";
 import {
   computeNotificationRetentionCutoff,
   computePingRetentionCutoff,
@@ -14,49 +13,9 @@ import * as Result from "effect/Result";
 
 import type { DownAlertEvent } from "./alerts.ts";
 import { AlertDispatcher } from "./alerts.ts";
-
-export type SqlRowValue = string | number | bigint | Uint8Array | null;
-export type SqlRow = Readonly<Record<string, SqlRowValue>>;
-
-/**
- * Structural prepared-statement contract satisfied by both Alchemy's D1
- * `PreparedStatement` and in-memory SQLite test adapters.
- */
-export interface SweepPreparedStatement<Stmt, R = never> {
-  bind(...values: ReadonlyArray<unknown>): Stmt;
-  all(): Effect.Effect<{ readonly results: ReadonlyArray<SqlRow> }, unknown, R>;
-  run(): Effect.Effect<{ readonly meta: { readonly changes?: number } }, unknown, R>;
-}
-
-/**
- * Structural database contract satisfied by Alchemy's `QueryDatabaseClient`
- * (with `R = RuntimeContext`) and test adapters (with `R = never`).
- */
-export interface SweepDatabase<
-  Stmt extends SweepPreparedStatement<Stmt, R> = SweepPreparedStatement<never, never>,
-  R = never,
-> {
-  prepare(query: string): Stmt;
-  batch(
-    statements: Array<Stmt>,
-  ): Effect.Effect<ReadonlyArray<{ readonly meta: { readonly changes?: number } }>, unknown, R>;
-}
-
-interface DueCheckRow {
-  readonly id: string;
-  readonly ping_key: string;
-  readonly name: string;
-  readonly schedule_type: "period" | "cron";
-  readonly period_seconds: number | null;
-  readonly cron_expr: string | null;
-  readonly timezone: string | null;
-  readonly grace_seconds: number;
-  readonly status: "up" | "grace";
-  readonly last_ping_at: string | null;
-  readonly last_start_at: string | null;
-  readonly next_deadline_at: string;
-  readonly current_incident_id: string | null;
-}
+import type { CheckRow } from "./checks.ts";
+import { CHECK_SELECT_COLUMNS, generateIncidentId, rowToCheckState } from "./checks.ts";
+import type { DbClient } from "./db.ts";
 
 export interface SweepOptions {
   /** Instant at which the sweep is evaluated. Defaults to `new Date()`. */
@@ -115,20 +74,7 @@ export const DEFAULT_SWEEP_OPTIONS = {
  *   WHERE next_deadline_at IS NOT NULL AND status IN ('up', 'grace')
  */
 export const DUE_CHECKS_QUERY = `
-  SELECT
-    id,
-    ping_key,
-    name,
-    schedule_type,
-    period_seconds,
-    cron_expr,
-    timezone,
-    grace_seconds,
-    status,
-    last_ping_at,
-    last_start_at,
-    next_deadline_at,
-    current_incident_id
+  SELECT ${CHECK_SELECT_COLUMNS}
   FROM checks
   WHERE next_deadline_at IS NOT NULL
     AND status IN ('up', 'grace')
@@ -193,91 +139,13 @@ export const PRUNE_NOTIFICATIONS_BY_AGE_DELETE = `
   )
 `;
 
-const readString = (row: SqlRow, key: string): string | null => {
-  const value = row[key];
-  return typeof value === "string" ? value : null;
-};
-
-const readNumber = (row: SqlRow, key: string): number | null => {
-  const value = row[key];
-  return typeof value === "number" ? value : null;
-};
-
-const decodeDueCheckRow = (row: SqlRow): DueCheckRow | null => {
-  const id = readString(row, "id");
-  const pingKey = readString(row, "ping_key");
-  const name = readString(row, "name");
-  const scheduleType = readString(row, "schedule_type");
-  const graceSeconds = readNumber(row, "grace_seconds");
-  const status = readString(row, "status");
-  const nextDeadlineAt = readString(row, "next_deadline_at");
-
-  if (
-    id === null ||
-    pingKey === null ||
-    name === null ||
-    (scheduleType !== "period" && scheduleType !== "cron") ||
-    graceSeconds === null ||
-    (status !== "up" && status !== "grace") ||
-    nextDeadlineAt === null
-  ) {
-    return null;
-  }
-
-  return {
-    id,
-    ping_key: pingKey,
-    name,
-    schedule_type: scheduleType,
-    period_seconds: readNumber(row, "period_seconds"),
-    cron_expr: readString(row, "cron_expr"),
-    timezone: readString(row, "timezone"),
-    grace_seconds: graceSeconds,
-    status,
-    last_ping_at: readString(row, "last_ping_at"),
-    last_start_at: readString(row, "last_start_at"),
-    next_deadline_at: nextDeadlineAt,
-    current_incident_id: readString(row, "current_incident_id"),
-  };
-};
-
-const rowToCheckState = (row: DueCheckRow): Effect.Effect<CheckState, unknown> =>
-  Effect.gen(function* () {
-    const schedule: ScheduleConfig =
-      row.schedule_type === "period"
-        ? {
-            scheduleType: "period",
-            periodSeconds: row.period_seconds ?? 0,
-            graceSeconds: row.grace_seconds,
-          }
-        : {
-            scheduleType: "cron",
-            cronExpr: row.cron_expr ?? "",
-            timezone: row.timezone ?? "",
-            graceSeconds: row.grace_seconds,
-          };
-
-    const lastPingAt = row.last_ping_at !== null ? yield* toUtcDateTime(row.last_ping_at) : null;
-    const lastStartAt = row.last_start_at !== null ? yield* toUtcDateTime(row.last_start_at) : null;
-    const nextDeadlineAt = yield* toUtcDateTime(row.next_deadline_at);
-
-    return {
-      status: row.status,
-      schedule,
-      lastPingAt,
-      lastStartAt,
-      nextDeadlineAt,
-      currentIncidentId: row.current_incident_id,
-    };
-  });
-
 /**
  * Bounded ping retention pruner enforcing:
  * 1. Global age cap (default 30 days) in bounded batches via `idx_pings_received_at`
  * 2. Per-check count cap (default latest 100 pings) via `idx_pings_check_received`
  */
-export const pruneOldPings = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
-  db: SweepDatabase<Stmt, R>,
+export const pruneOldPings = <R>(
+  db: DbClient<R>,
   now: DateTime.Utc,
   options: {
     readonly pruneAgeBatchSize: number;
@@ -294,26 +162,22 @@ export const pruneOldPings = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
       .prepare(PRUNE_PINGS_BY_AGE_DELETE)
       .bind(cutoffIso, options.pruneAgeBatchSize)
       .run();
-    const prunedByAge = ageResult.meta.changes ?? 0;
+    const prunedByAge = ageResult.meta?.changes ?? 0;
 
     const overLimit = yield* db
       .prepare(FIND_CHECKS_OVER_PING_LIMIT_QUERY)
       .bind(options.maxPingsPerCheck, options.prunePerCheckLimit)
-      .all();
+      .all<{ readonly check_id: string }>();
 
-    const overLimitCheckIds = overLimit.results
-      .map((row) => readString(row, "check_id"))
-      .filter((checkId): checkId is string => checkId !== null);
-
-    if (overLimitCheckIds.length === 0) {
+    if (overLimit.results.length === 0) {
       return { prunedByAge, prunedByCount: 0 };
     }
 
-    const statements = overLimitCheckIds.map((checkId) =>
-      db.prepare(PRUNE_PINGS_PER_CHECK_DELETE).bind(checkId, options.maxPingsPerCheck),
+    const statements = overLimit.results.map(({ check_id }) =>
+      db.prepare(PRUNE_PINGS_PER_CHECK_DELETE).bind(check_id, options.maxPingsPerCheck),
     );
     const batchResults = yield* db.batch(statements);
-    const prunedByCount = batchResults.reduce((total, res) => total + (res.meta.changes ?? 0), 0);
+    const prunedByCount = batchResults.reduce((total, res) => total + (res.meta?.changes ?? 0), 0);
 
     return { prunedByAge, prunedByCount };
   });
@@ -322,8 +186,8 @@ export const pruneOldPings = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
  * Bounded age-based notification retention pruner enforcing the global age cap
  * (default 30 days) via `idx_notifications_created_at`.
  */
-export const pruneOldNotifications = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
-  db: SweepDatabase<Stmt, R>,
+export const pruneOldNotifications = <R>(
+  db: DbClient<R>,
   now: DateTime.Utc,
   options: {
     readonly pruneNotificationsBatchSize: number;
@@ -338,7 +202,7 @@ export const pruneOldNotifications = <Stmt extends SweepPreparedStatement<Stmt, 
       .prepare(PRUNE_NOTIFICATIONS_BY_AGE_DELETE)
       .bind(cutoffIso, options.pruneNotificationsBatchSize)
       .run();
-    return result.meta.changes ?? 0;
+    return result.meta?.changes ?? 0;
   });
 
 /**
@@ -350,8 +214,8 @@ export const pruneOldNotifications = <Stmt extends SweepPreparedStatement<Stmt, 
  * - Periodically (hourly when `now.minute === 0`, or when `forcePrune: true`)
  *   runs bounded ping and notification retention pruning
  */
-export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R>(
-  db: SweepDatabase<Stmt, R>,
+export const runDueCheckSweep = <R>(
+  db: DbClient<R>,
   options: SweepOptions = {},
 ): Effect.Effect<SweepSummary, unknown, AlertDispatcher | R> =>
   Effect.gen(function* () {
@@ -371,7 +235,7 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
     const maxNotificationAgeDays =
       options.maxNotificationAgeDays ?? DEFAULT_SWEEP_OPTIONS.maxNotificationAgeDays;
     const shouldPrune = options.forcePrune ?? DateTime.getPartUtc(now, "minute") === 0;
-    const generateIncidentId = options.generateIncidentId ?? (() => crypto.randomUUID());
+    const makeIncidentId = options.generateIncidentId ?? generateIncidentId;
 
     let inspected = 0;
     let transitionedToGrace = 0;
@@ -380,19 +244,21 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
     let alertErrors = 0;
 
     for (let batchIndex = 0; batchIndex < maxBatches; batchIndex += 1) {
-      const { results: rawDueRows } = yield* db
+      const { results: dueRows } = yield* db
         .prepare(DUE_CHECKS_QUERY)
         .bind(nowIso, batchSize)
-        .all();
+        .all<CheckRow>();
 
-      if (rawDueRows.length === 0) {
+      if (dueRows.length === 0) {
         break;
       }
 
-      inspected += rawDueRows.length;
+      inspected += dueRows.length;
 
       interface PendingUpdate {
-        readonly row: DueCheckRow;
+        readonly row: CheckRow;
+        readonly previousStatus: "up" | "grace";
+        readonly previousDeadlineAt: string;
         readonly nextStatus: "grace" | "down";
         readonly nextDeadlineIso: string | null;
         readonly incidentId: string | null;
@@ -401,10 +267,9 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
 
       const pendingUpdates: Array<PendingUpdate> = [];
 
-      for (const rawRow of rawDueRows) {
-        const row = decodeDueCheckRow(rawRow);
-        if (row === null) {
-          yield* Effect.logError("Skipping malformed due check row", { rawRow });
+      for (const row of dueRows) {
+        if ((row.status !== "up" && row.status !== "grace") || row.next_deadline_at === null) {
+          yield* Effect.logError("Skipping malformed due check row", { checkId: row.id });
           continue;
         }
 
@@ -431,10 +296,12 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
         }
 
         const incidentId =
-          transition.nextStatus === "down" ? generateIncidentId() : row.current_incident_id;
+          transition.nextStatus === "down" ? makeIncidentId() : row.current_incident_id;
 
         pendingUpdates.push({
           row,
+          previousStatus: row.status,
+          previousDeadlineAt: row.next_deadline_at,
           nextStatus: transition.nextStatus,
           nextDeadlineIso:
             transition.nextDeadlineAt !== null
@@ -458,8 +325,8 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
             pending.incidentId,
             nowIso,
             pending.row.id,
-            pending.row.status,
-            pending.row.next_deadline_at,
+            pending.previousStatus,
+            pending.previousDeadlineAt,
           ),
       );
 
@@ -469,7 +336,7 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
       for (let i = 0; i < pendingUpdates.length; i += 1) {
         const pending = pendingUpdates[i];
         const result = batchResults[i];
-        if (!pending || !result || (result.meta.changes ?? 0) !== 1) {
+        if (!pending || !result || (result.meta?.changes ?? 0) !== 1) {
           continue;
         }
 
@@ -485,7 +352,7 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
               checkName: pending.row.name,
               pingKey: pending.row.ping_key,
               incidentId: pending.incidentId,
-              previousStatus: pending.row.status,
+              previousStatus: pending.previousStatus,
               transitionedAt: nowIso,
               lastPingAt: pending.row.last_ping_at,
               lastStartAt: pending.row.last_start_at,
@@ -506,7 +373,7 @@ export const runDueCheckSweep = <Stmt extends SweepPreparedStatement<Stmt, R>, R
         }
       }
 
-      if (rawDueRows.length < batchSize || appliedInBatch === 0) {
+      if (dueRows.length < batchSize || appliedInBatch === 0) {
         break;
       }
     }

@@ -1,3 +1,4 @@
+import { MAX_PING_BODY_BYTES } from "@pigeon/contract";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -13,7 +14,7 @@ import { toUtcDateTime } from "./schedule.ts";
 export const PING_RETENTION_POLICY = {
   maxAgeDays: 30,
   maxPingsPerCheck: 100,
-  maxBodyBytes: 10_240,
+  maxBodyBytes: MAX_PING_BODY_BYTES,
 } as const;
 
 /**

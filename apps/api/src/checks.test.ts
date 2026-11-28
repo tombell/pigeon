@@ -1,8 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import type { SQLInputValue } from "node:sqlite";
-
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelId, CheckId, makePigeonClient } from "@pigeon/contract";
 import { RuntimeContext } from "alchemy/RuntimeContext";
@@ -20,168 +15,13 @@ import { makePigeonHttpLayer } from "./api.ts";
 import { createSessionToken } from "./auth/index.ts";
 import { createCheck, getRunHistories, listCheckPings, listChecks } from "./checks.ts";
 import { makeNotifier } from "./notifications/index.ts";
-import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
+import type { EmailTransport } from "./notifications/index.ts";
 import { ingestPing } from "./ping.ts";
-import type { SqlRow, SweepDatabase, SweepPreparedStatement } from "./sweep.ts";
 import { runDueCheckSweep } from "./sweep.ts";
+import { makeSqliteDbClient, openMigratedDb } from "./test-db.ts";
 
-const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
 const decodeCheckId = Schema.decodeUnknownSync(CheckId);
 const decodeChannelId = Schema.decodeUnknownSync(ChannelId);
-
-function openMigratedDb(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted();
-
-  for (const file of files) {
-    db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-  }
-
-  return db;
-}
-
-const toSqlInputValue = (value: unknown): SQLInputValue => {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "bigint"
-  ) {
-    return value;
-  }
-  return String(value);
-};
-
-function makeSqliteDbClient<R = never>(
-  sqlite: DatabaseSync,
-  options?: { readonly maxBindParams?: number },
-): DbClient<R> {
-  const runners = new WeakMap<
-    DbPreparedStatement<R>,
-    () => {
-      readonly results: ReadonlyArray<never>;
-      readonly success: boolean;
-      readonly meta: { readonly changes: number };
-    }
-  >();
-
-  const makeStatement = (
-    query: string,
-    params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<R> => {
-    const statement: DbPreparedStatement<R> = {
-      bind: (...values) => {
-        if (options?.maxBindParams !== undefined && values.length > options.maxBindParams) {
-          throw new Error(
-            `D1 bind limit exceeded: ${String(values.length)} > ${String(options.maxBindParams)}`,
-          );
-        }
-        return makeStatement(query, values);
-      },
-      all: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const rawRows = stmt.all(...params.map(toSqlInputValue));
-          const serialized = JSON.stringify(rawRows);
-          const results: Array<T> = JSON.parse(serialized);
-          return { results, success: true };
-        }),
-      first: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const row = stmt.get(...params.map(toSqlInputValue));
-          if (row === undefined) {
-            return null;
-          }
-          const serialized = JSON.stringify(row);
-          const parsed: T = JSON.parse(serialized);
-          return parsed;
-        }),
-      run: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const info = stmt.run(...params.map(toSqlInputValue));
-          return {
-            results: [] as Array<T>,
-            success: true,
-            meta: { changes: Number(info.changes) },
-          };
-        }),
-    };
-    runners.set(statement, () => {
-      const stmt = sqlite.prepare(query);
-      const info = stmt.run(...params.map(toSqlInputValue));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes) },
-      };
-    });
-    return statement;
-  };
-
-  return {
-    prepare: (query) => makeStatement(query),
-    batch: (statements: Array<DbPreparedStatement<R>>) =>
-      Effect.sync(() => {
-        sqlite.exec("BEGIN");
-        try {
-          const results = statements.map((stmt) => {
-            const run = runners.get(stmt);
-            if (!run) {
-              throw new Error("Statement did not originate from this DbClient");
-            }
-            return run();
-          });
-          sqlite.exec("COMMIT");
-          return results;
-        } catch (error) {
-          sqlite.exec("ROLLBACK");
-          throw error;
-        }
-      }),
-  };
-}
-
-interface SqliteSweepStmt extends SweepPreparedStatement<SqliteSweepStmt, never> {
-  readonly query: string;
-  readonly params: ReadonlyArray<SQLInputValue>;
-}
-
-function makeSqliteSweepDb(sqlite: DatabaseSync): SweepDatabase<SqliteSweepStmt, never> {
-  const makeStmt = (query: string, params: ReadonlyArray<SQLInputValue> = []): SqliteSweepStmt => ({
-    query,
-    params,
-    bind: (...values) => makeStmt(query, values.map(toSqlInputValue)),
-    all: () =>
-      Effect.sync(() => {
-        const rawRows = sqlite.prepare(query).all(...params);
-        const serialized = JSON.stringify(rawRows);
-        const results: Array<SqlRow> = JSON.parse(serialized);
-        return { results };
-      }),
-    run: () =>
-      Effect.sync(() => {
-        const info = sqlite.prepare(query).run(...params);
-        return { meta: { changes: Number(info.changes) } };
-      }),
-  });
-
-  return {
-    prepare: (query) => makeStmt(query),
-    batch: (statements) =>
-      Effect.sync(() =>
-        statements.map((stmt) => {
-          const info = sqlite.prepare(stmt.query).run(...stmt.params);
-          return { meta: { changes: Number(info.changes) } };
-        }),
-      ),
-  };
-}
 
 const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
   Context.make(RuntimeContext, {
@@ -502,7 +342,7 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
     });
 
     const summary = await Effect.runPromise(
-      runDueCheckSweep(makeSqliteSweepDb(sqlite), {
+      runDueCheckSweep(dbClient, {
         now: "2026-11-27T10:02:00.000Z",
         generateIncidentId: () => "inc_sweep_test_1",
       }).pipe(Effect.provide(makeNotifierAlertDispatcherLayer(notifier))),
@@ -549,7 +389,7 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       Effect.runPromise(ingestPing({ db, notifier, pingKey: "key_runs_123456", event, now }));
     const sweep = (now: string) =>
       Effect.runPromise(
-        runDueCheckSweep(makeSqliteSweepDb(sqlite), { now }).pipe(
+        runDueCheckSweep(db, { now }).pipe(
           Effect.provide(makeNotifierAlertDispatcherLayer(notifier)),
         ),
       );

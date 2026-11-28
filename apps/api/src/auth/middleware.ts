@@ -345,20 +345,13 @@ export const makeAuthMiddleware = (runtime: AuthRuntime, isDev: boolean) =>
         const url = parseRequestUrl(req);
         const routeKind = classifyPath(url.pathname);
 
-        // Public ping ingestion is always unauthenticated (authorized by ping_key only).
-        if (routeKind === "public-ping") {
-          const response = yield* httpEffect;
-          return applySecurityHeaders(response, { isDev, routeKind });
-        }
-
-        // Public health probe.
-        if (routeKind === "public-health") {
-          const response = yield* httpEffect;
-          return applySecurityHeaders(response, { isDev, routeKind });
-        }
-
-        // Static assets needed to render the login page remain reachable unauthenticated.
-        if (routeKind === "static-asset") {
+        // Public ping ingestion (authorized by ping_key only), health probe, and
+        // static assets needed to render the login page remain reachable unauthenticated.
+        if (
+          routeKind === "public-ping" ||
+          routeKind === "public-health" ||
+          routeKind === "static-asset"
+        ) {
           const response = yield* httpEffect;
           return applySecurityHeaders(response, { isDev, routeKind });
         }

@@ -1,3 +1,4 @@
+import { parseFiveFieldCron, parseIanaTimezone } from "@pigeon/contract";
 import type { CronSchedule, PeriodSchedule } from "@pigeon/contract";
 import * as Cron from "effect/Cron";
 import * as Data from "effect/Data";
@@ -126,28 +127,8 @@ export const parseCronSchedule = (
   options?: CronEvaluationOptions,
 ): Effect.Effect<Cron.Cron, ScheduleError> =>
   Effect.suspend(() => {
-    const trimmedExpr = cronExpr.trim();
-    if (trimmedExpr.length === 0) {
-      return Effect.fail(
-        new ScheduleError({
-          message: "Cron expression must not be empty",
-          field: "cronExpr",
-        }),
-      );
-    }
-
-    const fields = trimmedExpr.split(/\s+/);
-    if (fields.length !== 5) {
-      return Effect.fail(
-        new ScheduleError({
-          message: `Cron expression must have exactly 5 fields (minute hour day-of-month month day-of-week), received ${String(fields.length)}`,
-          field: "cronExpr",
-        }),
-      );
-    }
-
-    const trimmedTz = timezone.trim();
-    if (trimmedTz.length === 0 || trimmedTz !== timezone) {
+    const zone = parseIanaTimezone(timezone);
+    if (Option.isNone(zone)) {
       return Effect.fail(
         new ScheduleError({
           message: `Invalid IANA timezone: "${timezone}"`,
@@ -156,17 +137,7 @@ export const parseCronSchedule = (
       );
     }
 
-    const zone = DateTime.zoneMakeNamed(trimmedTz);
-    if (Option.isNone(zone)) {
-      return Effect.fail(
-        new ScheduleError({
-          message: `Unknown IANA timezone: "${timezone}"`,
-          field: "timezone",
-        }),
-      );
-    }
-
-    const parsed = Cron.parse(trimmedExpr, zone.value, {
+    const parsed = parseFiveFieldCron(cronExpr, zone.value, {
       onDstOverlap: options?.onDstOverlap ?? "earlier",
     });
     if (Result.isFailure(parsed)) {
@@ -174,7 +145,7 @@ export const parseCronSchedule = (
         new ScheduleError({
           message: parsed.failure.message,
           field: "cronExpr",
-          cause: parsed.failure,
+          cause: parsed.failure.cause,
         }),
       );
     }

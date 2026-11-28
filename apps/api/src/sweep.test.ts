@@ -1,100 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import type { SQLInputValue } from "node:sqlite";
-import { DatabaseSync } from "node:sqlite";
-
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "vitest";
 
 import type { DownAlertEvent } from "./alerts.ts";
 import { AlertDispatcher } from "./alerts.ts";
-import type { SqlRow, SweepDatabase, SweepPreparedStatement } from "./sweep.ts";
 import { DUE_CHECKS_QUERY, PRUNE_NOTIFICATIONS_BY_AGE_DELETE, runDueCheckSweep } from "./sweep.ts";
-
-const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
-
-function openMigratedDb(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted();
-
-  for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
-    db.exec(sql);
-  }
-
-  return db;
-}
-
-const toSqlInputValue = (value: unknown): SQLInputValue => {
-  if (
-    value === null ||
-    value === undefined ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "bigint"
-  ) {
-    return value ?? null;
-  }
-  throw new Error(`Unsupported SQL bind parameter: ${String(value)}`);
-};
-
-class SqliteSweepStatement implements SweepPreparedStatement<SqliteSweepStatement, never> {
-  private readonly db: DatabaseSync;
-  private readonly query: string;
-  private readonly params: ReadonlyArray<SQLInputValue>;
-
-  constructor(db: DatabaseSync, query: string, params: ReadonlyArray<SQLInputValue> = []) {
-    this.db = db;
-    this.query = query;
-    this.params = params;
-  }
-
-  bind(...values: ReadonlyArray<unknown>): SqliteSweepStatement {
-    return new SqliteSweepStatement(this.db, this.query, values.map(toSqlInputValue));
-  }
-
-  all(): Effect.Effect<{ readonly results: ReadonlyArray<SqlRow> }> {
-    return Effect.sync(() => {
-      const results = this.db.prepare(this.query).all(...this.params);
-      return { results };
-    });
-  }
-
-  run(): Effect.Effect<{ readonly meta: { readonly changes?: number } }> {
-    return Effect.sync(() => {
-      const info = this.db.prepare(this.query).run(...this.params);
-      return { meta: { changes: Number(info.changes) } };
-    });
-  }
-
-  executeSync() {
-    const info = this.db.prepare(this.query).run(...this.params);
-    return { meta: { changes: Number(info.changes) } };
-  }
-}
-
-function makeSqliteSweepDb(db: DatabaseSync): SweepDatabase<SqliteSweepStatement, never> {
-  return {
-    prepare: (query: string) => new SqliteSweepStatement(db, query),
-    batch: (statements: Array<SqliteSweepStatement>) =>
-      Effect.sync(() => {
-        db.exec("BEGIN");
-        try {
-          const results = statements.map((stmt) => stmt.executeSync());
-          db.exec("COMMIT");
-          return results;
-        } catch (error) {
-          db.exec("ROLLBACK");
-          throw error;
-        }
-      }),
-  };
-}
+import { makeSqliteDbClient, openMigratedDb } from "./test-db.ts";
 
 function makeRecordingDispatcher(options?: { readonly failForCheckId?: string }) {
   const events: Array<DownAlertEvent> = [];
@@ -123,7 +34,7 @@ describe("due-check Cron Trigger sweep", () => {
 
   it("transitions up -> grace -> down idempotently and alerts exactly once per incident", async () => {
     const rawDb = openMigratedDb();
-    const sweepDb = makeSqliteSweepDb(rawDb);
+    const sweepDb = makeSqliteDbClient(rawDb);
     const { events, layer } = makeRecordingDispatcher();
 
     // Active `up` check due at 12:00:00 with 300s grace (expires 12:05:00).
@@ -269,7 +180,7 @@ describe("due-check Cron Trigger sweep", () => {
 
   it("isolates AlertDispatcher errors per check and respects batch bounds", async () => {
     const rawDb = openMigratedDb();
-    const sweepDb = makeSqliteSweepDb(rawDb);
+    const sweepDb = makeSqliteDbClient(rawDb);
     const { events, layer } = makeRecordingDispatcher({ failForCheckId: "chk-1" });
 
     for (let i = 1; i <= 3; i += 1) {
@@ -318,7 +229,7 @@ describe("due-check Cron Trigger sweep", () => {
 
   it("prunes pings by 30-day global age cap and 100-per-check count cap", async () => {
     const rawDb = openMigratedDb();
-    const sweepDb = makeSqliteSweepDb(rawDb);
+    const sweepDb = makeSqliteDbClient(rawDb);
     const { layer } = makeRecordingDispatcher();
 
     rawDb
@@ -401,7 +312,7 @@ describe("due-check Cron Trigger sweep", () => {
 
   it("transitions an in-flight /start check that never finishes directly to down", async () => {
     const rawDb = openMigratedDb();
-    const sweepDb = makeSqliteSweepDb(rawDb);
+    const sweepDb = makeSqliteDbClient(rawDb);
     const { events, layer } = makeRecordingDispatcher();
 
     // Job started at 12:00:00 with 300s grace -> deadline tightened to 12:05:00.
@@ -431,7 +342,7 @@ describe("due-check Cron Trigger sweep", () => {
 
   it("uses idx_notifications_created_at and prunes old notifications in bounded batches on hourly cadence", async () => {
     const rawDb = openMigratedDb();
-    const sweepDb = makeSqliteSweepDb(rawDb);
+    const sweepDb = makeSqliteDbClient(rawDb);
     const { layer } = makeRecordingDispatcher();
 
     // Verify query plan uses idx_notifications_created_at
