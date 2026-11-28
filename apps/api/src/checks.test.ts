@@ -354,6 +354,42 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       expect(onlyFails.pings[0]?.body).toBe("disk full");
 
       // 9. Dashboard summary reflects real counts, down checks, upcoming deadlines, notifications
+      // Schedule preview uses the sweep's evaluator, including cron timezones.
+      const preview = await Effect.runPromise(
+        client.checks.previewSchedule({
+          payload: {
+            schedule: {
+              scheduleType: "cron",
+              cronExpr: "0 3 * * *",
+              timezone: "Europe/London",
+              graceSeconds: 600,
+            },
+            from: "2026-11-27T12:00:00.000Z",
+            count: 2,
+          },
+        }),
+      );
+      expect(preview.occurrences).toEqual([
+        { expectedAt: "2026-11-28T03:00:00.000Z", graceEndsAt: "2026-11-28T03:10:00.000Z" },
+        { expectedAt: "2026-11-29T03:00:00.000Z", graceEndsAt: "2026-11-29T03:10:00.000Z" },
+      ]);
+
+      const badPreview = await web.handler(
+        new Request("http://pigeon.test/api/schedule/preview", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            cookie: `pigeon_session=${sessionToken}`,
+          },
+          body: JSON.stringify({
+            schedule: { scheduleType: "cron", cronExpr: "nope", timezone: "UTC", graceSeconds: 60 },
+          }),
+        }),
+        runtimeContext,
+      );
+      expect(badPreview.status).toBe(400);
+      expect(await badPreview.json()).toMatchObject({ _tag: "InvalidSchedule", field: "cronExpr" });
+
       const summary = await Effect.runPromise(client.dashboard.summary());
       expect(summary.counts).toEqual({
         total: 2,

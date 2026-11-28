@@ -26,6 +26,8 @@ import {
   PingKind,
   PingListResponse,
   PingResponse,
+  SchedulePreviewPayload,
+  SchedulePreviewResponse,
   TestChannelPayload,
   TestChannelResponse,
   UpdateChannelPayload,
@@ -100,6 +102,13 @@ export const ChecksGroup = HttpApiGroup.make("checks")
       params: { id: CheckId },
       success: HttpApiSchema.NoContent,
       error: [CheckNotFound, Unauthorized],
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("previewSchedule", "/api/schedule/preview", {
+      payload: SchedulePreviewPayload,
+      success: SchedulePreviewResponse,
+      error: [InvalidSchedule, ValidationError, Unauthorized],
     }),
   );
 
