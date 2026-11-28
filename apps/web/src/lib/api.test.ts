@@ -44,9 +44,9 @@ describe("web formatting and API client", () => {
       onUnauthorized,
     });
 
-    await expect(api.checks.list({ status: undefined, search: undefined })).rejects.toThrow(
-      "Authentication required.",
-    );
+    await expect(
+      api.checks.list({ status: undefined, search: undefined, tag: undefined }),
+    ).rejects.toThrow("Authentication required.");
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
@@ -81,9 +81,27 @@ describe("web formatting and API client", () => {
       fetch: async () => Response.json({ checks: [{ id: "chk_1" }] }),
     });
 
-    await expect(api.checks.list({ status: undefined, search: undefined })).rejects.toMatchObject({
+    await expect(
+      api.checks.list({ status: undefined, search: undefined, tag: undefined }),
+    ).rejects.toMatchObject({
       tag: "InvalidResponse",
     });
+  });
+
+  it("passes tag filter to GET /api/checks", async () => {
+    const requestedUrls: Array<string> = [];
+    const api = createPigeonApi({
+      baseUrl: "https://pigeon.example.com",
+      fetch: async (input) => {
+        requestedUrls.push(String(input));
+        return Response.json({ checks: [] });
+      },
+    });
+
+    await api.checks.list({ status: "down", search: "pg", tag: "backup" });
+    expect(requestedUrls).toEqual([
+      "https://pigeon.example.com/api/checks?status=down&search=pg&tag=backup",
+    ]);
   });
 
   it("prefixes auth client endpoints with the configured API base URL", async () => {

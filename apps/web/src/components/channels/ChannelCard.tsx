@@ -7,16 +7,20 @@ export type TestOutcome =
   | { readonly kind: "success"; readonly message: string }
   | { readonly kind: "error"; readonly message: string };
 
-/** A notification channel with its test, edit, and delete actions. */
+/** A notification channel with its toggle, test, edit, and delete actions. */
 export function ChannelCard({
   channel,
   testOutcome,
+  toggling,
+  onToggleEnabled,
   onTest,
   onEdit,
   onDelete,
 }: {
   readonly channel: Channel;
   readonly testOutcome: TestOutcome;
+  readonly toggling: boolean;
+  readonly onToggleEnabled: () => void;
   readonly onTest: () => void;
   readonly onEdit: () => void;
   readonly onDelete: () => void;
@@ -60,6 +64,20 @@ export function ChannelCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <button
+            type="button"
+            disabled={toggling}
+            onClick={onToggleEnabled}
+            className="rounded border border-board-edge px-2.5 py-1 text-[10.5px] tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint hover:bg-board-selected disabled:opacity-50"
+          >
+            {toggling
+              ? channel.enabled
+                ? "Disabling…"
+                : "Enabling…"
+              : channel.enabled
+                ? "Disable"
+                : "Enable"}
+          </button>
           <button
             type="button"
             disabled={testOutcome.kind === "sending"}

@@ -25,12 +25,19 @@ export function ChannelsView() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
   const [testState, setTestState] = useState<Record<string, TestOutcome>>({});
+  const [togglingIds, setTogglingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [toggleError, setToggleError] = useState<string | null>(null);
 
   const channels = channelsResult.data?.channels ?? [];
   const loading = !channelsResult.data && channelsResult.loading;
   const deleting = deleteChannel.loading === true;
   const loadError = channelsResult.error ?? deleteChannel.error;
-  const error = loadError ? formatApiError(loadError) : null;
+  const error = toggleError ?? (loadError ? formatApiError(loadError) : null);
+
+  const handleRefresh = () => {
+    setToggleError(null);
+    triggerRefresh();
+  };
 
   const openCreateForm = () => {
     setForm(makeEmptyForm());
@@ -76,6 +83,23 @@ export function ChannelsView() {
     }
     await deleteChannel.mutate(deleteTarget.id);
     setDeleteTarget(null);
+  };
+
+  const handleToggleEnabled = async (channel: Channel) => {
+    setToggleError(null);
+    setTogglingIds((prev) => new Set(prev).add(channel.id));
+    try {
+      await api.channels.update(channel.id, { enabled: !channel.enabled });
+      revalidateKeys(keyPrefixes.channels);
+    } catch (error_) {
+      setToggleError(formatApiError(error_));
+    } finally {
+      setTogglingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(channel.id);
+        return next;
+      });
+    }
   };
 
   const handleTestChannel = async (channel: Channel) => {
@@ -124,7 +148,7 @@ export function ChannelsView() {
         </button>
       </div>
 
-      {error && <ErrorBanner message={error} onRetry={triggerRefresh} />}
+      {error && <ErrorBanner message={error} onRetry={handleRefresh} />}
 
       {formOpen && (
         <ChannelForm
@@ -167,6 +191,10 @@ export function ChannelsView() {
               key={channel.id}
               channel={channel}
               testOutcome={testState[channel.id] ?? { kind: "idle" }}
+              toggling={togglingIds.has(channel.id)}
+              onToggleEnabled={() => {
+                void handleToggleEnabled(channel);
+              }}
               onTest={() => {
                 void handleTestChannel(channel);
               }}
