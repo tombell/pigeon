@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { Check } from "./schemas.ts";
 import {
   buildCrontabSnippet,
-  buildCurlCommand,
   buildCurlWithLogsSnippet,
   buildPingUrls,
   buildSystemdSnippet,
@@ -42,17 +41,7 @@ describe("integration snippet builders", () => {
     );
   });
 
-  it("builds curl commands for success, start, and fail variants", () => {
-    expect(buildCurlCommand("https://pigeon.example.com", "abc12345xyz", "success")).toContain(
-      "https://pigeon.example.com/ping/abc12345xyz",
-    );
-    expect(buildCurlCommand("https://pigeon.example.com", "abc12345xyz", "start")).toContain(
-      "https://pigeon.example.com/ping/abc12345xyz/start",
-    );
-    expect(buildCurlCommand("https://pigeon.example.com", "abc12345xyz", "fail")).toContain(
-      "https://pigeon.example.com/ping/abc12345xyz/fail",
-    );
-
+  it("builds curl snippet with logs", () => {
     const withLogs = buildCurlWithLogsSnippet("https://pigeon.example.com", "abc12345xyz");
     expect(withLogs).toContain("--data-binary @-");
     expect(withLogs).toContain("tail -c 10240");

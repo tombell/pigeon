@@ -38,21 +38,6 @@ export class AlertDispatcher extends Context.Service<AlertDispatcher, AlertDispa
 ) {}
 
 /**
- * Default logging-only `AlertDispatcher` layer used until notification channel
- * delivery is wired in.
- */
-export const AlertDispatcherLogLive = Layer.succeed(AlertDispatcher, {
-  dispatchDownAlert: (event) =>
-    Effect.logWarning("Check transitioned to down (logging-only AlertDispatcher active)", {
-      checkId: event.checkId,
-      checkName: event.checkName,
-      incidentId: event.incidentId,
-      previousStatus: event.previousStatus,
-      transitionedAt: event.transitionedAt,
-    }),
-});
-
-/**
  * Concrete `AlertDispatcher` layer backed by the real `Notifier` service
  * (Cloudflare Email Sending + webhooks with per-incident deduplication).
  */

@@ -17,18 +17,6 @@ export const buildPingUrls = (baseUrl: string, pingKey: string): PingUrls => {
   };
 };
 
-export type CurlVariant = "success" | "start" | "fail";
-
-export const buildCurlCommand = (
-  baseUrl: string,
-  pingKey: string,
-  variant: CurlVariant = "success",
-): string => {
-  const urls = buildPingUrls(baseUrl, pingKey);
-  const target = variant === "start" ? urls.start : variant === "fail" ? urls.fail : urls.success;
-  return `curl -fsS -m 10 --retry 5 ${target}`;
-};
-
 export const buildCurlWithLogsSnippet = (baseUrl: string, pingKey: string): string => {
   const urls = buildPingUrls(baseUrl, pingKey);
   return [

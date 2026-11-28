@@ -1,11 +1,4 @@
-import type { CheckStatus } from "@pigeon/contract";
-
 export const SERVICE_NAME = "pigeon" as const;
-
-/**
- * Returns `true` when a check status represents an alertable outage.
- */
-export const isAlertableStatus = (status: CheckStatus): boolean => status === "down";
 
 export {
   computeNotificationRetentionCutoff,
