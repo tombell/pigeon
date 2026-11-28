@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import type { HealthState } from "./components/Shell.tsx";
@@ -7,6 +8,7 @@ import { createPigeonApiRunner, formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
 import { buildLoginRedirectUrl, fetchAuthSession } from "./lib/auth.ts";
 import { getApiBaseUrl, getPublicBaseUrl } from "./lib/config.ts";
+import { healthQuery } from "./lib/queries.ts";
 import { useAppRoute } from "./lib/router.ts";
 import { ChannelsView } from "./views/ChannelsView.tsx";
 import { CheckDetailView } from "./views/CheckDetailView.tsx";
@@ -17,7 +19,6 @@ import { LoginView } from "./views/LoginView.tsx";
 export function App() {
   const { route, navigate } = useAppRoute();
   const [session, setSession] = useState<SessionState>({ kind: "loading" });
-  const [health, setHealth] = useState<HealthState>({ kind: "loading" });
 
   const apiBaseUrl = useMemo(() => getApiBaseUrl(), []);
   const publicBaseUrl = useMemo(() => getPublicBaseUrl(), []);
@@ -66,29 +67,12 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    api
-      .run((client) => client.health.check())
-      .then((data) => {
-        if (active) {
-          setHealth({ kind: "ok", data });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setHealth({
-            kind: "error",
-            message: formatApiError(error),
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [api]);
+  const healthResult = useQuery(healthQuery(api));
+  const health: HealthState = healthResult.isSuccess
+    ? { kind: "ok", data: healthResult.data }
+    : healthResult.isError
+      ? { kind: "error", message: formatApiError(healthResult.error) }
+      : { kind: "loading" };
 
   const showPasswordLogin =
     session.kind === "ready" &&

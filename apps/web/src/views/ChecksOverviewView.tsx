@@ -1,5 +1,6 @@
-import type { Check, CheckStatus, DashboardSummary, RunHistoryEntry } from "@pigeon/contract";
-import { useEffect, useState } from "react";
+import type { Check, CheckStatus, RunHistoryEntry } from "@pigeon/contract";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 
 import { RUN_STRIP_LENGTH, RunLegend, RunStrip } from "../components/RunStrip.tsx";
 import { SplitFlap } from "../components/SplitFlap.tsx";
@@ -16,6 +17,12 @@ import {
   sortChecksForBoard,
 } from "../lib/board.ts";
 import { formatScheduleSummary } from "../lib/format.ts";
+import {
+  checkListQuery,
+  dashboardSummaryQuery,
+  queryKeys,
+  runHistoryQuery,
+} from "../lib/queries.ts";
 
 const BOARD_REFRESH_MS = 30_000;
 const NAME_TILES = 18;
@@ -117,75 +124,44 @@ export function ChecksOverviewView({
   readonly api: PigeonApiRunner;
   readonly navigate: (to: string) => void;
 }) {
-  const [checks, setChecks] = useState<ReadonlyArray<Check>>([]);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [runsByCheck, setRunsByCheck] = useState<
-    ReadonlyMap<string, ReadonlyArray<RunHistoryEntry>>
-  >(new Map());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<CheckStatus | "all">("all");
   const [search, setSearch] = useState("");
-  const [refreshTick, setRefreshTick] = useState(0);
   const [now, setNow] = useState(() => new Date());
 
+  const filters = {
+    status: statusFilter === "all" ? undefined : statusFilter,
+    search: search.trim().length > 0 ? search.trim() : undefined,
+  };
+  const checksQuery = useQuery({
+    ...checkListQuery(api, filters),
+    // Keep the current rows on screen while a new filter loads.
+    placeholderData: keepPreviousData,
+    refetchInterval: BOARD_REFRESH_MS,
+  });
+  const summaryQuery = useQuery({
+    ...dashboardSummaryQuery(api),
+    refetchInterval: BOARD_REFRESH_MS,
+  });
+  // The run strip is secondary: its errors are not surfaced, rows just show no history.
+  const runsQuery = useQuery({
+    ...runHistoryQuery(api, RUN_STRIP_LENGTH),
+    refetchInterval: BOARD_REFRESH_MS,
+  });
+
+  const checks = checksQuery.data?.checks ?? [];
+  const summary = summaryQuery.data;
+  const runsByCheck = useMemo(
+    () => new Map(runsQuery.data?.histories.map((history) => [history.checkId, history.runs])),
+    [runsQuery.data],
+  );
+  const loadError = checksQuery.error ?? summaryQuery.error;
+  const error = loadError ? formatApiError(loadError) : null;
+
+  // Refresh relative times between data reloads.
   useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const [checksRes, summaryRes, runsRes] = await Promise.all([
-          api.run((client) =>
-            client.checks.list({
-              query: {
-                status: statusFilter === "all" ? undefined : statusFilter,
-                search: search.trim().length > 0 ? search.trim() : undefined,
-              },
-            }),
-          ),
-          api.run((client) => client.dashboard.summary()),
-          // The run strip is secondary: keep the board up if history fails to load.
-          api
-            .run((client) => client.dashboard.runs({ query: { limit: RUN_STRIP_LENGTH } }))
-            .catch(() => null),
-        ]);
-        if (!active) {
-          return;
-        }
-        setChecks(checksRes.checks);
-        setSummary(summaryRes);
-        if (runsRes) {
-          setRunsByCheck(
-            new Map(runsRes.histories.map((history) => [history.checkId, history.runs])),
-          );
-        }
-        setError(null);
-        setNow(new Date());
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, statusFilter, search, refreshTick]);
-
-  // Keep the board live: reload data periodically and refresh relative times in between.
-  useEffect(() => {
-    const reload = window.setInterval(() => setRefreshTick((tick) => tick + 1), BOARD_REFRESH_MS);
     const clock = window.setInterval(() => setNow(new Date()), 10_000);
-    return () => {
-      window.clearInterval(reload);
-      window.clearInterval(clock);
-    };
+    return () => window.clearInterval(clock);
   }, []);
 
   const downCount = summary?.counts.down ?? 0;
@@ -198,8 +174,8 @@ export function ChecksOverviewView({
   }, [downCount]);
 
   const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.checkLists });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
   };
 
   const clearFilters = () => {
@@ -302,7 +278,7 @@ export function ChecksOverviewView({
         <div>REMARKS</div>
       </div>
 
-      {loading && checks.length === 0 ? (
+      {checksQuery.isPending ? (
         <p className="py-10 text-center text-xs tracking-[0.16em] text-board-dim">
           CONTACTING THE LOFT…
         </p>

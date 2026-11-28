@@ -1,13 +1,15 @@
-import type { Channel, ChannelId, Check } from "@pigeon/contract";
+import type { Channel, ChannelId, Check, CreateCheckPayload } from "@pigeon/contract";
 import { CheckId } from "@pigeon/contract";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Schema from "effect/Schema";
 import type { FormEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ErrorBanner } from "../components/ui.tsx";
 import type { PigeonApiRunner } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
+import { channelsQuery, queryKeys } from "../lib/queries.ts";
 import type { CheckFormValues, DurationUnit } from "../lib/schedule.ts";
 import {
   COMMON_TIMEZONES,
@@ -94,52 +96,77 @@ export function CheckFormView({
   readonly checkId?: string;
   readonly navigate: (to: string) => void;
 }) {
-  const isEditing = Boolean(checkId);
-  const [values, setValues] = useState<CheckFormValues>(makeDefaultValues);
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const id = useMemo(
+    () => (checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null),
+    [checkId],
+  );
+  const channelsResult = useQuery(channelsQuery(api));
+  const checkResult = useQuery({
+    queryKey: id ? queryKeys.check(id) : ["checks", "detail", "new"],
+    queryFn: id ? () => api.run((client) => client.checks.get({ params: { id } })) : skipToken,
+  });
+
+  if (channelsResult.isPending || (id !== null && checkResult.isPending)) {
+    return (
+      <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
+        {id ? "Loading check..." : "Loading form..."}
+      </div>
+    );
+  }
+
+  const loadError = channelsResult.error ?? checkResult.error;
+
+  return (
+    <CheckForm
+      // Remount when switching checks so the form starts from that check's values.
+      key={id ?? "new"}
+      api={api}
+      checkId={id}
+      navigate={navigate}
+      channels={channelsResult.data?.channels ?? []}
+      initialValues={checkResult.data ? valuesFromCheck(checkResult.data) : makeDefaultValues()}
+      loadError={loadError ? formatApiError(loadError) : null}
+    />
+  );
+}
+
+function CheckForm({
+  api,
+  checkId,
+  navigate,
+  channels,
+  initialValues,
+  loadError,
+}: {
+  readonly api: PigeonApiRunner;
+  readonly checkId: CheckId | null;
+  readonly navigate: (to: string) => void;
+  readonly channels: ReadonlyArray<Channel>;
+  readonly initialValues: CheckFormValues;
+  readonly loadError: string | null;
+}) {
+  const queryClient = useQueryClient();
+  const isEditing = checkId !== null;
+  const [values, setValues] = useState<CheckFormValues>(initialValues);
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [previewBaseDate] = useState(() => new Date());
 
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
-        const [channelsRes, existingCheck] = await Promise.all([
-          api.run((client) => client.channels.list()),
-          parsedId
-            ? api.run((client) => client.checks.get({ params: { id: parsedId } }))
-            : Promise.resolve(null),
-        ]);
-        if (!active) {
-          return;
-        }
-        setChannels(channelsRes.channels);
-        if (existingCheck) {
-          setValues(valuesFromCheck(existingCheck));
-        }
-        setLoadError(null);
-      } catch (error) {
-        if (active) {
-          setLoadError(formatApiError(error));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, checkId]);
+  const save = useMutation({
+    mutationFn: (payload: CreateCheckPayload) =>
+      api.run((client) =>
+        checkId
+          ? client.checks.update({ params: { id: checkId }, payload })
+          : client.checks.create({ payload }),
+      ),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(queryKeys.check(saved.id), saved);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.checkLists });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      navigate(`/checks/${encodeURIComponent(saved.id)}`);
+    },
+  });
+  const submitting = save.isPending;
+  const submitError = save.error ? formatApiError(save.error) : null;
 
   const validation = useMemo(() => validateCheckForm(values), [values]);
 
@@ -162,48 +189,19 @@ export function CheckFormView({
     });
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitAttempted(true);
-    setSubmitError(null);
+    save.reset();
 
     const payload = validation.payload;
-    if (!payload) {
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
-      const saved = parsedId
-        ? await api.run((client) =>
-            client.checks.update({
-              params: { id: parsedId },
-              payload,
-            }),
-          )
-        : await api.run((client) =>
-            client.checks.create({
-              payload,
-            }),
-          );
-      navigate(`/checks/${encodeURIComponent(saved.id)}`);
-    } catch (error) {
-      setSubmitError(formatApiError(error));
-      setSubmitting(false);
+    if (payload) {
+      save.mutate(payload);
     }
   };
 
   const previewTimezone =
     validation.schedule?.scheduleType === "cron" ? validation.schedule.timezone : undefined;
-
-  if (loading) {
-    return (
-      <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
-        {isEditing ? "Loading check..." : "Loading form..."}
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -232,7 +230,7 @@ export function CheckFormView({
       <form
         className="space-y-6"
         onSubmit={(event) => {
-          void handleSubmit(event);
+          handleSubmit(event);
         }}
         noValidate
       >

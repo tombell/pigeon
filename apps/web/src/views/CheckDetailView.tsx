@@ -1,7 +1,14 @@
-import type { Channel, Check, Ping, PingKind } from "@pigeon/contract";
+import type { Check, Ping, PingKind } from "@pigeon/contract";
 import { CheckId } from "@pigeon/contract";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import * as Schema from "effect/Schema";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { SplitFlap } from "../components/SplitFlap.tsx";
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
@@ -17,6 +24,7 @@ import {
   formatTimestamp,
   WEBHOOK_PRESET_LABELS,
 } from "../lib/format.ts";
+import { channelsQuery, checkQuery, pingHistoryQuery, queryKeys } from "../lib/queries.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
@@ -181,135 +189,96 @@ export function CheckDetailView({
   readonly publicBaseUrl: string;
   readonly navigate: (to: string) => void;
 }) {
-  const [check, setCheck] = useState<Check | null>(null);
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [pings, setPings] = useState<ReadonlyArray<Ping>>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const id = useMemo(() => Schema.decodeUnknownSync(CheckId)(checkId), [checkId]);
   const [kindFilter, setKindFilter] = useState<PingKind | "all">("all");
   const [snippetTab, setSnippetTab] = useState<SnippetTab>("curl");
-  const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [toggling, setToggling] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
+  const checkResult = useQuery(checkQuery(api, id));
+  const pingsResult = useInfiniteQuery({
+    ...pingHistoryQuery(api, id, kindFilter === "all" ? undefined : kindFilter),
+    // Keep the current log on screen while a different kind filter loads.
+    placeholderData: keepPreviousData,
+  });
+  const channelsResult = useQuery(channelsQuery(api));
+
+  const check = checkResult.data ?? null;
+  const pings = useMemo(
+    () => pingsResult.data?.pages.flatMap((page) => page.pings) ?? [],
+    [pingsResult.data],
+  );
+  const channels = channelsResult.data?.channels ?? [];
+  const loadError = checkResult.error ?? pingsResult.error ?? channelsResult.error;
+  const error = actionError ?? (loadError ? formatApiError(loadError) : null);
+
+  // Refresh relative times while the page stays open.
   useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const parsedId = Schema.decodeUnknownSync(CheckId)(checkId);
-        const [checkRes, pingsRes, channelsRes] = await Promise.all([
-          api.run((client) => client.checks.get({ params: { id: parsedId } })),
-          api.run((client) =>
-            client.pings.list({
-              params: { id: parsedId },
-              query: {
-                limit: 25,
-                kind: kindFilter === "all" ? undefined : kindFilter,
-              },
-            }),
-          ),
-          api.run((client) => client.channels.list()),
-        ]);
-        if (!active) {
-          return;
-        }
-        setCheck(checkRes);
-        setPings(pingsRes.pings);
-        setNextCursor(pingsRes.nextCursor);
-        setChannels(channelsRes.channels);
-        setError(null);
-        setNow(new Date());
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, checkId, kindFilter, refreshTick]);
+    const clock = window.setInterval(() => setNow(new Date()), 10_000);
+    return () => window.clearInterval(clock);
+  }, []);
 
   const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
+    setActionError(null);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.check(id) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.channels });
   };
 
-  const handleLoadMore = async () => {
-    if (!nextCursor) {
-      return;
-    }
-    setLoadingMore(true);
-    setError(null);
-    try {
-      const parsedId = Schema.decodeUnknownSync(CheckId)(checkId);
-      const res = await api.run((client) =>
-        client.pings.list({
-          params: { id: parsedId },
-          query: {
-            limit: 25,
-            cursor: nextCursor,
-            kind: kindFilter === "all" ? undefined : kindFilter,
-          },
-        }),
-      );
-      setPings((prev) => [...prev, ...res.pings]);
-      setNextCursor(res.nextCursor);
-    } catch (error_) {
-      setError(formatApiError(error_));
-    } finally {
-      setLoadingMore(false);
-    }
+  const handleLoadMore = () => {
+    setActionError(null);
+    void pingsResult.fetchNextPage();
   };
 
-  const handleTogglePause = async () => {
-    if (!check) {
-      return;
-    }
-    setToggling(true);
-    setError(null);
-    try {
-      const updated = await api.run((client) =>
-        check.status === "paused"
-          ? client.checks.resume({ params: { id: check.id } })
-          : client.checks.pause({ params: { id: check.id } }),
-      );
-      setCheck(updated);
-    } catch (error_) {
-      setError(formatApiError(error_));
-    } finally {
-      setToggling(false);
-    }
-  };
+  const togglePause = useMutation({
+    mutationFn: (target: Check) =>
+      api.run((client) =>
+        target.status === "paused"
+          ? client.checks.resume({ params: { id: target.id } })
+          : client.checks.pause({ params: { id: target.id } }),
+      ),
+    onMutate: () => setActionError(null),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.check(id), updated);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.checkLists });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+    onError: (error_) => setActionError(formatApiError(error_)),
+  });
 
-  const handleDelete = async () => {
-    if (!check) {
-      return;
-    }
-    setDeleting(true);
-    setError(null);
-    try {
-      await api.run((client) => client.checks.delete({ params: { id: check.id } }));
+  const deleteCheck = useMutation({
+    mutationFn: (target: Check) =>
+      api.run((client) => client.checks.delete({ params: { id: target.id } })),
+    onMutate: () => setActionError(null),
+    onSuccess: () => {
       navigate("/");
-    } catch (error_) {
-      setError(formatApiError(error_));
-      setDeleting(false);
+      queryClient.removeQueries({ queryKey: queryKeys.check(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.checkLists });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+    onError: (error_) => {
+      setActionError(formatApiError(error_));
       setConfirmDeleteOpen(false);
+    },
+  });
+
+  const toggling = togglePause.isPending;
+  const deleting = deleteCheck.isPending;
+  const loadingMore = pingsResult.isFetchingNextPage;
+  const nextCursor = pingsResult.hasNextPage;
+  const handleTogglePause = () => {
+    if (check) {
+      togglePause.mutate(check);
+    }
+  };
+  const handleDelete = () => {
+    if (check) {
+      deleteCheck.mutate(check);
     }
   };
 
-  if (loading && !check) {
+  if (checkResult.isPending) {
     return (
       <p className="py-10 text-center font-board text-xs tracking-[0.16em] text-board-dim">
         CONTACTING THE LOFT…
@@ -385,7 +354,7 @@ export function CheckDetailView({
             type="button"
             disabled={toggling}
             onClick={() => {
-              void handleTogglePause();
+              handleTogglePause();
             }}
             className={BOARD_BUTTON}
           >
@@ -564,7 +533,7 @@ export function CheckDetailView({
             type="button"
             disabled={loadingMore}
             onClick={() => {
-              void handleLoadMore();
+              handleLoadMore();
             }}
             className={BOARD_BUTTON}
           >
@@ -581,7 +550,7 @@ export function CheckDetailView({
         busy={deleting}
         onCancel={() => setConfirmDeleteOpen(false)}
         onConfirm={() => {
-          void handleDelete();
+          handleDelete();
         }}
       />
     </section>

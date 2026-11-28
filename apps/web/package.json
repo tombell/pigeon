@@ -12,6 +12,7 @@
   "dependencies": {
     "@pigeon/contract": "workspace:*",
     "@pigeon/core": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
     "effect": "^4.1.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

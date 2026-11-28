@@ -4,14 +4,16 @@ import {
   CreateChannelPayload as CreateChannelPayloadSchema,
   isValidHttpUrl,
 } from "@pigeon/contract";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Schema from "effect/Schema";
 import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
 import type { PigeonApiRunner } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
+import { channelsQuery, queryKeys } from "../lib/queries.ts";
 
 interface HeaderRow {
   readonly key: string;
@@ -151,50 +153,63 @@ const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
 };
 
 export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const channelsResult = useQuery(channelsQuery(api));
+  const channels = channelsResult.data?.channels ?? [];
+  const [actionError, setActionError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ChannelFormState>(makeEmptyForm);
   const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [testState, setTestState] = useState<Record<string, TestOutcome>>({});
 
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const res = await api.run((client) => client.channels.list());
-        if (!active) {
-          return;
-        }
-        setChannels(res.channels);
-        setError(null);
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, refreshTick]);
+  const error = actionError ?? (channelsResult.error ? formatApiError(channelsResult.error) : null);
 
   const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
+    setActionError(null);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.channels });
   };
+
+  const saveChannel = useMutation({
+    mutationFn: ({
+      editingId,
+      payload,
+    }: {
+      readonly editingId: string | null;
+      readonly payload: CreateChannelPayload;
+    }) =>
+      api.run((client) =>
+        editingId
+          ? client.channels.update({
+              params: { id: Schema.decodeUnknownSync(ChannelId)(editingId) },
+              payload,
+            })
+          : client.channels.create({ payload }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.channels });
+      setFormOpen(false);
+      setForm(makeEmptyForm());
+    },
+    onError: (error_) => setFormError(formatApiError(error_)),
+  });
+
+  const deleteChannel = useMutation({
+    mutationFn: (channel: Channel) =>
+      api.run((client) => client.channels.delete({ params: { id: channel.id } })),
+    onMutate: () => setActionError(null),
+    onSuccess: () => {
+      setDeleteTarget(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.channels });
+      // Deleting a channel unsubscribes every check from it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.checks });
+    },
+    onError: (error_) => setActionError(formatApiError(error_)),
+  });
+
+  const saving = saveChannel.isPending;
+  const deleting = deleteChannel.isPending;
+  const loading = channelsResult.isPending;
 
   const openCreateForm = () => {
     setForm(makeEmptyForm());
@@ -208,55 +223,21 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
     setFormOpen(true);
   };
 
-  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
 
     const validated = validateChannelForm(form);
-    const payload = validated.payload;
-    if (!payload) {
+    if (!validated.payload) {
       setFormError(validated.error ?? "Invalid channel settings.");
       return;
     }
-
-    setSaving(true);
-    try {
-      if (form.editingId) {
-        const parsedId = Schema.decodeUnknownSync(ChannelId)(form.editingId);
-        const updated = await api.run((client) =>
-          client.channels.update({
-            params: { id: parsedId },
-            payload,
-          }),
-        );
-        setChannels((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      } else {
-        const created = await api.run((client) => client.channels.create({ payload }));
-        setChannels((prev) => [...prev, created]);
-      }
-      setFormOpen(false);
-      setForm(makeEmptyForm());
-    } catch (error_) {
-      setFormError(formatApiError(error_));
-    } finally {
-      setSaving(false);
-    }
+    saveChannel.mutate({ editingId: form.editingId, payload: validated.payload });
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) {
-      return;
-    }
-    setDeleting(true);
-    setError(null);
-    try {
-      await api.run((client) => client.channels.delete({ params: { id: deleteTarget.id } }));
-      setChannels((prev) => prev.filter((item) => item.id !== deleteTarget.id));
-      setDeleteTarget(null);
-    } catch (error_) {
-      setError(formatApiError(error_));
-    } finally {
-      setDeleting(false);
+  const handleDelete = () => {
+    if (deleteTarget) {
+      deleteChannel.mutate(deleteTarget);
     }
   };
 
@@ -316,7 +297,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
       {formOpen && (
         <form
           onSubmit={(event) => {
-            void handleSave(event);
+            handleSave(event);
           }}
           noValidate
           className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6"
@@ -544,7 +525,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
         </form>
       )}
 
-      {loading && channels.length === 0 ? (
+      {loading ? (
         <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
           Loading channels...
         </div>
@@ -655,7 +636,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
         busy={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
-          void handleDelete();
+          handleDelete();
         }}
       />
     </div>
