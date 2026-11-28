@@ -148,7 +148,7 @@ export function ChecksOverviewView() {
                 }`}
               >
                 <b className={`font-bold ${BOARD_STATUS_TEXT[status]}`}>{count}</b>{" "}
-                {status === "up" ? "HOME" : BOARD_STATUS_LABELS[status]}
+                {BOARD_STATUS_LABELS[status]}
               </button>
             );
           })}
