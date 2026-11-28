@@ -3,18 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiCallError, createPigeonApi } from "./api.ts";
 import { buildLoginRedirectUrl, getSafeNextPath } from "./auth.ts";
 import { formatDurationMs, formatRelativeTime, formatSeconds } from "./format.ts";
-import { matchRoute } from "./router.ts";
 
-describe("web router, formatting, and API client wrapper", () => {
-  it("matches all SPA routes cleanly", () => {
-    expect(matchRoute("/")).toEqual({ kind: "overview" });
-    expect(matchRoute("/checks/new")).toEqual({ kind: "check-new" });
-    expect(matchRoute("/checks/chk_123")).toEqual({ kind: "check-detail", id: "chk_123" });
-    expect(matchRoute("/checks/chk_123/edit")).toEqual({ kind: "check-edit", id: "chk_123" });
-    expect(matchRoute("/channels")).toEqual({ kind: "channels" });
-    expect(matchRoute("/login")).toEqual({ kind: "login" });
-  });
-
+describe("web formatting and API client", () => {
   it("sanitizes next paths and builds login redirect URLs", () => {
     expect(getSafeNextPath("?next=/checks/chk_1")).toBe("/checks/chk_1");
     expect(getSafeNextPath("?next=https://evil.example")).toBe("/");

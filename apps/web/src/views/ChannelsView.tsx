@@ -1,11 +1,12 @@
+import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
 import type { Channel, CreateChannelPayload, WebhookPreset } from "../lib/schemas.ts";
+import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "../lib/stores.ts";
 
 interface HeaderRow {
   readonly key: string;
@@ -145,51 +146,23 @@ const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
   return { payload: candidate, error: null };
 };
 
-export function ChannelsView({ api }: { readonly api: PigeonApi }) {
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+const triggerRefresh = () => revalidateKeys(keyPrefixes.channels);
+
+export function ChannelsView() {
+  const channelsResult = useStore($channels);
+  const deleteChannel = useStore($deleteChannel);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ChannelFormState>(makeEmptyForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [testState, setTestState] = useState<Record<string, TestOutcome>>({});
 
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const res = await api.channels.list();
-        if (!active) {
-          return;
-        }
-        setChannels(res.channels);
-        setError(null);
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, refreshTick]);
-
-  const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
-  };
+  const channels = channelsResult.data?.channels ?? [];
+  const loading = !channelsResult.data && channelsResult.loading;
+  const deleting = deleteChannel.loading === true;
+  const loadError = channelsResult.error ?? deleteChannel.error;
+  const error = loadError ? formatApiError(loadError) : null;
 
   const openCreateForm = () => {
     setForm(makeEmptyForm());
@@ -216,13 +189,10 @@ export function ChannelsView({ api }: { readonly api: PigeonApi }) {
 
     setSaving(true);
     try {
-      if (form.editingId) {
-        const updated = await api.channels.update(form.editingId, payload);
-        setChannels((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      } else {
-        const created = await api.channels.create(payload);
-        setChannels((prev) => [...prev, created]);
-      }
+      await (form.editingId
+        ? api.channels.update(form.editingId, payload)
+        : api.channels.create(payload));
+      revalidateKeys(keyPrefixes.channels);
       setFormOpen(false);
       setForm(makeEmptyForm());
     } catch (error_) {
@@ -236,17 +206,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApi }) {
     if (!deleteTarget) {
       return;
     }
-    setDeleting(true);
-    setError(null);
-    try {
-      await api.channels.delete(deleteTarget.id);
-      setChannels((prev) => prev.filter((item) => item.id !== deleteTarget.id));
-      setDeleteTarget(null);
-    } catch (error_) {
-      setError(formatApiError(error_));
-    } finally {
-      setDeleting(false);
-    }
+    await deleteChannel.mutate(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   const handleTestChannel = async (channel: Channel) => {
@@ -532,7 +493,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApi }) {
         </form>
       )}
 
-      {loading && channels.length === 0 ? (
+      {loading ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
           Loading channels...
         </div>

@@ -1,79 +1,35 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { createRouter, getPagePath } from "@nanostores/router";
+import { computed } from "nanostores";
 
-export type AppRoute =
-  | { readonly kind: "overview" }
-  | { readonly kind: "check-new" }
-  | { readonly kind: "check-detail"; readonly id: string }
-  | { readonly kind: "check-edit"; readonly id: string }
-  | { readonly kind: "channels" }
-  | { readonly kind: "login" };
+/**
+ * App routes. Order matters: `/checks/new` must come before `/checks/:id`, which would
+ * otherwise match it. The router also intercepts clicks on same-origin `<a href>` links, so
+ * plain anchors navigate without a full page load (modifier-clicks still open new tabs).
+ */
+export const $router = createRouter({
+  overview: "/",
+  checkNew: "/checks/new",
+  checkEdit: "/checks/:id/edit",
+  checkDetail: "/checks/:id",
+  channels: "/channels",
+  login: "/login",
+});
 
-export interface AppRouteState {
-  readonly pathname: string;
-  readonly route: AppRoute;
-  readonly navigate: (to: string, options?: { readonly replace?: boolean }) => void;
-}
+export type AppPage = NonNullable<ReturnType<typeof $router.get>>;
 
-export const matchRoute = (pathname: string): AppRoute => {
-  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-
-  if (clean === "/login") {
-    return { kind: "login" };
-  }
-  if (clean === "/channels") {
-    return { kind: "channels" };
-  }
-  if (clean === "/checks/new") {
-    return { kind: "check-new" };
-  }
-
-  const editMatch = /^\/checks\/([^/]+)\/edit$/.exec(clean);
-  if (editMatch?.[1]) {
-    return { kind: "check-edit", id: decodeURIComponent(editMatch[1]) };
-  }
-
-  const detailMatch = /^\/checks\/([^/]+)$/.exec(clean);
-  if (detailMatch?.[1]) {
-    return { kind: "check-detail", id: decodeURIComponent(detailMatch[1]) };
-  }
-
-  return { kind: "overview" };
+export const paths = {
+  overview: (search?: Record<string, string>) => getPagePath($router, "overview", {}, search),
+  checkNew: () => getPagePath($router, "checkNew"),
+  checkDetail: (id: string) => getPagePath($router, "checkDetail", { id }),
+  checkEdit: (id: string) => getPagePath($router, "checkEdit", { id }),
+  channels: () => getPagePath($router, "channels"),
 };
 
-export const navigateTo = (to: string, options?: { readonly replace?: boolean }): void => {
-  if (typeof window === "undefined") {
-    return;
-  }
-  if (options?.replace) {
-    window.history.replaceState(null, "", to);
-  } else {
-    window.history.pushState(null, "", to);
-  }
-  window.dispatchEvent(new PopStateEvent("popstate"));
+export const navigate = (path: string, options?: { readonly replace?: boolean }): void => {
+  $router.open(path, options?.replace);
 };
 
-export const useAppRoute = (): AppRouteState => {
-  const [pathname, setPathname] = useState<string>(() =>
-    typeof window !== "undefined" ? window.location.pathname : "/",
-  );
-
-  useEffect(() => {
-    const onPopState = () => {
-      setPathname(window.location.pathname);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => {
-      window.removeEventListener("popstate", onPopState);
-    };
-  }, []);
-
-  const navigate = useCallback((to: string, options?: { readonly replace?: boolean }) => {
-    navigateTo(to, options);
-  }, []);
-
-  return {
-    pathname,
-    route: matchRoute(pathname),
-    navigate,
-  };
-};
+/** The check id in the current URL, or `null` on pages without one. */
+export const $currentCheckId = computed($router, (page) =>
+  page?.route === "checkDetail" || page?.route === "checkEdit" ? page.params.id : null,
+);
