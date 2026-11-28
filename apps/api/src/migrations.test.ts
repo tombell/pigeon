@@ -27,7 +27,7 @@ describe("D1 SQL migrations", () => {
     const db = openMigratedDb();
 
     const meta = db.prepare("SELECT value FROM _pigeon_meta WHERE key = ?").get("schema_version");
-    expect(meta?.value).toBe("0003");
+    expect(meta?.value).toBe("0004");
 
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")

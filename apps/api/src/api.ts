@@ -23,6 +23,7 @@ import {
   deleteCheck,
   getCheckById,
   getDashboardSummary,
+  getRunHistories,
   listCheckPings,
   listChecks,
   pauseCheck,
@@ -224,7 +225,9 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   );
 
   const DashboardLive = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
-    handlers.handle("summary", () => getDashboardSummary(deps.db, nowIso())),
+    handlers
+      .handle("summary", () => getDashboardSummary(deps.db, nowIso()))
+      .handle("runs", ({ query }) => getRunHistories(deps.db, query.limit)),
   );
 
   const DevEmailRoute = HttpRouter.add(

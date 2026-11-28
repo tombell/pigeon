@@ -193,8 +193,9 @@ export const ingestPing = <R>(
     yield* input.db
       .prepare(
         `INSERT INTO pings (
-           id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent,
+           prior_status
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         pingId,
@@ -206,6 +207,7 @@ export const ingestPing = <R>(
         truncatedBody,
         remoteIp,
         userAgent,
+        checkRow.status,
       )
       .run();
 

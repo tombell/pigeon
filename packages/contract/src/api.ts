@@ -26,6 +26,7 @@ import {
   PingKind,
   PingListResponse,
   PingResponse,
+  RunHistoryResponse,
   TestChannelPayload,
   TestChannelResponse,
   UpdateChannelPayload,
@@ -248,12 +249,27 @@ export const ChannelsGroup = HttpApiGroup.make("channels")
 // Dashboard Group (authenticated overview summary API)
 // ---------------------------------------------------------------------------
 
-export const DashboardGroup = HttpApiGroup.make("dashboard").add(
-  HttpApiEndpoint.get("summary", "/api/dashboard", {
-    success: DashboardSummary,
-    error: [Unauthorized],
-  }),
+const RunHistoryLimit = Schema.FiniteFromString.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 1, maximum: 50 }),
 );
+
+export const DashboardGroup = HttpApiGroup.make("dashboard")
+  .add(
+    HttpApiEndpoint.get("summary", "/api/dashboard", {
+      success: DashboardSummary,
+      error: [Unauthorized],
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("runs", "/api/dashboard/runs", {
+      query: {
+        limit: Schema.optional(RunHistoryLimit),
+      },
+      success: RunHistoryResponse,
+      error: [ValidationError, Unauthorized],
+    }),
+  );
 
 // ---------------------------------------------------------------------------
 // Combined Pigeon HTTP API

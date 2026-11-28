@@ -498,15 +498,17 @@ describe("@pigeon/contract HttpApi & HttpApiClient", () => {
     );
 
     const DashboardTest = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
-      handlers.handle("summary", () =>
-        Effect.succeed({
-          counts: { total: 1, new: 0, up: 1, grace: 0, down: 0, paused: 0 },
-          recentlyDown: [],
-          upcomingDeadlines: [sampleCheck],
-          recentNotifications: [],
-          generatedAt: NOW,
-        }),
-      ),
+      handlers
+        .handle("summary", () =>
+          Effect.succeed({
+            counts: { total: 1, new: 0, up: 1, grace: 0, down: 0, paused: 0 },
+            recentlyDown: [],
+            upcomingDeadlines: [sampleCheck],
+            recentNotifications: [],
+            generatedAt: NOW,
+          }),
+        )
+        .handle("runs", () => Effect.succeed({ histories: [] })),
     );
 
     const ApiLayer = HttpApiBuilder.layer(PigeonApi).pipe(
