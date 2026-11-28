@@ -1,5 +1,5 @@
 import { useStore } from "@nanostores/preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { BoardClock } from "../components/board/BoardClock.tsx";
 import { BOARD_ROW_GRID, BoardRow } from "../components/board/BoardRow.tsx";
@@ -51,14 +51,27 @@ export function ChecksOverviewView() {
 
   // The search box keeps its own text (so spaces survive typing) and updates the URL once
   // typing pauses, which also avoids a request per keystroke.
-  const [search, setSearch] = useState(filters.search ?? "");
+  const urlSearch = filters.search ?? "";
+  const [search, setSearch] = useState(urlSearch);
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const lastWrittenSearchRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (lastWrittenSearchRef.current === urlSearch) {
+      lastWrittenSearchRef.current = null;
+      return;
+    }
+    lastWrittenSearchRef.current = null;
+    setSearch((current) => (current.trim() === urlSearch ? current : urlSearch));
+  }, [urlSearch]);
+
   useEffect(() => {
     const trimmed = debouncedSearch.trim();
-    if (trimmed !== (filters.search ?? "")) {
+    if (trimmed !== urlSearch) {
+      lastWrittenSearchRef.current = trimmed;
       setFilters({ ...filters, search: trimmed.length > 0 ? trimmed : undefined });
     }
-    // Only react to the debounced text; `filters` changes are written by this effect.
+    // Only react to the debounced text; `filters` changes are handled by the sync effect.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 

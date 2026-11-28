@@ -24,11 +24,18 @@ function FlapTile({ char, index }: { readonly char: string; readonly index: numb
     const steps = char === " " ? 1 : 3 + Math.floor(Math.random() * 5) + index;
     let step = 0;
     let timer: number;
+    let rafId: number | null = null;
 
     const tick = () => {
       step += 1;
       setFlipping(false);
-      window.requestAnimationFrame(() => setFlipping(true));
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setFlipping(true);
+      });
       if (step >= steps) {
         setShown(char);
         return;
@@ -38,7 +45,12 @@ function FlapTile({ char, index }: { readonly char: string; readonly index: numb
     };
 
     timer = window.setTimeout(tick, 40 + Math.random() * 120);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, [char, index, reducedMotion]);
 
   return (
