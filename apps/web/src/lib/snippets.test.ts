@@ -1,7 +1,6 @@
-import { Check } from "@pigeon/contract";
-import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
+import type { Check } from "./schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlCommand,
@@ -10,7 +9,7 @@ import {
   buildSystemdSnippet,
 } from "./snippets.ts";
 
-const sampleCronCheck = Schema.decodeUnknownSync(Check)({
+const sampleCronCheck: Check = {
   id: "chk_1",
   pingKey: "abc12345xyz",
   name: "Nightly Postgres Backup",
@@ -29,15 +28,18 @@ const sampleCronCheck = Schema.decodeUnknownSync(Check)({
   channelIds: [],
   createdAt: "2026-11-20T00:00:00.000Z",
   updatedAt: "2026-11-27T03:00:00.000Z",
-});
+};
 
 describe("integration snippet builders", () => {
-  it("constructs public ping URLs via @pigeon/contract urlBuilder", () => {
+  it("constructs public ping URLs", () => {
     const urls = buildPingUrls("https://pigeon.example.com", "abc12345xyz");
     expect(urls.success).toBe("https://pigeon.example.com/ping/abc12345xyz");
     expect(urls.start).toBe("https://pigeon.example.com/ping/abc12345xyz/start");
     expect(urls.fail).toBe("https://pigeon.example.com/ping/abc12345xyz/fail");
     expect(urls.exitCodeTemplate).toBe("https://pigeon.example.com/ping/abc12345xyz/$?");
+    expect(buildPingUrls("https://pigeon.example.com/", "abc12345xyz").success).toBe(
+      "https://pigeon.example.com/ping/abc12345xyz",
+    );
   });
 
   it("builds curl commands for success, start, and fail variants", () => {

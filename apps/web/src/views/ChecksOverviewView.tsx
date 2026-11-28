@@ -1,11 +1,10 @@
-import type { Check, CheckStatus, RunHistoryEntry } from "@pigeon/contract";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { RUN_STRIP_LENGTH, RunLegend, RunStrip } from "../components/RunStrip.tsx";
 import { SplitFlap } from "../components/SplitFlap.tsx";
 import { ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
@@ -23,6 +22,7 @@ import {
   queryKeys,
   runHistoryQuery,
 } from "../lib/queries.ts";
+import type { Check, CheckStatus, RunHistoryEntry } from "../lib/schemas.ts";
 
 const BOARD_REFRESH_MS = 30_000;
 const NAME_TILES = 18;
@@ -121,7 +121,7 @@ export function ChecksOverviewView({
   api,
   navigate,
 }: {
-  readonly api: PigeonApiRunner;
+  readonly api: PigeonApi;
   readonly navigate: (to: string) => void;
 }) {
   const queryClient = useQueryClient();

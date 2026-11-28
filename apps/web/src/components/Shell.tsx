@@ -1,9 +1,9 @@
-import type { HealthResponse } from "@pigeon/contract";
 import type { ReactNode } from "react";
 
 import type { SessionResponse } from "../lib/auth.ts";
 import { logoutSession } from "../lib/auth.ts";
 import type { AppRoute } from "../lib/router.ts";
+import type { HealthResponse } from "../lib/schemas.ts";
 import { PigeonMark } from "./ui.tsx";
 
 export type HealthState =

@@ -1,4 +1,4 @@
-import type { CheckSchedule, WebhookPreset } from "@pigeon/contract";
+import type { CheckSchedule, WebhookPreset } from "./schemas.ts";
 
 /**
  * Formats a duration in seconds into a concise human-readable label (e.g. `1h 30m`, `5m`, `45s`).

@@ -1,5 +1,3 @@
-import type { Check, Ping, PingKind } from "@pigeon/contract";
-import { CheckId } from "@pigeon/contract";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -7,12 +5,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import * as Schema from "effect/Schema";
 import { useEffect, useMemo, useState } from "react";
 
 import { SplitFlap } from "../components/SplitFlap.tsx";
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import type { PingEventTone } from "../lib/board.ts";
 import { BOARD_STATUS_LABELS, BOARD_STATUS_TEXT, describePingEvent } from "../lib/board.ts";
@@ -25,6 +22,7 @@ import {
   WEBHOOK_PRESET_LABELS,
 } from "../lib/format.ts";
 import { channelsQuery, checkQuery, pingHistoryQuery, queryKeys } from "../lib/queries.ts";
+import type { Check, Ping, PingKind } from "../lib/schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
@@ -184,13 +182,13 @@ export function CheckDetailView({
   publicBaseUrl,
   navigate,
 }: {
-  readonly api: PigeonApiRunner;
+  readonly api: PigeonApi;
   readonly checkId: string;
   readonly publicBaseUrl: string;
   readonly navigate: (to: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const id = useMemo(() => Schema.decodeUnknownSync(CheckId)(checkId), [checkId]);
+  const id = checkId;
   const [kindFilter, setKindFilter] = useState<PingKind | "all">("all");
   const [snippetTab, setSnippetTab] = useState<SnippetTab>("curl");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -233,11 +231,7 @@ export function CheckDetailView({
 
   const togglePause = useMutation({
     mutationFn: (target: Check) =>
-      api.run((client) =>
-        target.status === "paused"
-          ? client.checks.resume({ params: { id: target.id } })
-          : client.checks.pause({ params: { id: target.id } }),
-      ),
+      target.status === "paused" ? api.checks.resume(target.id) : api.checks.pause(target.id),
     onMutate: () => setActionError(null),
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.check(id), updated);
@@ -248,8 +242,7 @@ export function CheckDetailView({
   });
 
   const deleteCheck = useMutation({
-    mutationFn: (target: Check) =>
-      api.run((client) => client.checks.delete({ params: { id: target.id } })),
+    mutationFn: (target: Check) => api.checks.delete(target.id),
     onMutate: () => setActionError(null),
     onSuccess: () => {
       navigate("/");

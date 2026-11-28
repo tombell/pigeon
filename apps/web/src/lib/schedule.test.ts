@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeSchedulePreview, splitDuration, validateCheckForm } from "./schedule.ts";
+import { splitDuration, validateCheckForm } from "./schedule.ts";
 
 describe("web schedule validation and preview", () => {
   it("validates a period schedule matching @pigeon/contract", () => {
@@ -73,33 +73,6 @@ describe("web schedule validation and preview", () => {
     expect(invalidCron.payload).toBeNull();
     expect(invalidCron.errors.cronExpr).toBeDefined();
     expect(invalidCron.errors.timezone).toBeDefined();
-  });
-
-  it("computes upcoming deadlines for cron + timezone schedules via @pigeon/core", () => {
-    const preview = computeSchedulePreview(
-      {
-        scheduleType: "cron",
-        cronExpr: "0 3 * * *",
-        timezone: "UTC",
-        graceSeconds: 600,
-      },
-      new Date("2026-11-27T01:00:00.000Z"),
-      2,
-    );
-
-    expect(preview.ok).toBe(true);
-    if (preview.ok) {
-      expect(preview.occurrences).toEqual([
-        {
-          expectedAt: "2026-11-27T03:00:00.000Z",
-          graceEndsAt: "2026-11-27T03:10:00.000Z",
-        },
-        {
-          expectedAt: "2026-11-28T03:00:00.000Z",
-          graceEndsAt: "2026-11-28T03:10:00.000Z",
-        },
-      ]);
-    }
   });
 
   it("splits seconds into the cleanest human duration unit", () => {

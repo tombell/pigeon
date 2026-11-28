@@ -1,14 +1,11 @@
-import type { CheckId, CheckStatus, PingKind } from "@pigeon/contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
-import type { PigeonApiRunner } from "./api.ts";
+import type { PigeonApi } from "./api.ts";
 import { ApiCallError } from "./api.ts";
+import type { CheckListFilters, PingKind } from "./schemas.ts";
 
-export interface CheckListFilters {
-  readonly status: CheckStatus | undefined;
-  readonly search: string | undefined;
-}
+export type { CheckListFilters } from "./schemas.ts";
 
 /**
  * Query keys are hierarchical so one invalidation covers everything beneath it: invalidating
@@ -18,8 +15,8 @@ export const queryKeys = {
   checks: ["checks"] as const,
   checkLists: ["checks", "list"] as const,
   checkList: (filters: CheckListFilters) => ["checks", "list", filters] as const,
-  check: (id: CheckId) => ["checks", "detail", id] as const,
-  pings: (id: CheckId, kind: PingKind | undefined) =>
+  check: (id: string) => ["checks", "detail", id] as const,
+  pings: (id: string, kind: PingKind | undefined) =>
     ["checks", "detail", id, "pings", kind ?? "all"] as const,
   channels: ["channels"] as const,
   dashboard: ["dashboard"] as const,
@@ -30,54 +27,49 @@ export const queryKeys = {
 
 const PING_PAGE_SIZE = 25;
 
-export const checkListQuery = (api: PigeonApiRunner, filters: CheckListFilters) =>
+export const checkListQuery = (api: PigeonApi, filters: CheckListFilters) =>
   queryOptions({
     queryKey: queryKeys.checkList(filters),
-    queryFn: () => api.run((client) => client.checks.list({ query: filters })),
+    queryFn: () => api.checks.list(filters),
   });
 
-export const checkQuery = (api: PigeonApiRunner, id: CheckId) =>
+export const checkQuery = (api: PigeonApi, id: string) =>
   queryOptions({
     queryKey: queryKeys.check(id),
-    queryFn: () => api.run((client) => client.checks.get({ params: { id } })),
+    queryFn: () => api.checks.get(id),
   });
 
-export const pingHistoryQuery = (api: PigeonApiRunner, id: CheckId, kind: PingKind | undefined) =>
+export const pingHistoryQuery = (api: PigeonApi, id: string, kind: PingKind | undefined) =>
   infiniteQueryOptions({
     queryKey: queryKeys.pings(id, kind),
     queryFn: ({ pageParam }) =>
-      api.run((client) =>
-        client.pings.list({
-          params: { id },
-          query: { limit: PING_PAGE_SIZE, kind, cursor: pageParam },
-        }),
-      ),
+      api.pings.list(id, { limit: PING_PAGE_SIZE, kind, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-export const channelsQuery = (api: PigeonApiRunner) =>
+export const channelsQuery = (api: PigeonApi) =>
   queryOptions({
     queryKey: queryKeys.channels,
-    queryFn: () => api.run((client) => client.channels.list()),
+    queryFn: () => api.channels.list(),
   });
 
-export const dashboardSummaryQuery = (api: PigeonApiRunner) =>
+export const dashboardSummaryQuery = (api: PigeonApi) =>
   queryOptions({
     queryKey: queryKeys.dashboardSummary,
-    queryFn: () => api.run((client) => client.dashboard.summary()),
+    queryFn: () => api.dashboard.summary(),
   });
 
-export const runHistoryQuery = (api: PigeonApiRunner, limit: number) =>
+export const runHistoryQuery = (api: PigeonApi, limit: number) =>
   queryOptions({
     queryKey: queryKeys.runHistory(limit),
-    queryFn: () => api.run((client) => client.dashboard.runs({ query: { limit } })),
+    queryFn: () => api.dashboard.runs(limit),
   });
 
-export const healthQuery = (api: PigeonApiRunner) =>
+export const healthQuery = (api: PigeonApi) =>
   queryOptions({
     queryKey: queryKeys.health,
-    queryFn: () => api.run((client) => client.health.check()),
+    queryFn: () => api.health(),
   });
 
 /**
@@ -91,23 +83,12 @@ export const invalidateCheckData = (queryClient: QueryClient): Promise<void> =>
 
 const MAX_RETRIES = 2;
 
-/** API errors a retry cannot fix: signed out, missing, or rejected input. */
-const PERMANENT_ERROR_TAGS: ReadonlySet<string> = new Set([
-  "Unauthorized",
-  "CheckNotFound",
-  "ChannelNotFound",
-  "ValidationError",
-  "InvalidSchedule",
-]);
-
 /**
- * Retries transient failures (network errors, 5xx) up to twice, but never permanent API errors.
+ * Retries failures that may be transient (no response, or a 5xx) up to twice. Anything else,
+ * such as a 4xx or a malformed response, fails the same way on every attempt.
  */
 export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
-  if (
-    error instanceof ApiCallError &&
-    (error.unauthorized || (error.tag !== null && PERMANENT_ERROR_TAGS.has(error.tag)))
-  ) {
+  if (error instanceof ApiCallError && error.status !== null && error.status < 500) {
     return false;
   }
   return failureCount < MAX_RETRIES;

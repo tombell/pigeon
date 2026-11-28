@@ -1,6 +1,5 @@
-import type { RunHistoryEntry, RunOutcome } from "@pigeon/contract";
-
 import { describeRun, summarizeRuns } from "../lib/board.ts";
+import type { RunHistoryEntry, RunOutcome } from "../lib/schemas.ts";
 
 export const RUN_STRIP_LENGTH = 14;
 
