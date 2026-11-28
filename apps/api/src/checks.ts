@@ -21,6 +21,8 @@ import type {
   NotificationStatus,
   PingKind,
   PingListResponse,
+  SchedulePreviewPayload,
+  SchedulePreviewResponse,
   UpdateCheckPayload,
 } from "@pigeon/contract";
 import {
@@ -235,6 +237,38 @@ const mapScheduleError = (error: ScheduleError): InvalidSchedule =>
   new InvalidSchedule({
     message: error.message,
     field: error.field,
+  });
+
+const DEFAULT_PREVIEW_COUNT = 3;
+
+/**
+ * Upcoming expected pings and grace deadlines for a schedule, using the same evaluator as the
+ * sweep so the dashboard preview matches when alerts would actually fire.
+ */
+export const previewSchedule = (
+  payload: SchedulePreviewPayload,
+  nowIso: string,
+): Effect.Effect<SchedulePreviewResponse, InvalidSchedule> =>
+  Effect.gen(function* () {
+    yield* validateSchedule(payload.schedule).pipe(Effect.mapError(mapScheduleError));
+
+    const occurrences: Array<{ readonly expectedAt: string; readonly graceEndsAt: string }> = [];
+    let cursor = yield* toUtcDateTime(payload.from ?? nowIso).pipe(
+      Effect.mapError(mapScheduleError),
+    );
+
+    for (let i = 0; i < (payload.count ?? DEFAULT_PREVIEW_COUNT); i += 1) {
+      const deadlines = yield* computeNextDeadlines(payload.schedule, cursor).pipe(
+        Effect.mapError(mapScheduleError),
+      );
+      occurrences.push({
+        expectedAt: formatUtcTimestamp(deadlines.expectedAt),
+        graceEndsAt: formatUtcTimestamp(deadlines.graceEndsAt),
+      });
+      cursor = deadlines.expectedAt;
+    }
+
+    return { occurrences };
   });
 
 const fetchChannelIdsMap = <R>(
