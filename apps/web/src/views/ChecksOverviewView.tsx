@@ -1,7 +1,7 @@
+import { useStore } from "@nanostores/preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { CopyButton, ErrorBanner, StatusBadge } from "../components/ui.tsx";
-import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import {
   formatRelativeTime,
@@ -9,9 +9,22 @@ import {
   formatTimestamp,
   STATUS_LABELS,
 } from "../lib/format.ts";
-import type { Check, CheckStatus, DashboardSummary } from "../lib/schemas.ts";
+import { navigate, paths } from "../lib/router.ts";
+import type { Check, CheckListFilters, CheckStatus } from "../lib/schemas.ts";
 import type { CurlVariant } from "../lib/snippets.ts";
 import { buildCurlCommand } from "../lib/snippets.ts";
+import {
+  $checkList,
+  $checkListFilters,
+  $dashboardSummary,
+  $togglePause,
+  keyPrefixes,
+  overviewSearch,
+  revalidateKeys,
+} from "../lib/stores.ts";
+import { useDebouncedValue } from "../lib/useDebouncedValue.ts";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_FILTER_ORDER: ReadonlyArray<CheckStatus> = ["down", "grace", "up", "new", "paused"];
 
@@ -20,19 +33,17 @@ function CheckCard({
   publicBaseUrl,
   now,
   toggling,
-  onNavigate,
   onTogglePause,
 }: {
   readonly check: Check;
   readonly publicBaseUrl: string;
   readonly now: Date;
   readonly toggling: boolean;
-  readonly onNavigate: (to: string) => void;
   readonly onTogglePause: (check: Check) => void;
 }) {
   const [curlVariant, setCurlVariant] = useState<CurlVariant>("success");
   const curlCommand = buildCurlCommand(publicBaseUrl, check.pingKey, curlVariant);
-  const detailPath = `/checks/${encodeURIComponent(check.id)}`;
+  const detailPath = paths.checkDetail(check.id);
 
   return (
     <article className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-4 transition hover:border-slate-700 sm:p-5">
@@ -42,19 +53,6 @@ function CheckCard({
             <StatusBadge status={check.status} />
             <a
               href={detailPath}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                onNavigate(detailPath);
-              }}
               className="truncate text-base font-semibold text-white transition hover:text-emerald-300"
             >
               {check.name}
@@ -141,83 +139,54 @@ function CheckCard({
   );
 }
 
-export function ChecksOverviewView({
-  api,
-  publicBaseUrl,
-  navigate,
-}: {
-  readonly api: PigeonApi;
-  readonly publicBaseUrl: string;
-  readonly navigate: (to: string) => void;
-}) {
-  const [checks, setChecks] = useState<ReadonlyArray<Check>>([]);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<CheckStatus | "all">("all");
-  const [search, setSearch] = useState("");
-  const [refreshTick, setRefreshTick] = useState(0);
+const setFilters = (next: CheckListFilters) =>
+  navigate(paths.overview(overviewSearch(next)), { replace: true });
+
+const triggerRefresh = () => {
+  revalidateKeys((key) => key.startsWith(keyPrefixes.checkLists));
+  revalidateKeys((key) => key.startsWith(keyPrefixes.dashboard));
+};
+
+export function ChecksOverviewView({ publicBaseUrl }: { readonly publicBaseUrl: string }) {
+  const filters = useStore($checkListFilters);
+  const checksResult = useStore($checkList);
+  const summaryResult = useStore($dashboardSummary);
+  const togglePause = useStore($togglePause);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
+  const statusFilter = filters.status ?? "all";
+  const setStatusFilter = (status: CheckStatus | "all") =>
+    setFilters({ ...filters, status: status === "all" ? undefined : status });
+
+  // The search box keeps its own text (so spaces survive typing) and updates the URL once
+  // typing pauses, which also avoids a request per keystroke.
+  const [search, setSearch] = useState(filters.search ?? "");
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const [checksRes, summaryRes] = await Promise.all([
-          api.checks.list({
-            status: statusFilter === "all" ? undefined : statusFilter,
-            search: search.trim().length > 0 ? search.trim() : undefined,
-          }),
-          api.dashboard.summary(),
-        ]);
-        if (!active) {
-          return;
-        }
-        setChecks(checksRes.checks);
-        setSummary(summaryRes);
-        setError(null);
-        setNow(new Date());
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, statusFilter, search, refreshTick]);
+    const trimmed = debouncedSearch.trim();
+    if (trimmed !== (filters.search ?? "")) {
+      setFilters({ ...filters, search: trimmed.length > 0 ? trimmed : undefined });
+    }
+    // Only react to the debounced text; `filters` changes are written by this effect.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(interval);
   }, []);
 
-  const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
-  };
+  const checks = checksResult.data?.checks ?? [];
+  const summary = summaryResult.data ?? null;
+  const loadError = checksResult.error ?? summaryResult.error ?? togglePause.error;
+  const error = loadError ? formatApiError(loadError) : null;
+  const loading = checksResult.loading;
 
   const handleTogglePause = async (check: Check) => {
     setTogglingId(check.id);
-    setError(null);
     try {
-      const updated = await (check.status === "paused"
-        ? api.checks.resume(check.id)
-        : api.checks.pause(check.id));
-      setChecks((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      const refreshedSummary = await api.dashboard.summary();
-      setSummary(refreshedSummary);
-    } catch (error_) {
-      setError(formatApiError(error_));
+      await togglePause.mutate(check);
     } finally {
       setTogglingId(null);
     }
@@ -309,8 +278,8 @@ export function ChecksOverviewView({
           <button
             type="button"
             onClick={() => {
-              setStatusFilter("all");
               setSearch("");
+              setFilters({ status: undefined, search: undefined });
             }}
             className="self-start text-xs font-medium text-emerald-400 hover:text-emerald-300 sm:self-auto"
           >
@@ -340,8 +309,8 @@ export function ChecksOverviewView({
               <button
                 type="button"
                 onClick={() => {
-                  setStatusFilter("all");
                   setSearch("");
+                  setFilters({ status: undefined, search: undefined });
                 }}
                 className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:text-white"
               >
@@ -350,7 +319,7 @@ export function ChecksOverviewView({
             ) : (
               <button
                 type="button"
-                onClick={() => navigate("/checks/new")}
+                onClick={() => navigate(paths.checkNew())}
                 className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
               >
                 Create your first check
@@ -367,7 +336,6 @@ export function ChecksOverviewView({
               publicBaseUrl={publicBaseUrl}
               now={now}
               toggling={togglingId === check.id}
-              onNavigate={navigate}
               onTogglePause={(target) => {
                 void handleTogglePause(target);
               }}

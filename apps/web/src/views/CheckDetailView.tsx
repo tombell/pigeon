@@ -1,3 +1,4 @@
+import { useStore } from "@nanostores/preact";
 import { useEffect, useState } from "preact/hooks";
 
 import {
@@ -7,7 +8,6 @@ import {
   PingKindBadge,
   StatusBadge,
 } from "../components/ui.tsx";
-import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import {
   formatDurationMs,
@@ -17,13 +17,26 @@ import {
   PING_KIND_LABELS,
   WEBHOOK_PRESET_LABELS,
 } from "../lib/format.ts";
-import type { Channel, Check, Ping, PingKind } from "../lib/schemas.ts";
+import { navigate, paths } from "../lib/router.ts";
+import type { Ping, PingKind } from "../lib/schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
   buildPingUrls,
   buildSystemdSnippet,
 } from "../lib/snippets.ts";
+import {
+  $channels,
+  $currentCheck,
+  $deleteCheck,
+  $latestPings,
+  $pingKindFilter,
+  $togglePause,
+  api,
+  keyPrefixes,
+  PING_PAGE_SIZE,
+  revalidateKeys,
+} from "../lib/stores.ts";
 
 type SnippetTab = "curl" | "crontab" | "systemd";
 
@@ -108,74 +121,61 @@ function PingRow({ ping, now }: { readonly ping: Ping; readonly now: Date }) {
   );
 }
 
+const setKindFilter = (kind: PingKind | "all") => $pingKindFilter.set(kind);
+
 export function CheckDetailView({
-  api,
   checkId,
   publicBaseUrl,
-  navigate,
 }: {
-  readonly api: PigeonApi;
   readonly checkId: string;
   readonly publicBaseUrl: string;
-  readonly navigate: (to: string) => void;
 }) {
-  const [check, setCheck] = useState<Check | null>(null);
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [pings, setPings] = useState<ReadonlyArray<Ping>>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [kindFilter, setKindFilter] = useState<PingKind | "all">("all");
+  const checkResult = useStore($currentCheck);
+  const latestPings = useStore($latestPings);
+  const channelsResult = useStore($channels);
+  const kindFilter = useStore($pingKindFilter);
+  const togglePause = useStore($togglePause);
+  const deleteCheck = useStore($deleteCheck);
   const [snippetTab, setSnippetTab] = useState<SnippetTab>("curl");
-  const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [toggling, setToggling] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [older, setOlder] = useState<{
+    readonly pings: ReadonlyArray<Ping>;
+    readonly nextCursor: string | null;
+  } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
+  // Each check page starts with every ping kind shown.
+  useEffect(() => $pingKindFilter.set("all"), [checkId]);
+
+  // Older pages extend the newest page; drop them whenever the newest page reloads.
+  useEffect(() => setOlder(null), [latestPings.data]);
+
   useEffect(() => {
-    let active = true;
+    const interval = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
-    const load = async () => {
-      try {
-        const [checkRes, pingsRes, channelsRes] = await Promise.all([
-          api.checks.get(checkId),
-          api.pings.list(checkId, {
-            limit: 25,
-            kind: kindFilter === "all" ? undefined : kindFilter,
-          }),
-          api.channels.list(),
-        ]);
-        if (!active) {
-          return;
-        }
-        setCheck(checkRes);
-        setPings(pingsRes.pings);
-        setNextCursor(pingsRes.nextCursor);
-        setChannels(channelsRes.channels);
-        setError(null);
-        setNow(new Date());
-      } catch (error_) {
-        if (active) {
-          setError(formatApiError(error_));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, checkId, kindFilter, refreshTick]);
+  const check = checkResult.data ?? null;
+  const channels = channelsResult.data?.channels ?? [];
+  const pings = [...(latestPings.data?.pings ?? []), ...(older?.pings ?? [])];
+  const nextCursor = older ? older.nextCursor : (latestPings.data?.nextCursor ?? null);
+  const loading = checkResult.loading;
+  const toggling = togglePause.loading === true;
+  const deleting = deleteCheck.loading === true;
+  const loadError =
+    checkResult.error ??
+    latestPings.error ??
+    channelsResult.error ??
+    togglePause.error ??
+    deleteCheck.error;
+  const error = loadMoreError ?? (loadError ? formatApiError(loadError) : null);
 
   const triggerRefresh = () => {
-    setLoading(true);
-    setRefreshTick((tick) => tick + 1);
+    setLoadMoreError(null);
+    revalidateKeys((key) => key.startsWith(keyPrefixes.checkDetail(checkId)));
+    revalidateKeys(keyPrefixes.channels);
   };
 
   const handleLoadMore = async () => {
@@ -183,37 +183,27 @@ export function CheckDetailView({
       return;
     }
     setLoadingMore(true);
-    setError(null);
+    setLoadMoreError(null);
     try {
       const res = await api.pings.list(checkId, {
-        limit: 25,
+        limit: PING_PAGE_SIZE,
         cursor: nextCursor,
         kind: kindFilter === "all" ? undefined : kindFilter,
       });
-      setPings((prev) => [...prev, ...res.pings]);
-      setNextCursor(res.nextCursor);
+      setOlder((prev) => ({
+        pings: [...(prev?.pings ?? []), ...res.pings],
+        nextCursor: res.nextCursor,
+      }));
     } catch (error_) {
-      setError(formatApiError(error_));
+      setLoadMoreError(formatApiError(error_));
     } finally {
       setLoadingMore(false);
     }
   };
 
   const handleTogglePause = async () => {
-    if (!check) {
-      return;
-    }
-    setToggling(true);
-    setError(null);
-    try {
-      const updated = await (check.status === "paused"
-        ? api.checks.resume(check.id)
-        : api.checks.pause(check.id));
-      setCheck(updated);
-    } catch (error_) {
-      setError(formatApiError(error_));
-    } finally {
-      setToggling(false);
+    if (check) {
+      await togglePause.mutate(check);
     }
   };
 
@@ -221,15 +211,11 @@ export function CheckDetailView({
     if (!check) {
       return;
     }
-    setDeleting(true);
-    setError(null);
-    try {
-      await api.checks.delete(check.id);
-      navigate("/");
-    } catch (error_) {
-      setError(formatApiError(error_));
-      setDeleting(false);
+    await deleteCheck.mutate(check);
+    if ($deleteCheck.get().error) {
       setConfirmDeleteOpen(false);
+    } else {
+      navigate(paths.overview());
     }
   };
 
@@ -247,7 +233,7 @@ export function CheckDetailView({
         {error && <ErrorBanner message={error} onRetry={triggerRefresh} />}
         <button
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate(paths.overview())}
           className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
         >
           ← Back to checks
@@ -274,7 +260,7 @@ export function CheckDetailView({
         <div className="min-w-0">
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate(paths.overview())}
             className="text-xs font-medium text-slate-400 transition hover:text-emerald-300"
           >
             ← All checks
@@ -319,7 +305,7 @@ export function CheckDetailView({
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/checks/${encodeURIComponent(check.id)}/edit`)}
+            onClick={() => navigate(paths.checkEdit(check.id))}
             className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 hover:text-white"
           >
             Edit

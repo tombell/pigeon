@@ -1,10 +1,11 @@
+import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 
 import { ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
+import { navigate, paths } from "../lib/router.ts";
 import type { CheckFormValues, DurationUnit } from "../lib/schedule.ts";
 import {
   COMMON_TIMEZONES,
@@ -14,6 +15,7 @@ import {
   validateCheckForm,
 } from "../lib/schedule.ts";
 import type { Channel, Check } from "../lib/schemas.ts";
+import { $channels, $currentCheck, api, revalidateCheckData } from "../lib/stores.ts";
 import { useSchedulePreview } from "../lib/useSchedulePreview.ts";
 
 const PERIOD_PRESETS: ReadonlyArray<{
@@ -83,57 +85,53 @@ const valuesFromCheck = (check: Check): CheckFormValues => {
   };
 };
 
-export function CheckFormView({
-  api,
+export function CheckFormView({ checkId }: { readonly checkId?: string }) {
+  const channelsResult = useStore($channels);
+  const checkResult = useStore($currentCheck);
+  const existingCheck = checkId ? (checkResult.data ?? null) : null;
+
+  // Only wait on the first load: a background revalidation (e.g. on window focus) must not
+  // unmount the form and discard what has been typed.
+  const waitingForChannels = !channelsResult.data && channelsResult.loading;
+  const waitingForCheck = checkId !== undefined && !existingCheck && checkResult.loading;
+  if (waitingForChannels || waitingForCheck) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        {checkId ? "Loading check..." : "Loading form..."}
+      </div>
+    );
+  }
+
+  const loadError = channelsResult.error ?? (checkId ? checkResult.error : undefined);
+
+  return (
+    <CheckForm
+      // Remount when switching checks so the form starts from that check's values.
+      key={checkId ?? "new"}
+      checkId={checkId ?? null}
+      channels={channelsResult.data?.channels ?? []}
+      initialValues={existingCheck ? valuesFromCheck(existingCheck) : makeDefaultValues()}
+      loadError={loadError ? formatApiError(loadError) : null}
+    />
+  );
+}
+
+function CheckForm({
   checkId,
-  navigate,
+  channels,
+  initialValues,
+  loadError,
 }: {
-  readonly api: PigeonApi;
-  readonly checkId?: string;
-  readonly navigate: (to: string) => void;
+  readonly checkId: string | null;
+  readonly channels: ReadonlyArray<Channel>;
+  readonly initialValues: CheckFormValues;
+  readonly loadError: string | null;
 }) {
-  const isEditing = Boolean(checkId);
-  const [values, setValues] = useState<CheckFormValues>(makeDefaultValues);
-  const [channels, setChannels] = useState<ReadonlyArray<Channel>>([]);
-  const [loading, setLoading] = useState(true);
+  const isEditing = checkId !== null;
+  const [values, setValues] = useState<CheckFormValues>(initialValues);
   const [submitting, setSubmitting] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const [channelsRes, existingCheck] = await Promise.all([
-          api.channels.list(),
-          checkId ? api.checks.get(checkId) : Promise.resolve(null),
-        ]);
-        if (!active) {
-          return;
-        }
-        setChannels(channelsRes.channels);
-        if (existingCheck) {
-          setValues(valuesFromCheck(existingCheck));
-        }
-        setLoadError(null);
-      } catch (error) {
-        if (active) {
-          setLoadError(formatApiError(error));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [api, checkId]);
 
   const validation = useMemo(() => validateCheckForm(values), [values]);
 
@@ -173,7 +171,8 @@ export function CheckFormView({
       const saved = await (checkId
         ? api.checks.update(checkId, payload)
         : api.checks.create(payload));
-      navigate(`/checks/${encodeURIComponent(saved.id)}`);
+      revalidateCheckData();
+      navigate(paths.checkDetail(saved.id));
     } catch (error) {
       setSubmitError(formatApiError(error));
       setSubmitting(false);
@@ -182,14 +181,6 @@ export function CheckFormView({
 
   const previewTimezone =
     validation.schedule?.scheduleType === "cron" ? validation.schedule.timezone : undefined;
-
-  if (loading) {
-    return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
-        {isEditing ? "Loading check..." : "Loading form..."}
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -205,7 +196,7 @@ export function CheckFormView({
 
         <button
           type="button"
-          onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
+          onClick={() => navigate(checkId ? paths.checkDetail(checkId) : paths.overview())}
           className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
         >
           Cancel
@@ -539,7 +530,7 @@ export function CheckFormView({
             </div>
             <button
               type="button"
-              onClick={() => navigate("/channels")}
+              onClick={() => navigate(paths.channels())}
               className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
             >
               Manage channels
@@ -597,7 +588,7 @@ export function CheckFormView({
         <div className="flex items-center justify-end gap-3">
           <button
             type="button"
-            onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
+            onClick={() => navigate(checkId ? paths.checkDetail(checkId) : paths.overview())}
             className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
           >
             Cancel

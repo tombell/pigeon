@@ -55,6 +55,7 @@ export const Check = z.object({
 export type Check = z.infer<typeof Check>;
 
 export const CheckListResponse = z.object({ checks: z.array(Check) });
+export type CheckListResponse = z.infer<typeof CheckListResponse>;
 
 export const Ping = z.object({
   id: z.string(),
@@ -73,6 +74,7 @@ export const PingListResponse = z.object({
   pings: z.array(Ping),
   nextCursor: z.nullable(z.string()),
 });
+export type PingListResponse = z.infer<typeof PingListResponse>;
 
 export const ChannelConfig = z.discriminatedUnion("type", [
   z.object({ type: z.literal("email"), address: z.string() }),
@@ -95,6 +97,7 @@ export const Channel = z.object({
 export type Channel = z.infer<typeof Channel>;
 
 export const ChannelListResponse = z.object({ channels: z.array(Channel) });
+export type ChannelListResponse = z.infer<typeof ChannelListResponse>;
 
 export const Notification = z.object({
   id: z.string(),

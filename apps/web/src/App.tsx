@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useStore } from "@nanostores/preact";
+import { useMemo } from "preact/hooks";
 
 import type { HealthState } from "./components/Shell.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { ErrorBanner } from "./components/ui.tsx";
-import { createPigeonApi, formatApiError } from "./lib/api.ts";
+import { formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
-import { buildLoginRedirectUrl, fetchAuthSession } from "./lib/auth.ts";
-import { getApiBaseUrl, getPublicBaseUrl } from "./lib/config.ts";
-import { useAppRoute } from "./lib/router.ts";
+import { getPublicBaseUrl } from "./lib/config.ts";
+import { $router } from "./lib/router.ts";
+import { $health, $session } from "./lib/stores.ts";
 import { ChannelsView } from "./views/ChannelsView.tsx";
 import { CheckDetailView } from "./views/CheckDetailView.tsx";
 import { CheckFormView } from "./views/CheckFormView.tsx";
@@ -15,85 +16,26 @@ import { ChecksOverviewView } from "./views/ChecksOverviewView.tsx";
 import { LoginView } from "./views/LoginView.tsx";
 
 export function App() {
-  const { route, navigate } = useAppRoute();
-  const [session, setSession] = useState<SessionState>({ kind: "loading" });
-  const [health, setHealth] = useState<HealthState>({ kind: "loading" });
-
-  const apiBaseUrl = useMemo(() => getApiBaseUrl(), []);
+  const page = useStore($router);
+  const sessionResult = useStore($session);
+  const healthResult = useStore($health);
   const publicBaseUrl = useMemo(() => getPublicBaseUrl(), []);
-  const sessionMode = session.kind === "ready" ? session.data.mode : null;
 
-  const api = useMemo(
-    () =>
-      createPigeonApi({
-        baseUrl: apiBaseUrl,
-        onUnauthorized: () => {
-          if (sessionMode === "password") {
-            const target = buildLoginRedirectUrl(window.location.pathname, window.location.search);
-            window.location.assign(target);
-          } else {
-            setSession((prev) =>
-              prev.kind === "ready"
-                ? { kind: "ready", data: { ...prev.data, authenticated: false } }
-                : prev,
-            );
-          }
-        },
-      }),
-    [apiBaseUrl, sessionMode],
-  );
-
-  useEffect(() => {
-    let active = true;
-
-    fetchAuthSession()
-      .then((data) => {
-        if (active) {
-          setSession({ kind: "ready", data });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setSession({
-            kind: "error",
-            message: error instanceof Error ? error.message : "Failed to check session",
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    api
-      .health()
-      .then((data) => {
-        if (active) {
-          setHealth({ kind: "ok", data });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setHealth({
-            kind: "error",
-            message: formatApiError(error),
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [api]);
+  const session: SessionState = sessionResult.data
+    ? { kind: "ready", data: sessionResult.data }
+    : sessionResult.error
+      ? { kind: "error", message: formatApiError(sessionResult.error) }
+      : { kind: "loading" };
+  const health: HealthState = healthResult.data
+    ? { kind: "ok", data: healthResult.data }
+    : healthResult.error
+      ? { kind: "error", message: formatApiError(healthResult.error) }
+      : { kind: "loading" };
 
   const showPasswordLogin =
     session.kind === "ready" &&
     session.data.mode === "password" &&
-    (!session.data.authenticated || route.kind === "login");
+    (!session.data.authenticated || page?.route === "login");
 
   if (showPasswordLogin) {
     return <LoginView />;
@@ -110,7 +52,7 @@ export function App() {
   const readySession = session.kind === "ready" ? session.data : null;
 
   return (
-    <Shell route={route} navigate={navigate} session={readySession} health={health}>
+    <Shell page={page} session={readySession} health={health}>
       {session.kind === "error" && (
         <div className="mb-6">
           <ErrorBanner message={`Session check failed: ${session.message}`} />
@@ -126,21 +68,16 @@ export function App() {
               : "Authentication is not configured. Check PIGEON_AUTH_MODE and credentials in your deployment configuration."}
           </p>
         </section>
-      ) : route.kind === "check-new" ? (
-        <CheckFormView api={api} navigate={navigate} />
-      ) : route.kind === "check-edit" ? (
-        <CheckFormView api={api} checkId={route.id} navigate={navigate} />
-      ) : route.kind === "check-detail" ? (
-        <CheckDetailView
-          api={api}
-          checkId={route.id}
-          publicBaseUrl={publicBaseUrl}
-          navigate={navigate}
-        />
-      ) : route.kind === "channels" ? (
-        <ChannelsView api={api} />
+      ) : page?.route === "checkNew" ? (
+        <CheckFormView />
+      ) : page?.route === "checkEdit" ? (
+        <CheckFormView checkId={page.params.id} />
+      ) : page?.route === "checkDetail" ? (
+        <CheckDetailView checkId={page.params.id} publicBaseUrl={publicBaseUrl} />
+      ) : page?.route === "channels" ? (
+        <ChannelsView />
       ) : (
-        <ChecksOverviewView api={api} publicBaseUrl={publicBaseUrl} navigate={navigate} />
+        <ChecksOverviewView publicBaseUrl={publicBaseUrl} />
       )}
     </Shell>
   );

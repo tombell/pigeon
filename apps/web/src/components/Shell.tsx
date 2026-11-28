@@ -1,8 +1,9 @@
-import type { ComponentChildren, TargetedMouseEvent } from "preact";
+import type { ComponentChildren } from "preact";
 
 import type { SessionResponse } from "../lib/auth.ts";
 import { logoutSession } from "../lib/auth.ts";
-import type { AppRoute } from "../lib/router.ts";
+import type { AppPage } from "../lib/router.ts";
+import { paths } from "../lib/router.ts";
 import type { HealthResponse } from "../lib/schemas.ts";
 import { PigeonMark } from "./ui.tsx";
 
@@ -12,32 +13,18 @@ export type HealthState =
   | { readonly kind: "error"; readonly message: string };
 
 export function Shell({
-  route,
-  navigate,
+  page,
   session,
   health,
   children,
 }: {
-  readonly route: AppRoute;
-  readonly navigate: (to: string) => void;
+  readonly page: AppPage | undefined;
   readonly session: SessionResponse | null;
   readonly health: HealthState;
   readonly children: ComponentChildren;
 }) {
-  const isChecksActive =
-    route.kind === "overview" ||
-    route.kind === "check-detail" ||
-    route.kind === "check-new" ||
-    route.kind === "check-edit";
-  const isChannelsActive = route.kind === "channels";
-
-  const handleLinkClick = (to: string) => (event: TargetedMouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    navigate(to);
-  };
+  const isChannelsActive = page?.route === "channels";
+  const isChecksActive = !isChannelsActive;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -45,8 +32,7 @@ export function Shell({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-5">
             <a
-              href="/"
-              onClick={handleLinkClick("/")}
+              href={paths.overview()}
               className="flex items-center gap-2.5 text-white transition hover:text-emerald-300"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
@@ -57,8 +43,7 @@ export function Shell({
 
             <nav aria-label="Primary" className="flex items-center gap-1">
               <a
-                href="/"
-                onClick={handleLinkClick("/")}
+                href={paths.overview()}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                   isChecksActive
                     ? "bg-slate-800 text-white"
@@ -68,8 +53,7 @@ export function Shell({
                 Checks
               </a>
               <a
-                href="/channels"
-                onClick={handleLinkClick("/channels")}
+                href={paths.channels()}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                   isChannelsActive
                     ? "bg-slate-800 text-white"
@@ -109,8 +93,7 @@ export function Shell({
             )}
 
             <a
-              href="/checks/new"
-              onClick={handleLinkClick("/checks/new")}
+              href={paths.checkNew()}
               className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 sm:text-sm"
             >
               + New check
