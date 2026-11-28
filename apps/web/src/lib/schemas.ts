@@ -67,6 +67,7 @@ export const Ping = z.object({
   userAgent: z.nullable(z.string()),
   exitCode: z.nullable(z.number()),
   durationMs: z.nullable(z.number()),
+  priorStatus: z.nullable(CheckStatus),
 });
 export type Ping = z.infer<typeof Ping>;
 
@@ -127,6 +128,20 @@ export const DashboardSummary = z.object({
   generatedAt: z.string(),
 });
 export type DashboardSummary = z.infer<typeof DashboardSummary>;
+
+export const RunHistoryEntry = z.object({
+  outcome: z.enum(["ok", "late", "fail", "missed"]),
+  at: z.nullable(z.string()),
+  exitCode: z.nullable(z.number()),
+  durationMs: z.nullable(z.number()),
+});
+export type RunHistoryEntry = z.infer<typeof RunHistoryEntry>;
+export type RunOutcome = RunHistoryEntry["outcome"];
+
+export const RunHistoryResponse = z.object({
+  histories: z.array(z.object({ checkId: z.string(), runs: z.array(RunHistoryEntry) })),
+});
+export type RunHistoryResponse = z.infer<typeof RunHistoryResponse>;
 
 export const HealthResponse = z.object({
   status: z.enum(["ok", "degraded"]),
@@ -192,6 +207,7 @@ export type ContractConformance = [
   Expect<Conforms<typeof ChannelListResponse, typeof Contract.ChannelListResponse>>,
   Expect<Conforms<typeof TestChannelResponse, typeof Contract.TestChannelResponse>>,
   Expect<Conforms<typeof DashboardSummary, typeof Contract.DashboardSummary>>,
+  Expect<Conforms<typeof RunHistoryResponse, typeof Contract.RunHistoryResponse>>,
   Expect<Conforms<typeof HealthResponse, typeof Contract.HealthResponse>>,
   Expect<Conforms<typeof SchedulePreviewResponse, typeof Contract.SchedulePreviewResponse>>,
 ];

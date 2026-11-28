@@ -8,6 +8,7 @@ export const SERVICE_NAME = "pigeon" as const;
 export const isAlertableStatus = (status: CheckStatus): boolean => status === "down";
 
 export { computePingRetentionCutoff, PING_RETENTION_POLICY } from "./retention.ts";
+export { buildRunHistory, type RunHistoryInput, type RunPing } from "./run-history.ts";
 export {
   computeGraceDeadline,
   computeNextDeadlines,

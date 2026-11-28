@@ -204,6 +204,8 @@ export const Ping = Schema.Struct({
   userAgent: Schema.NullOr(Schema.String),
   exitCode: Schema.NullOr(Schema.Int),
   durationMs: Schema.NullOr(NonNegativeInt),
+  /** Check status when the ping arrived (`grace` means it arrived late); `null` for older pings. */
+  priorStatus: Schema.NullOr(CheckStatus),
 });
 export type Ping = typeof Ping.Type;
 
@@ -224,6 +226,44 @@ export const PingResponse = Schema.Struct({
   receivedAt: IsoTimestamp,
 });
 export type PingResponse = typeof PingResponse.Type;
+
+// ---------------------------------------------------------------------------
+// Run History
+// ---------------------------------------------------------------------------
+
+/**
+ * Outcome of one run in a check's recent history:
+ * - `ok`     : finished successfully while the check was on time
+ * - `late`   : finished successfully during the grace window
+ * - `fail`   : reported failure (`/fail` or a non-zero exit code)
+ * - `missed` : the check went `down` without the job reporting in
+ */
+export const RunOutcome = Schema.Literals(["ok", "late", "fail", "missed"]);
+export type RunOutcome = typeof RunOutcome.Type;
+
+/**
+ * One run in a check's history. `at` is when the run reported in, or when the check went
+ * down for a `missed` run (`null` when that time is no longer known).
+ */
+export const RunHistoryEntry = Schema.Struct({
+  outcome: RunOutcome,
+  at: Schema.NullOr(IsoTimestamp),
+  exitCode: Schema.NullOr(Schema.Int),
+  durationMs: Schema.NullOr(NonNegativeInt),
+});
+export type RunHistoryEntry = typeof RunHistoryEntry.Type;
+
+export const CheckRunHistory = Schema.Struct({
+  checkId: CheckId,
+  /** Oldest first, at most the requested number of runs. */
+  runs: Schema.Array(RunHistoryEntry),
+});
+export type CheckRunHistory = typeof CheckRunHistory.Type;
+
+export const RunHistoryResponse = Schema.Struct({
+  histories: Schema.Array(CheckRunHistory),
+});
+export type RunHistoryResponse = typeof RunHistoryResponse.Type;
 
 // ---------------------------------------------------------------------------
 // Notification Channels

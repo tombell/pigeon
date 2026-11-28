@@ -18,8 +18,10 @@ import { describe, expect, it } from "vitest";
 import { makeNotifierAlertDispatcherLayer } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
 import { createSessionToken } from "./auth/index.ts";
+import { getRunHistories, listCheckPings } from "./checks.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
+import { ingestPing } from "./ping.ts";
 import type { SqlRow, SweepDatabase, SweepPreparedStatement } from "./sweep.ts";
 import { runDueCheckSweep } from "./sweep.ts";
 
@@ -474,6 +476,66 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       event: "down",
       status: "sent",
     });
+
+    sqlite.close();
+  });
+
+  it("derives run history from recorded pings and sweep outages", async () => {
+    const sqlite = openMigratedDb();
+    sqlite
+      .prepare(
+        `INSERT INTO checks (id, ping_key, name, schedule_type, period_seconds, grace_seconds)
+         VALUES ('chk_runs_1', 'key_runs_123456', 'Runs Check', 'period', 3600, 300)`,
+      )
+      .run();
+
+    const db = makeSqliteDbClient<never>(sqlite);
+    const notifier = makeNotifier({
+      db,
+      email: { send: () => Effect.void },
+      fromEmail: "alerts@pigeon.test",
+      defaultAlertEmail: "ops@pigeon.test",
+    });
+    const ping = (now: string, event: Parameters<typeof ingestPing>[0]["event"]) =>
+      Effect.runPromise(ingestPing({ db, notifier, pingKey: "key_runs_123456", event, now }));
+    const sweep = (now: string) =>
+      Effect.runPromise(
+        runDueCheckSweep(makeSqliteSweepDb(sqlite), { now }).pipe(
+          Effect.provide(makeNotifierAlertDispatcherLayer(notifier)),
+        ),
+      );
+
+    await ping("2026-11-27T10:00:00.000Z", { kind: "success" });
+    await sweep("2026-11-27T11:01:00.000Z"); // up -> grace
+    await ping("2026-11-27T11:03:00.000Z", { kind: "success" }); // late
+    await sweep("2026-11-27T12:04:00.000Z"); // up -> grace
+    await sweep("2026-11-27T12:09:00.000Z"); // grace -> down (missed)
+    await ping("2026-11-27T12:30:00.000Z", { kind: "start" });
+    await ping("2026-11-27T12:31:00.000Z", { kind: "success" }); // recovery
+    await ping("2026-11-27T13:30:00.000Z", { kind: "exit_code", exitCode: 3 });
+
+    const all = await Effect.runPromise(getRunHistories(db));
+    expect(all.histories).toHaveLength(1);
+    expect(all.histories[0]?.runs.map((run) => run.outcome)).toEqual([
+      "ok",
+      "late",
+      "missed",
+      "ok",
+      "fail",
+    ]);
+    expect(all.histories[0]?.runs.at(-2)?.durationMs).toBe(60_000);
+
+    const pings = await Effect.runPromise(listCheckPings(db, decodeCheckId("chk_runs_1")));
+    expect(pings.pings.map((entry) => [entry.kind, entry.priorStatus])).toEqual([
+      ["exit_code", "up"],
+      ["success", "down"],
+      ["start", "down"],
+      ["success", "grace"],
+      ["success", "new"],
+    ]);
+
+    const recent = await Effect.runPromise(getRunHistories(db, 2));
+    expect(recent.histories[0]?.runs.map((run) => run.outcome)).toEqual(["ok", "fail"]);
 
     sqlite.close();
   });
