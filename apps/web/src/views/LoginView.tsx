@@ -1,7 +1,6 @@
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
-import { PigeonMark } from "../components/PigeonMark.tsx";
 import { getSafeNextPath, submitPasswordLogin } from "../lib/auth.ts";
 
 export function LoginView() {
@@ -28,9 +27,13 @@ export function LoginView() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 font-board text-board-ink">
       <div className="rounded-xl border border-board-edge bg-board p-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md border border-board-amber/30 bg-board-amber/10 text-board-amber">
-            <PigeonMark className="h-6 w-6" />
-          </span>
+          <img
+            src="/pigeon-icon.png"
+            alt=""
+            width={40}
+            height={40}
+            className="h-10 w-10 rounded-lg"
+          />
           <div>
             <h1 className="text-lg font-bold tracking-[0.26em] text-board-amber uppercase">
               Sign in
