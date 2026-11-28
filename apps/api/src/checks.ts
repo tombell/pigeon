@@ -21,11 +21,13 @@ import type {
   NotificationStatus,
   PingKind,
   PingListResponse,
+  RunHistoryResponse,
   SchedulePreviewPayload,
   SchedulePreviewResponse,
   UpdateCheckPayload,
 } from "@pigeon/contract";
 import {
+  buildRunHistory,
   computeNextDeadlines,
   computeNextExpectedAt,
   formatUtcTimestamp,
@@ -75,6 +77,7 @@ interface PingRow {
   readonly body: string | null;
   readonly remote_addr: string | null;
   readonly user_agent: string | null;
+  readonly prior_status: CheckStatus | null;
 }
 
 interface NotificationRow {
@@ -102,6 +105,7 @@ const decodeStoredTagsSync = Schema.decodeUnknownSync(StoredTagsSchema);
 
 const DEFAULT_PING_LIST_LIMIT = 50;
 const DASHBOARD_LIST_LIMIT = 10;
+const DEFAULT_RUN_HISTORY_LIMIT = 14;
 
 export const CHECK_SELECT_COLUMNS = `
   id,
@@ -219,6 +223,7 @@ const rowToPing = (row: PingRow): Ping =>
     userAgent: row.user_agent,
     exitCode: row.exit_code,
     durationMs: row.duration_ms,
+    priorStatus: row.prior_status,
   });
 
 const rowToNotification = (row: NotificationRow): Notification =>
@@ -799,7 +804,8 @@ export const listCheckPings = <R>(
 
     const { results: rows } = yield* db
       .prepare(
-        `SELECT id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent
+        `SELECT id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent,
+                prior_status
          FROM pings
          WHERE ${clauses.join(" AND ")}
          ORDER BY received_at DESC, id DESC
@@ -895,5 +901,76 @@ export const getDashboardSummary = <R>(
       upcomingDeadlines: upcomingRows.map((row) => rowToCheck(row, channelMap.get(row.id) ?? [])),
       recentNotifications: notificationRows.map(rowToNotification),
       generatedAt: nowIso,
+    };
+  });
+
+interface RunPingRow {
+  readonly check_id: string;
+  readonly kind: "success" | "fail" | "exit_code";
+  readonly exit_code: number | null;
+  readonly duration_ms: number | null;
+  readonly prior_status: CheckStatus | null;
+  readonly received_at: string;
+}
+
+/**
+ * Recent run outcomes for every check, for the overview's history strip.
+ *
+ * Reads at most `limit + 1` finishing pings per check (the extra one gives the oldest run
+ * context for inferring a missed run), bounded by the per-check ping retention cap.
+ */
+export const getRunHistories = <R>(
+  db: DbClient<R>,
+  limit: number = DEFAULT_RUN_HISTORY_LIMIT,
+): Effect.Effect<RunHistoryResponse, never, R> =>
+  Effect.gen(function* () {
+    const { results: checkRows } = yield* db
+      .prepare("SELECT id, status, status_changed_at FROM checks ORDER BY id")
+      .all<{
+        readonly id: string;
+        readonly status: CheckStatus;
+        readonly status_changed_at: string;
+      }>();
+
+    const { results: pingRows } = yield* db
+      .prepare(
+        `SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at
+         FROM (
+           SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at, id,
+                  ROW_NUMBER() OVER (
+                    PARTITION BY check_id ORDER BY received_at DESC, id DESC
+                  ) AS run_rank
+           FROM pings
+           WHERE kind <> 'start'
+         )
+         WHERE run_rank <= ?
+         ORDER BY check_id, received_at ASC, id ASC`,
+      )
+      .bind(limit + 1)
+      .all<RunPingRow>();
+
+    const pingsByCheck = new Map<string, Array<RunPingRow>>();
+    for (const row of pingRows) {
+      const rows = pingsByCheck.get(row.check_id) ?? [];
+      rows.push(row);
+      pingsByCheck.set(row.check_id, rows);
+    }
+
+    return {
+      histories: checkRows.map((check) => ({
+        checkId: decodeCheckIdSync(check.id),
+        runs: buildRunHistory({
+          pings: (pingsByCheck.get(check.id) ?? []).map((row) => ({
+            kind: row.kind,
+            exitCode: row.exit_code,
+            durationMs: row.duration_ms,
+            priorStatus: row.prior_status,
+            receivedAt: row.received_at,
+          })),
+          status: check.status,
+          statusChangedAt: check.status_changed_at,
+          limit,
+        }),
+      })),
     };
   });

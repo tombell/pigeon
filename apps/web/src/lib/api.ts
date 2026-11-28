@@ -20,6 +20,7 @@ import {
   DashboardSummary,
   HealthResponse,
   PingListResponse,
+  RunHistoryResponse,
   SchedulePreviewResponse,
   TestChannelResponse,
 } from "./schemas.ts";
@@ -213,6 +214,8 @@ export const createPigeonApi = (options?: {
     },
     dashboard: {
       summary: () => request("GET", "/api/dashboard", DashboardSummary),
+      runs: (limit: number) =>
+        request("GET", "/api/dashboard/runs", RunHistoryResponse, { query: { limit } }),
     },
   };
 };
