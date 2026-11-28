@@ -5,7 +5,6 @@ import { logoutSession } from "../lib/auth.ts";
 import type { AppPage } from "../lib/router.ts";
 import { paths } from "../lib/router.ts";
 import type { HealthResponse } from "../lib/schemas.ts";
-import { PigeonMark } from "./PigeonMark.tsx";
 
 export type HealthState =
   | { readonly kind: "loading" }
@@ -35,9 +34,13 @@ export function Shell({
               href={paths.overview()}
               className="flex items-center gap-2.5 text-board-ink transition hover:text-board-amber"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-board-amber/30 bg-board-amber/10 text-board-amber">
-                <PigeonMark className="h-5 w-5" />
-              </span>
+              <img
+                src="/pigeon-icon.png"
+                alt=""
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded-lg"
+              />
               <span className="text-sm font-bold tracking-[0.28em]">PIGEON</span>
             </a>
 
