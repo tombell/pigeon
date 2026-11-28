@@ -2,7 +2,7 @@ import { Check } from "@pigeon/contract";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
-import { buildBoardRemark, sortChecksForBoard, toTileText } from "./board.ts";
+import { buildBoardRemark, describePingEvent, sortChecksForBoard, toTileText } from "./board.ts";
 
 const now = new Date("2026-11-27T12:00:00.000Z");
 
@@ -68,5 +68,21 @@ describe("departures board", () => {
     );
 
     expect(remark.text).toBe("Grace ends in 6m");
+  });
+
+  it("marks runs that finished during the grace window as late, but never failures", () => {
+    expect(describePingEvent({ kind: "success", exitCode: null, priorStatus: "grace" })).toEqual({
+      label: "LATE",
+      tone: "late",
+    });
+    expect(describePingEvent({ kind: "exit_code", exitCode: 0, priorStatus: "grace" }).label).toBe(
+      "LATE",
+    );
+    expect(describePingEvent({ kind: "exit_code", exitCode: 3, priorStatus: "grace" }).label).toBe(
+      "EXIT 3",
+    );
+    expect(describePingEvent({ kind: "success", exitCode: null, priorStatus: null }).label).toBe(
+      "ARRIVED",
+    );
   });
 });

@@ -36,6 +36,7 @@ const PING_KIND_FILTERS: ReadonlyArray<readonly [PingKind | "all", string]> = [
 
 const EVENT_TEXT: Record<PingEventTone, string> = {
   arrived: "text-board-green",
+  late: "text-board-amber",
   departed: "text-board-blue",
   failed: "text-board-red",
 };

@@ -203,6 +203,7 @@ describe("@pigeon/contract domain models", () => {
     userAgent: "curl/8.7.1",
     exitCode: 0,
     durationMs: 12_000,
+    priorStatus: "up",
   } as const;
 
   const sampleNotification = {

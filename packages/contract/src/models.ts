@@ -163,6 +163,8 @@ export const Ping = Schema.Struct({
   userAgent: Schema.NullOr(Schema.String),
   exitCode: Schema.NullOr(Schema.Int),
   durationMs: Schema.NullOr(NonNegativeInt),
+  /** Check status when the ping arrived (`grace` means it arrived late); `null` for older pings. */
+  priorStatus: Schema.NullOr(CheckStatus),
 });
 export type Ping = typeof Ping.Type;
 

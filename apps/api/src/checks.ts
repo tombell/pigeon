@@ -75,6 +75,7 @@ interface PingRow {
   readonly body: string | null;
   readonly remote_addr: string | null;
   readonly user_agent: string | null;
+  readonly prior_status: CheckStatus | null;
 }
 
 interface NotificationRow {
@@ -220,6 +221,7 @@ const rowToPing = (row: PingRow): Ping =>
     userAgent: row.user_agent,
     exitCode: row.exit_code,
     durationMs: row.duration_ms,
+    priorStatus: row.prior_status,
   });
 
 const rowToNotification = (row: NotificationRow): Notification =>
@@ -768,7 +770,8 @@ export const listCheckPings = <R>(
 
     const { results: rows } = yield* db
       .prepare(
-        `SELECT id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent
+        `SELECT id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent,
+                prior_status
          FROM pings
          WHERE ${clauses.join(" AND ")}
          ORDER BY received_at DESC, id DESC

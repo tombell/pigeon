@@ -163,27 +163,34 @@ export const summarizeRuns = (runs: ReadonlyArray<RunHistoryEntry>): string => {
   return `Last ${runs.length} runs: ${counts.join(", ")}`;
 };
 
-export type PingEventTone = "arrived" | "departed" | "failed";
+export type PingEventTone = "arrived" | "late" | "departed" | "failed";
 
 export interface PingEventDescription {
   readonly label: string;
   readonly tone: PingEventTone;
 }
 
+const ARRIVED: PingEventDescription = { label: "ARRIVED", tone: "arrived" };
+const ARRIVED_LATE: PingEventDescription = { label: "LATE", tone: "late" };
+
 /**
- * Flight-log wording for a ping: a start departs, a success or exit 0 arrives, anything else fails.
+ * Flight-log wording for a ping: a start departs, a success or exit 0 arrives (late when the
+ * check was already in its grace window), and anything else fails.
  */
-export const describePingEvent = (ping: Pick<Ping, "kind" | "exitCode">): PingEventDescription => {
+export const describePingEvent = (
+  ping: Pick<Ping, "kind" | "exitCode" | "priorStatus">,
+): PingEventDescription => {
+  const arrived = ping.priorStatus === "grace" ? ARRIVED_LATE : ARRIVED;
   switch (ping.kind) {
     case "start":
       return { label: "DEPARTED", tone: "departed" };
     case "success":
-      return { label: "ARRIVED", tone: "arrived" };
+      return arrived;
     case "fail":
       return { label: "FAILED", tone: "failed" };
     case "exit_code":
       return ping.exitCode === 0
-        ? { label: "ARRIVED", tone: "arrived" }
+        ? arrived
         : { label: `EXIT ${ping.exitCode ?? "?"}`, tone: "failed" };
   }
 };

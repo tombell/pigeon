@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { makeNotifierAlertDispatcherLayer } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
 import { createSessionToken } from "./auth/index.ts";
-import { getRunHistories } from "./checks.ts";
+import { getRunHistories, listCheckPings } from "./checks.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
 import { ingestPing } from "./ping.ts";
@@ -488,6 +488,15 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       "fail",
     ]);
     expect(all.histories[0]?.runs.at(-2)?.durationMs).toBe(60_000);
+
+    const pings = await Effect.runPromise(listCheckPings(db, decodeCheckId("chk_runs_1")));
+    expect(pings.pings.map((entry) => [entry.kind, entry.priorStatus])).toEqual([
+      ["exit_code", "up"],
+      ["success", "down"],
+      ["start", "down"],
+      ["success", "grace"],
+      ["success", "new"],
+    ]);
 
     const recent = await Effect.runPromise(getRunHistories(db, 2));
     expect(recent.histories[0]?.runs.map((run) => run.outcome)).toEqual(["ok", "fail"]);
