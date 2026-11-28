@@ -7,13 +7,17 @@ Pigeon is a pnpm monorepo. All Cloudflare infrastructure (Worker, D1 database an
 ```
 apps/
   api/          # Effect Worker: HttpApi, /ping/*, scheduled handler, Alchemy resource bindings
-  web/          # React + Tailwind CSS SPA, served as Worker static assets
+  web/          # Preact SPA: nanostores + query + router, Tailwind CSS, Vite build
 packages/
   contract/     # Shared Effect Schema + HttpApi definition + typed HttpApiClient (@pigeon/contract)
   core/         # Pure scheduling, state-machine, and notification logic (@pigeon/core)
 migrations/     # Forward-only D1 SQL migrations applied automatically by Alchemy
 alchemy.run.ts  # Alchemy stack entrypoint (single command dev & deploy)
 ```
+
+## Web dashboard (`apps/web`)
+
+The operator UI is a Preact SPA built with Vite and Tailwind CSS. Client-side routing and cached API loading use [nanostores](https://github.com/nanostores/nanostores) ([@nanostores/router](https://github.com/nanostores/router), [@nanostores/query](https://github.com/nanostores/query), [@nanostores/preact](https://github.com/nanostores/preact)). Shared request/response types come from `@pigeon/contract`; the web app does not import Effect at runtime.
 
 ## Workspace commands & tooling
 

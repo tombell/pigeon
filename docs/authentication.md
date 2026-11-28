@@ -1,6 +1,6 @@
 # Authentication & security
 
-Pigeon is designed for a single self-hosted operator. Authentication is enforced inside the API Worker middleware — not just the React app — and **fails closed** whenever credentials are missing, invalid, or misconfigured. Exactly one authentication mode is active in a given deployment (`PIGEON_AUTH_MODE=access` or `PIGEON_AUTH_MODE=password`).
+Pigeon is designed for a single self-hosted operator. Authentication is enforced inside the API Worker middleware — not just the Preact dashboard — and **fails closed** whenever credentials are missing, invalid, or misconfigured. Exactly one authentication mode is active in a given deployment (`PIGEON_AUTH_MODE=access` or `PIGEON_AUTH_MODE=password`).
 
 Setup steps for Cloudflare Access and password mode are in the [README](../README.md#securing-the-dashboard).
 
