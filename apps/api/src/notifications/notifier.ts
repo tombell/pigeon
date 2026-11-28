@@ -446,38 +446,37 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
             ? (rawIncidentId ?? `inc_${input.check.id}_${input.check.lastPingAt ?? "initial"}`)
             : rawIncidentId;
 
-        const results: Array<NotificationDeliveryResult> = [];
-        for (const channel of channels) {
-          if (!channel.enabled) {
-            results.push({
-              channelId: channel.id,
-              notification: null,
-              skipped: true,
-              skipReason: "channel_disabled",
-            });
-            continue;
-          }
+        return yield* Effect.forEach(
+          channels,
+          (channel) => {
+            if (!channel.enabled) {
+              return Effect.succeed<NotificationDeliveryResult>({
+                channelId: channel.id,
+                notification: null,
+                skipped: true,
+                skipReason: "channel_disabled",
+              });
+            }
 
-          const result = yield* deliverAndRecord({
-            channel,
-            checkId: input.check.id,
-            incidentId,
-            event: input.event,
-            formatInput: {
-              event: input.event,
-              occurredAt,
-              check: input.check,
-              channelName: channel.name,
+            return deliverAndRecord({
+              channel,
+              checkId: input.check.id,
               incidentId,
-              exitCode: input.exitCode,
-              pingSnippet: input.pingSnippet,
-              publicUrl: deps.publicUrl,
-            },
-          });
-          results.push(result);
-        }
-
-        return results;
+              event: input.event,
+              formatInput: {
+                event: input.event,
+                occurredAt,
+                check: input.check,
+                channelName: channel.name,
+                incidentId,
+                exitCode: input.exitCode,
+                pingSnippet: input.pingSnippet,
+                publicUrl: deps.publicUrl,
+              },
+            });
+          },
+          { concurrency: 5 },
+        );
       }),
 
     sendTest: (input) =>

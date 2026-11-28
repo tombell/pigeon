@@ -90,45 +90,84 @@ const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
  * unique indexes.
  */
 function makeSqliteDbClient(sqlite: DatabaseSync): DbClient<never> {
+  const runners = new WeakMap<
+    DbPreparedStatement<never>,
+    () => {
+      readonly results: ReadonlyArray<never>;
+      readonly success: boolean;
+      readonly meta: { readonly changes: number };
+    }
+  >();
+
   const makeStatement = (
     query: string,
     params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<never> => ({
-    bind: (...values) => makeStatement(query, values),
-    all: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const rawRows = stmt.all(...params.map(toSqlInputValue));
-        const serialized = JSON.stringify(rawRows);
-        const results: Array<T> = JSON.parse(serialized);
-        return { results, success: true };
-      }),
-    first: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const row = stmt.get(...params.map(toSqlInputValue));
-        if (row === undefined) {
-          return null;
-        }
-        const serialized = JSON.stringify(row);
-        const parsed: T = JSON.parse(serialized);
-        return parsed;
-      }),
-    run: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const info = stmt.run(...params.map(toSqlInputValue));
-        const results: Array<T> = [];
-        return {
-          results,
-          success: true,
-          meta: { changes: Number(info.changes) },
-        };
-      }),
-  });
+  ): DbPreparedStatement<never> => {
+    const statement: DbPreparedStatement<never> = {
+      bind: (...values) => makeStatement(query, values),
+      all: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const rawRows = stmt.all(...params.map(toSqlInputValue));
+          const serialized = JSON.stringify(rawRows);
+          const results: Array<T> = JSON.parse(serialized);
+          return { results, success: true };
+        }),
+      first: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const row = stmt.get(...params.map(toSqlInputValue));
+          if (row === undefined) {
+            return null;
+          }
+          const serialized = JSON.stringify(row);
+          const parsed: T = JSON.parse(serialized);
+          return parsed;
+        }),
+      run: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const info = stmt.run(...params.map(toSqlInputValue));
+          const results: Array<T> = [];
+          return {
+            results,
+            success: true,
+            meta: { changes: Number(info.changes) },
+          };
+        }),
+    };
+    runners.set(statement, () => {
+      const stmt = sqlite.prepare(query);
+      const info = stmt.run(...params.map(toSqlInputValue));
+      return {
+        results: [],
+        success: true,
+        meta: { changes: Number(info.changes) },
+      };
+    });
+    return statement;
+  };
 
   return {
     prepare: (query) => makeStatement(query),
+    batch: (statements: Array<DbPreparedStatement<never>>) =>
+      Effect.sync(() => {
+        sqlite.exec("BEGIN");
+        try {
+          const results = statements.map((stmt) => {
+            const run = runners.get(stmt);
+            if (!run) {
+              throw new Error("Statement did not originate from this DbClient");
+            }
+            return run();
+          });
+          sqlite.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sqlite.exec("ROLLBACK");
+          throw error;
+        }
+      }),
   };
 }
 
@@ -472,6 +511,72 @@ describe("Notifier service", () => {
     );
     expect(second).toHaveLength(0);
     expect(sentEmails).toHaveLength(1);
+
+    sqlite.close();
+  });
+
+  it("delivers across channels concurrently so a slow webhook does not block other channels", async () => {
+    const sqlite = openMigratedDb();
+    const db = makeSqliteDbClient(sqlite);
+    const check = seedCheck(sqlite, "chk_concurrent", "Concurrent Check");
+
+    const slowCh = await Effect.runPromise(
+      createChannel(db, {
+        name: "Slow Hook",
+        config: {
+          type: "webhook",
+          preset: "generic",
+          url: "https://hooks.example.com/slow",
+        },
+      }),
+    );
+    const fastCh = await Effect.runPromise(
+      createChannel(db, {
+        name: "Fast Hook",
+        config: {
+          type: "webhook",
+          preset: "generic",
+          url: "https://hooks.example.com/fast",
+        },
+      }),
+    );
+
+    for (const ch of [slowCh, fastCh]) {
+      sqlite
+        .prepare("INSERT INTO check_channels (check_id, channel_id) VALUES (?, ?)")
+        .run(check.id, ch.id);
+    }
+
+    const events: Array<string> = [];
+    const concurrentFetch: typeof globalThis.fetch = async (input, init) => {
+      const url = requestUrlToString(input);
+      if (url.endsWith("/slow")) {
+        events.push("slow:start");
+        return await slowFetch(input, init).finally(() => {
+          events.push("slow:end");
+        });
+      }
+      events.push("fast:start", "fast:end");
+      return new Response("ok", { status: 200 });
+    };
+
+    const notifier = makeNotifier({
+      db,
+      email: { send: () => Effect.void },
+      fromEmail: "alerts@example.com",
+      webhookTimeoutMs: 40,
+      fetch: concurrentFetch,
+    });
+
+    const results = await Effect.runPromise(
+      notifier.notifyCheck({ check, event: "down", incidentId: "inc_concurrent" }),
+    );
+
+    expect(results).toHaveLength(2);
+    expect(results.find((r) => r.channelId === slowCh.id)?.notification?.status).toBe("failed");
+    expect(results.find((r) => r.channelId === fastCh.id)?.notification?.status).toBe("sent");
+    // Fast webhook completed before the slow webhook timed out.
+    expect(events.indexOf("fast:end")).toBeLessThan(events.indexOf("slow:end"));
 
     sqlite.close();
   });

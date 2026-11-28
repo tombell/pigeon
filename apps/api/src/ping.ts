@@ -118,6 +118,12 @@ export interface IngestPingInput<R> {
   readonly remoteIp?: string | null;
   readonly userAgent?: string | null;
   readonly now?: Date | string;
+  /**
+   * Optional background scheduler (e.g. Cloudflare Workers `ctx.waitUntil`) used
+   * to offload alert notifications so ping responses are not stalled by slow
+   * webhooks. When omitted (e.g. in unit tests), notifications run inline.
+   */
+  readonly waitUntil?: (effect: Effect.Effect<unknown, never, R>) => Effect.Effect<void, never, R>;
 }
 
 const rowToCheckState = (row: CheckRow): Effect.Effect<CheckState, never> =>
@@ -189,8 +195,7 @@ export const ingestPing = <R>(
     const remoteIp = input.remoteIp ?? null;
     const userAgent = input.userAgent ?? null;
 
-    // Always persist the ping row (including for paused checks, for diagnostics).
-    yield* input.db
+    const insertPingStmt = input.db
       .prepare(
         `INSERT INTO pings (
            id, check_id, received_at, kind, exit_code, duration_ms, body, remote_addr, user_agent,
@@ -208,10 +213,12 @@ export const ingestPing = <R>(
         remoteIp,
         userAgent,
         checkRow.status,
-      )
-      .run();
+      );
 
-    if (transition.changed) {
+    if (!transition.changed) {
+      // Always persist the ping row (including for paused checks, for diagnostics).
+      yield* insertPingStmt.run();
+    } else {
       const nextLastPingAt =
         transition.lastPingAt !== null ? formatUtcTimestamp(transition.lastPingAt) : null;
       const nextLastStartAt =
@@ -234,7 +241,7 @@ export const ingestPing = <R>(
       const statusChangedAt =
         transition.nextStatus !== transition.previousStatus ? nowIso : checkRow.status_changed_at;
 
-      yield* input.db
+      const updateCheckStmt = input.db
         .prepare(
           `UPDATE checks
            SET status = ?,
@@ -255,43 +262,53 @@ export const ingestPing = <R>(
           statusChangedAt,
           nowIso,
           checkRow.id,
-        )
-        .run();
+        );
+
+      yield* input.db.batch([insertPingStmt, updateCheckStmt]);
 
       const checkId = decodeCheckIdSync(checkRow.id);
 
-      if (transition.alert === "recovery") {
-        yield* input.notifier.notifyCheck({
-          check: {
-            id: checkId,
-            name: checkRow.name,
-            status: "up",
-            lastPingAt: nextLastPingAt,
-            nextDeadlineAt,
-            currentIncidentId: transition.resolvedIncidentId,
-          },
-          event: "recovery",
-          incidentId: transition.resolvedIncidentId,
-          occurredAt: nowIso,
-          exitCode,
-          pingSnippet: truncatedBody,
-        });
-      } else if (transition.alert === "down") {
-        yield* input.notifier.notifyCheck({
-          check: {
-            id: checkId,
-            name: checkRow.name,
-            status: "down",
-            lastPingAt: nextLastPingAt,
-            nextDeadlineAt: null,
-            currentIncidentId: nextIncidentId,
-          },
-          event: "fail",
-          incidentId: nextIncidentId,
-          occurredAt: nowIso,
-          exitCode,
-          pingSnippet: truncatedBody,
-        });
+      const notifyEffect =
+        transition.alert === "recovery"
+          ? input.notifier.notifyCheck({
+              check: {
+                id: checkId,
+                name: checkRow.name,
+                status: "up",
+                lastPingAt: nextLastPingAt,
+                nextDeadlineAt,
+                currentIncidentId: transition.resolvedIncidentId,
+              },
+              event: "recovery",
+              incidentId: transition.resolvedIncidentId,
+              occurredAt: nowIso,
+              exitCode,
+              pingSnippet: truncatedBody,
+            })
+          : transition.alert === "down"
+            ? input.notifier.notifyCheck({
+                check: {
+                  id: checkId,
+                  name: checkRow.name,
+                  status: "down",
+                  lastPingAt: nextLastPingAt,
+                  nextDeadlineAt: null,
+                  currentIncidentId: nextIncidentId,
+                },
+                event: "fail",
+                incidentId: nextIncidentId,
+                occurredAt: nowIso,
+                exitCode,
+                pingSnippet: truncatedBody,
+              })
+            : null;
+
+      if (notifyEffect) {
+        if (input.waitUntil) {
+          yield* input.waitUntil(notifyEffect);
+        } else {
+          yield* notifyEffect;
+        }
       }
     }
 
@@ -322,6 +339,7 @@ export const handleHttpPing = <R>(params: {
   readonly event: PingEvent;
   readonly readBody: boolean;
   readonly now?: () => Date;
+  readonly waitUntil?: (effect: Effect.Effect<unknown, never, R>) => Effect.Effect<void, never, R>;
 }): Effect.Effect<PingResponse, PingKeyNotFound, HttpServerRequest.HttpServerRequest | R> =>
   Effect.gen(function* () {
     const req = yield* HttpServerRequest.HttpServerRequest;
@@ -336,5 +354,6 @@ export const handleHttpPing = <R>(params: {
       remoteIp: extractClientIp(req),
       userAgent: extractUserAgent(req),
       now: params.now?.(),
+      waitUntil: params.waitUntil,
     });
   });

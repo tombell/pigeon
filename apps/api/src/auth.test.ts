@@ -73,6 +73,8 @@ const makeMockDb = (): DbClient<RuntimeContext> => ({
     });
     return makeStmt();
   },
+  batch: <T>(statements: Array<DbPreparedStatement<RuntimeContext>>) =>
+    Effect.forEach(statements, (stmt) => stmt.run<T>()),
 });
 
 const makeMockEmail = (): EmailTransport<RuntimeContext> => ({

@@ -51,13 +51,23 @@ export const splitDuration = (totalSeconds: number): SplitDuration => {
   return { value: String(totalSeconds), unit: "seconds" };
 };
 
-export const toDurationSeconds = (rawValue: string, unit: DurationUnit): number => {
-  const parsed = Number(rawValue.trim());
-  if (!Number.isFinite(parsed) || parsed <= 0) {
+export const toDurationSeconds = (
+  rawValue: string,
+  unit: DurationUnit,
+  options?: { readonly allowZero?: boolean },
+): number => {
+  const trimmed = rawValue.trim();
+  if (trimmed.length === 0) {
+    return Number.NaN;
+  }
+  const parsed = Number(trimmed);
+  const allowZero = options?.allowZero ?? false;
+  if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0)) {
     return Number.NaN;
   }
   const seconds = parsed * DURATION_UNIT_SECONDS[unit];
-  return Number.isInteger(seconds) ? seconds : Math.round(seconds);
+  const rounded = Number.isInteger(seconds) ? seconds : Math.round(seconds);
+  return allowZero ? rounded : rounded >= 1 ? rounded : Number.NaN;
 };
 
 export interface CheckFormValues {
@@ -118,9 +128,9 @@ export const validateCheckForm = (values: CheckFormValues): CheckFormValidation 
     errors.tags = `Tag "${invalidTag.slice(0, 20)}..." exceeds 64 characters.`;
   }
 
-  const graceSeconds = toDurationSeconds(values.graceValue, values.graceUnit);
-  if (!Number.isInteger(graceSeconds) || graceSeconds < 1) {
-    errors.grace = "Grace period must be a positive duration (>= 1 second).";
+  const graceSeconds = toDurationSeconds(values.graceValue, values.graceUnit, { allowZero: true });
+  if (!Number.isInteger(graceSeconds) || graceSeconds < 0) {
+    errors.grace = "Grace period must be 0 or greater.";
   }
 
   let schedule: CheckSchedule | null = null;

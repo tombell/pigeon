@@ -2,7 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 
 import type { PigeonApi } from "./api.ts";
 import { ApiCallError } from "./api.ts";
-import type { CheckSchedule, SchedulePreviewResponse } from "./schemas.ts";
+import { CheckSchedule } from "./schemas.ts";
+import type { SchedulePreviewResponse } from "./schemas.ts";
 import { useDebouncedValue } from "./useDebouncedValue.ts";
 
 const PREVIEW_COUNT = 3;
@@ -16,6 +17,29 @@ export interface SchedulePreviewState {
 }
 
 /**
+ * Produces a stable primitive key for a schedule so `useDebouncedValue` and
+ * `useEffect` only react when schedule fields actually change, not when
+ * unrelated form fields cause `validateCheckForm` to allocate a new object.
+ */
+export const serializeSchedule = (schedule: CheckSchedule | null): string | null => {
+  if (!schedule) {
+    return null;
+  }
+  return schedule.scheduleType === "period"
+    ? JSON.stringify({
+        scheduleType: "period",
+        periodSeconds: schedule.periodSeconds,
+        graceSeconds: schedule.graceSeconds,
+      })
+    : JSON.stringify({
+        scheduleType: "cron",
+        cronExpr: schedule.cronExpr,
+        timezone: schedule.timezone,
+        graceSeconds: schedule.graceSeconds,
+      });
+};
+
+/**
  * Previews a draft schedule through the API once typing pauses. The API evaluates it with the
  * same code as the sweep, so the preview matches when alerts would fire and reports cron or
  * timezone values the browser cannot check.
@@ -24,7 +48,8 @@ export const useSchedulePreview = (
   api: PigeonApi,
   schedule: CheckSchedule | null,
 ): SchedulePreviewState => {
-  const debounced = useDebouncedValue(schedule, PREVIEW_DEBOUNCE_MS);
+  const scheduleKey = serializeSchedule(schedule);
+  const debouncedKey = useDebouncedValue(scheduleKey, PREVIEW_DEBOUNCE_MS);
   const [state, setState] = useState<SchedulePreviewState>({
     occurrences: null,
     invalid: null,
@@ -32,15 +57,16 @@ export const useSchedulePreview = (
   });
 
   useEffect(() => {
-    if (!debounced) {
+    if (!debouncedKey) {
       setState({ occurrences: null, invalid: null, loading: false });
       return;
     }
 
+    const debouncedSchedule = CheckSchedule.parse(JSON.parse(debouncedKey));
     let active = true;
     setState((prev) => ({ ...prev, loading: true }));
     api.checks
-      .previewSchedule({ schedule: debounced, count: PREVIEW_COUNT })
+      .previewSchedule({ schedule: debouncedSchedule, count: PREVIEW_COUNT })
       .then((res) => {
         if (active) {
           setState({ occurrences: res.occurrences, invalid: null, loading: false });
@@ -60,7 +86,7 @@ export const useSchedulePreview = (
     return () => {
       active = false;
     };
-  }, [api, debounced]);
+  }, [api, debouncedKey]);
 
   return state;
 };

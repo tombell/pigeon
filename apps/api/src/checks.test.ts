@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { makeNotifierAlertDispatcherLayer } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
 import { createSessionToken } from "./auth/index.ts";
-import { getRunHistories, listCheckPings } from "./checks.ts";
+import { createCheck, getRunHistories, listCheckPings, listChecks } from "./checks.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
 import { ingestPing } from "./ping.ts";
@@ -56,45 +56,94 @@ const toSqlInputValue = (value: unknown): SQLInputValue => {
   return String(value);
 };
 
-function makeSqliteDbClient<R = never>(sqlite: DatabaseSync): DbClient<R> {
+function makeSqliteDbClient<R = never>(
+  sqlite: DatabaseSync,
+  options?: { readonly maxBindParams?: number },
+): DbClient<R> {
+  const runners = new WeakMap<
+    DbPreparedStatement<R>,
+    () => {
+      readonly results: ReadonlyArray<never>;
+      readonly success: boolean;
+      readonly meta: { readonly changes: number };
+    }
+  >();
+
   const makeStatement = (
     query: string,
     params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<R> => ({
-    bind: (...values) => makeStatement(query, values),
-    all: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const rawRows = stmt.all(...params.map(toSqlInputValue));
-        const serialized = JSON.stringify(rawRows);
-        const results: Array<T> = JSON.parse(serialized);
-        return { results, success: true };
-      }),
-    first: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const row = stmt.get(...params.map(toSqlInputValue));
-        if (row === undefined) {
-          return null;
+  ): DbPreparedStatement<R> => {
+    const statement: DbPreparedStatement<R> = {
+      bind: (...values) => {
+        if (options?.maxBindParams !== undefined && values.length > options.maxBindParams) {
+          throw new Error(
+            `D1 bind limit exceeded: ${String(values.length)} > ${String(options.maxBindParams)}`,
+          );
         }
-        const serialized = JSON.stringify(row);
-        const parsed: T = JSON.parse(serialized);
-        return parsed;
-      }),
-    run: <T>() =>
-      Effect.sync(() => {
-        const stmt = sqlite.prepare(query);
-        const info = stmt.run(...params.map(toSqlInputValue));
-        return {
-          results: [] as Array<T>,
-          success: true,
-          meta: { changes: Number(info.changes) },
-        };
-      }),
-  });
+        return makeStatement(query, values);
+      },
+      all: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const rawRows = stmt.all(...params.map(toSqlInputValue));
+          const serialized = JSON.stringify(rawRows);
+          const results: Array<T> = JSON.parse(serialized);
+          return { results, success: true };
+        }),
+      first: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const row = stmt.get(...params.map(toSqlInputValue));
+          if (row === undefined) {
+            return null;
+          }
+          const serialized = JSON.stringify(row);
+          const parsed: T = JSON.parse(serialized);
+          return parsed;
+        }),
+      run: <T>() =>
+        Effect.sync(() => {
+          const stmt = sqlite.prepare(query);
+          const info = stmt.run(...params.map(toSqlInputValue));
+          return {
+            results: [] as Array<T>,
+            success: true,
+            meta: { changes: Number(info.changes) },
+          };
+        }),
+    };
+    runners.set(statement, () => {
+      const stmt = sqlite.prepare(query);
+      const info = stmt.run(...params.map(toSqlInputValue));
+      return {
+        results: [],
+        success: true,
+        meta: { changes: Number(info.changes) },
+      };
+    });
+    return statement;
+  };
 
   return {
     prepare: (query) => makeStatement(query),
+    batch: (statements: Array<DbPreparedStatement<R>>) =>
+      Effect.sync(() => {
+        sqlite.exec("BEGIN");
+        try {
+          const results = statements.map((stmt) => {
+            const run = runners.get(stmt);
+            if (!run) {
+              throw new Error("Statement did not originate from this DbClient");
+            }
+            return run();
+          });
+          sqlite.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sqlite.exec("ROLLBACK");
+          throw error;
+        }
+      }),
   };
 }
 
@@ -536,6 +585,72 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
 
     const recent = await Effect.runPromise(getRunHistories(db, 2));
     expect(recent.histories[0]?.runs.map((run) => run.outcome)).toEqual(["ok", "fail"]);
+
+    sqlite.close();
+  });
+
+  it("handles >100 checks and >100 channels without exceeding D1's 100-parameter bind limit", async () => {
+    const sqlite = openMigratedDb();
+    const db = makeSqliteDbClient<never>(sqlite, { maxBindParams: 100 });
+
+    const channelIds: Array<ChannelId> = [];
+    const insertChannel = sqlite.prepare(
+      `INSERT INTO channels (id, name, type, preset, config, enabled)
+       VALUES (?, ?, 'email', NULL, ?, 1)`,
+    );
+    for (let i = 1; i <= 115; i += 1) {
+      const id = decodeChannelId(`chn_bulk_${String(i).padStart(3, "0")}`);
+      channelIds.push(id);
+      insertChannel.run(
+        id,
+        `Channel ${String(i)}`,
+        JSON.stringify({ address: `ops${String(i)}@example.com` }),
+      );
+    }
+
+    // Creating a check with 115 channels exercises chunked `verifyChannelsExist`.
+    const createdWithManyChannels = await Effect.runPromise(
+      createCheck(
+        db,
+        {
+          name: "Many Channels Check",
+          tags: ["bulk"],
+          schedule: { scheduleType: "period", periodSeconds: 300, graceSeconds: 0 },
+          channelIds,
+        },
+        "2026-11-27T12:00:00.000Z",
+      ),
+    );
+    expect(createdWithManyChannels.channelIds).toHaveLength(115);
+
+    // Seed 114 additional checks (115 total) linked to channels to exercise `fetchChannelIdsMap`.
+    const insertCheck = sqlite.prepare(
+      `INSERT INTO checks (id, ping_key, name, tags, schedule_type, period_seconds, grace_seconds)
+       VALUES (?, ?, ?, '["bulk"]', 'period', 60, 0)`,
+    );
+    const insertLink = sqlite.prepare(
+      `INSERT INTO check_channels (check_id, channel_id) VALUES (?, ?)`,
+    );
+    for (let i = 1; i <= 114; i += 1) {
+      const checkId = `chk_bulk_${String(i).padStart(3, "0")}`;
+      insertCheck.run(
+        checkId,
+        `key_bulk_${String(i).padStart(3, "0")}_1234`,
+        `Bulk Check ${String(i)}`,
+      );
+      insertLink.run(checkId, channelIds[i - 1]!);
+    }
+
+    // Unfiltered listChecks uses the full-table check_channels query (0 bound params).
+    const allChecks = await Effect.runPromise(listChecks(db));
+    expect(allChecks).toHaveLength(115);
+
+    // Filtered listChecks passes all 115 check IDs into chunked `fetchChannelIdsMap`.
+    const filteredChecks = await Effect.runPromise(listChecks(db, { tag: "bulk" }));
+    expect(filteredChecks).toHaveLength(115);
+    const hydratedMany = filteredChecks.find((c) => c.id === createdWithManyChannels.id);
+    expect(hydratedMany?.channelIds).toHaveLength(115);
+    expect(filteredChecks.every((c) => c.channelIds.length >= 1)).toBe(true);
 
     sqlite.close();
   });

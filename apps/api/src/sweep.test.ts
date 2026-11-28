@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { DownAlertEvent } from "./alerts.ts";
 import { AlertDispatcher } from "./alerts.ts";
 import type { SqlRow, SweepDatabase, SweepPreparedStatement } from "./sweep.ts";
-import { DUE_CHECKS_QUERY, runDueCheckSweep } from "./sweep.ts";
+import { DUE_CHECKS_QUERY, PRUNE_NOTIFICATIONS_BY_AGE_DELETE, runDueCheckSweep } from "./sweep.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
 
@@ -354,7 +354,7 @@ describe("due-check Cron Trigger sweep", () => {
       );
     }
 
-    // Run sweep with bounded age batch of 2 so we verify batching too.
+    // Run sweep at minute 0 with bounded age batch of 2 so we verify batching too.
     const firstSweep = await Effect.runPromise(
       runDueCheckSweep(sweepDb, {
         now: "2026-11-27T12:00:00.000Z",
@@ -364,10 +364,20 @@ describe("due-check Cron Trigger sweep", () => {
     expect(firstSweep.prunedByAge).toBe(2);
     expect(firstSweep.prunedByCount).toBe(5);
 
-    // Remaining 1 expired ping is cleaned up on the next tick.
-    const secondSweep = await Effect.runPromise(
+    // Non-zero minute skips retention pruning (hourly cadence).
+    const skippedSweep = await Effect.runPromise(
       runDueCheckSweep(sweepDb, {
         now: "2026-11-27T12:01:00.000Z",
+        pruneAgeBatchSize: 2,
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(skippedSweep.prunedByAge).toBe(0);
+    expect(skippedSweep.prunedByCount).toBe(0);
+
+    // Remaining 1 expired ping is cleaned up on the next hourly tick (minute 0).
+    const secondSweep = await Effect.runPromise(
+      runDueCheckSweep(sweepDb, {
+        now: "2026-11-27T13:00:00.000Z",
         pruneAgeBatchSize: 2,
       }).pipe(Effect.provide(layer)),
     );
@@ -415,6 +425,74 @@ describe("due-check Cron Trigger sweep", () => {
     expect(events[0]?.checkId).toBe("chk-start");
     expect(events[0]?.incidentId).toBe("inc-hung-1");
     expect(events[0]?.lastStartAt).toBe("2026-11-27T12:00:00.000Z");
+
+    rawDb.close();
+  });
+
+  it("uses idx_notifications_created_at and prunes old notifications in bounded batches on hourly cadence", async () => {
+    const rawDb = openMigratedDb();
+    const sweepDb = makeSqliteSweepDb(rawDb);
+    const { layer } = makeRecordingDispatcher();
+
+    // Verify query plan uses idx_notifications_created_at
+    const planRows = rawDb
+      .prepare(`EXPLAIN QUERY PLAN ${PRUNE_NOTIFICATIONS_BY_AGE_DELETE}`)
+      .all("2026-10-28T12:00:00.000Z", 200);
+    const plan = planRows.map((row) => String(row.detail)).join("\n");
+    expect(plan).toContain("idx_notifications_created_at");
+
+    rawDb
+      .prepare(
+        `INSERT INTO checks (id, ping_key, name, schedule_type, period_seconds, grace_seconds, status)
+         VALUES ('chk-notif', 'key_notif_prune', 'Notif Prune', 'period', 3600, 300, 'new')`,
+      )
+      .run();
+    rawDb
+      .prepare(
+        `INSERT INTO channels (id, name, type, preset, config, enabled)
+         VALUES ('chn-notif', 'Ops', 'email', NULL, '{"address":"ops@example.com"}', 1)`,
+      )
+      .run();
+
+    const insertNotif = rawDb.prepare(
+      `INSERT INTO notifications (id, check_id, channel_id, incident_id, event, status, created_at)
+       VALUES (?, 'chk-notif', 'chn-notif', ?, 'down', 'sent', ?)`,
+    );
+    insertNotif.run("ntf-old-1", "inc-old-1", "2026-10-01T00:00:00.000Z");
+    insertNotif.run("ntf-old-2", "inc-old-2", "2026-10-15T00:00:00.000Z");
+    insertNotif.run("ntf-old-3", "inc-old-3", "2026-10-28T11:59:59.000Z");
+    insertNotif.run("ntf-fresh-1", "inc-fresh-1", "2026-11-27T11:00:00.000Z");
+
+    // Non-zero minute skips pruning by default.
+    const skipped = await Effect.runPromise(
+      runDueCheckSweep(sweepDb, {
+        now: "2026-11-27T12:15:00.000Z",
+        pruneNotificationsBatchSize: 2,
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(skipped.prunedNotifications).toBe(0);
+
+    // `forcePrune: true` runs pruning on a non-zero minute with bounded batch size 2.
+    const forced = await Effect.runPromise(
+      runDueCheckSweep(sweepDb, {
+        now: "2026-11-27T12:15:00.000Z",
+        pruneNotificationsBatchSize: 2,
+        forcePrune: true,
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(forced.prunedNotifications).toBe(2);
+
+    // Next hourly tick (minute 0) prunes the remaining 1 expired notification.
+    const hourly = await Effect.runPromise(
+      runDueCheckSweep(sweepDb, {
+        now: "2026-11-27T13:00:00.000Z",
+        pruneNotificationsBatchSize: 2,
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(hourly.prunedNotifications).toBe(1);
+
+    const remaining = rawDb.prepare("SELECT id FROM notifications ORDER BY id").all();
+    expect(remaining).toEqual([{ id: "ntf-fresh-1" }]);
 
     rawDb.close();
   });
