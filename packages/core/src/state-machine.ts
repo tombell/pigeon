@@ -180,8 +180,10 @@ export const evaluateSweep = (
     };
   });
 
-const isFailurePing = (event: PingEvent): boolean =>
-  event.kind === "fail" || (event.kind === "exit_code" && event.exitCode !== 0);
+export const isFailurePing = (ping: {
+  readonly kind: PingKind;
+  readonly exitCode?: number | null;
+}): boolean => ping.kind === "fail" || (ping.kind === "exit_code" && ping.exitCode !== 0);
 
 /**
  * Pure inbound ping state transition helper.

@@ -1,26 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-
 import { describe, expect, it } from "vitest";
 
-const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
-
-function openMigratedDb(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted();
-
-  for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
-    db.exec(sql);
-  }
-
-  return db;
-}
+import { openMigratedDb } from "./test-db.ts";
 
 describe("D1 SQL migrations", () => {
   it("applies all numbered migrations cleanly and creates expected tables and indexes", () => {

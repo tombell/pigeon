@@ -1,6 +1,7 @@
 import type { NotificationEvent, WebhookPreset } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
 
+import { truncateUtf8 } from "../utf8.ts";
 import type { GenericWebhookPayload, NotificationCheckContext } from "./types.ts";
 
 export const MAX_NOTIFICATION_ERROR_BYTES = 2048;
@@ -123,30 +124,7 @@ export const redactSecrets = (
 export const truncateUtf8Bytes = (
   text: string,
   maxBytes: number = MAX_NOTIFICATION_ERROR_BYTES,
-): string => {
-  const encoder = new TextEncoder();
-  const encoded = encoder.encode(text);
-  if (encoded.byteLength <= maxBytes) {
-    return text;
-  }
-
-  const ellipsis = "…";
-  const ellipsisBytes = encoder.encode(ellipsis).byteLength;
-  const budget = Math.max(0, maxBytes - ellipsisBytes);
-
-  let end = Math.min(text.length, budget);
-  let candidate = text.slice(0, end);
-  while (encoder.encode(candidate).byteLength > budget && end > 0) {
-    end -= 1;
-    candidate = text.slice(0, end);
-  }
-  // Avoid splitting a surrogate pair at the truncation boundary.
-  const lastCodeUnit = candidate.charCodeAt(candidate.length - 1);
-  if (lastCodeUnit >= 0xd8_00 && lastCodeUnit <= 0xdb_ff) {
-    candidate = candidate.slice(0, -1);
-  }
-  return `${candidate}${ellipsis}`;
-};
+): string => truncateUtf8(text, maxBytes, "…");
 
 const stripHeaderNewlines = (value: string): string => value.replaceAll(/[\r\n]+/g, " ").trim();
 
@@ -261,7 +239,7 @@ interface DiscordEmbed {
   readonly color: number;
   readonly timestamp: string;
   readonly fields: ReadonlyArray<DiscordEmbedField>;
-  readonly url?: string;
+  url?: string;
 }
 
 const formatDiscordWebhook = (input: FormatMessageInput): FormattedWebhookRequest => {
@@ -285,22 +263,16 @@ const formatDiscordWebhook = (input: FormatMessageInput): FormattedWebhookReques
     fields.push({ name: "Ping snippet", value: `\`\`\`\n${snippet}\n\`\`\`` });
   }
 
-  const embed: DiscordEmbed = checkUrl
-    ? {
-        title,
-        description: summary,
-        color: DISCORD_COLORS[input.event],
-        timestamp: input.occurredAt,
-        fields,
-        url: checkUrl,
-      }
-    : {
-        title,
-        description: summary,
-        color: DISCORD_COLORS[input.event],
-        timestamp: input.occurredAt,
-        fields,
-      };
+  const embed: DiscordEmbed = {
+    title,
+    description: summary,
+    color: DISCORD_COLORS[input.event],
+    timestamp: input.occurredAt,
+    fields,
+  };
+  if (checkUrl) {
+    embed.url = checkUrl;
+  }
 
   return {
     headers: { "Content-Type": "application/json" },
@@ -324,7 +296,7 @@ interface SlackAttachment {
   readonly fields: ReadonlyArray<SlackAttachmentField>;
   readonly footer: string;
   readonly ts: number;
-  readonly title_link?: string;
+  title_link?: string;
 }
 
 const formatSlackWebhook = (input: FormatMessageInput): FormattedWebhookRequest => {
@@ -350,24 +322,17 @@ const formatSlackWebhook = (input: FormatMessageInput): FormattedWebhookRequest 
   }
 
   const ts = Math.floor(Date.parse(input.occurredAt) / 1000);
-  const attachment: SlackAttachment = checkUrl
-    ? {
-        color: SLACK_COLORS[input.event],
-        title,
-        text: summary,
-        fields,
-        footer: "Pigeon",
-        ts,
-        title_link: checkUrl,
-      }
-    : {
-        color: SLACK_COLORS[input.event],
-        title,
-        text: summary,
-        fields,
-        footer: "Pigeon",
-        ts,
-      };
+  const attachment: SlackAttachment = {
+    color: SLACK_COLORS[input.event],
+    title,
+    text: summary,
+    fields,
+    footer: "Pigeon",
+    ts,
+  };
+  if (checkUrl) {
+    attachment.title_link = checkUrl;
+  }
 
   return {
     headers: { "Content-Type": "application/json" },
@@ -383,26 +348,16 @@ const formatNtfyWebhook = (input: FormatMessageInput): FormattedWebhookRequest =
   const emailFormatted = formatEmailMessage(input);
   const checkUrl = buildCheckUrl(input.publicUrl, input.check?.id);
 
-  if (checkUrl) {
-    return {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        Title: title,
-        Priority: NTFY_PRIORITIES[input.event],
-        Tags: NTFY_TAGS[input.event],
-        Click: stripHeaderNewlines(checkUrl),
-      },
-      body: emailFormatted.text,
-    };
-  }
+  const baseHeaders = {
+    "Content-Type": "text/plain; charset=utf-8",
+    Title: title,
+    Priority: NTFY_PRIORITIES[input.event],
+    Tags: NTFY_TAGS[input.event],
+  };
+  const headers = checkUrl ? { ...baseHeaders, Click: stripHeaderNewlines(checkUrl) } : baseHeaders;
 
   return {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      Title: title,
-      Priority: NTFY_PRIORITIES[input.event],
-      Tags: NTFY_TAGS[input.event],
-    },
+    headers,
     body: emailFormatted.text,
   };
 };

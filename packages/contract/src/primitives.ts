@@ -93,15 +93,22 @@ export const IsoTimestamp = Schema.String.check(
 export type IsoTimestamp = typeof IsoTimestamp.Type;
 
 /**
- * Validated IANA timezone name (e.g. `UTC`, `America/New_York`, `Europe/London`).
+ * Parses a validated IANA timezone name (e.g. `UTC`, `America/New_York`, `Europe/London`)
+ * into an Effect `DateTime.TimeZone.Named`.
  */
-export const isValidIanaTimezone = (value: string): boolean => {
+export const parseIanaTimezone = (value: string): Option.Option<DateTime.TimeZone.Named> => {
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed !== value) {
-    return false;
+    return Option.none();
   }
-  return Option.isSome(DateTime.zoneMakeNamed(trimmed));
+  return DateTime.zoneMakeNamed(trimmed);
 };
+
+/**
+ * Validated IANA timezone name (e.g. `UTC`, `America/New_York`, `Europe/London`).
+ */
+export const isValidIanaTimezone = (value: string): boolean =>
+  Option.isSome(parseIanaTimezone(value));
 
 export const IanaTimezone = Schema.String.check(
   Schema.makeFilter(isValidIanaTimezone, {
@@ -110,22 +117,42 @@ export const IanaTimezone = Schema.String.check(
 );
 export type IanaTimezone = typeof IanaTimezone.Type;
 
+export interface CronParseFailure {
+  readonly message: string;
+  readonly cause?: unknown;
+}
+
 /**
- * Validated 5-field cron expression (`minute hour day-of-month month day-of-week`).
- *
- * Uses Effect's built-in `Cron.parse` so the contract and evaluator agree on cron syntax.
+ * Parses a 5-field cron expression (`minute hour day-of-month month day-of-week`)
+ * using Effect's built-in `Cron.parse` so the contract and evaluator agree on syntax.
  */
-export const isValidCronExpression = (value: string): boolean => {
+export const parseFiveFieldCron = (
+  value: string,
+  zone: DateTime.TimeZone | string = "UTC",
+  options?: { readonly onDstOverlap?: Cron.DstOverlapPolicy },
+): Result.Result<Cron.Cron, CronParseFailure> => {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
-    return false;
+    return Result.fail({ message: "Cron expression must not be empty" });
   }
   const fields = trimmed.split(/\s+/);
   if (fields.length !== 5) {
-    return false;
+    return Result.fail({
+      message: `Cron expression must have exactly 5 fields (minute hour day-of-month month day-of-week), received ${String(fields.length)}`,
+    });
   }
-  return Result.isSuccess(Cron.parse(trimmed, "UTC"));
+  const parsed = Cron.parse(trimmed, zone, options);
+  if (Result.isFailure(parsed)) {
+    return Result.fail({ message: parsed.failure.message, cause: parsed.failure });
+  }
+  return Result.succeed(parsed.success);
 };
+
+/**
+ * Validated 5-field cron expression (`minute hour day-of-month month day-of-week`).
+ */
+export const isValidCronExpression = (value: string): boolean =>
+  Result.isSuccess(parseFiveFieldCron(value));
 
 export const CronExpression = Schema.String.check(
   Schema.makeFilter(isValidCronExpression, {

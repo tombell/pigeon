@@ -1,5 +1,7 @@
 import type { CheckStatus, RunHistoryEntry } from "@pigeon/contract";
 
+import { isFailurePing } from "./state-machine.ts";
+
 /**
  * A ping that finished a run (`success`, `fail`, or `exit_code`), as stored in D1.
  */
@@ -19,9 +21,6 @@ export interface RunHistoryInput {
   readonly statusChangedAt: string;
   readonly limit: number;
 }
-
-const isFailure = (ping: RunPing): boolean =>
-  ping.kind === "fail" || (ping.kind === "exit_code" && ping.exitCode !== 0);
 
 /**
  * Derives a check's recent run outcomes from its finishing pings.
@@ -44,7 +43,7 @@ export const buildRunHistory = (input: RunHistoryInput): Array<RunHistoryEntry> 
     }
 
     runs.push({
-      outcome: isFailure(ping) ? "fail" : ping.priorStatus === "grace" ? "late" : "ok",
+      outcome: isFailurePing(ping) ? "fail" : ping.priorStatus === "grace" ? "late" : "ok",
       at: ping.receivedAt,
       exitCode: ping.exitCode,
       durationMs: ping.durationMs,

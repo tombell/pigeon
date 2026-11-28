@@ -5,7 +5,6 @@ import {
   CheckId,
   CheckNotFound,
   InvalidSchedule,
-  Notification,
   Ping,
   PingId,
   PingKey,
@@ -17,8 +16,6 @@ import type {
   CheckStatusCounts,
   CreateCheckPayload,
   DashboardSummary,
-  NotificationEvent,
-  NotificationStatus,
   PingKind,
   PingListResponse,
   RunHistoryResponse,
@@ -34,12 +31,14 @@ import {
   toUtcDateTime,
   validateSchedule,
 } from "@pigeon/core";
-import type { ScheduleConfig, ScheduleError } from "@pigeon/core";
+import type { CheckState, ScheduleConfig, ScheduleError } from "@pigeon/core";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { base64UrlEncode } from "./auth/crypto.ts";
-import type { DbClient } from "./notifications/index.ts";
+import type { DbClient, DbPreparedStatement } from "./db.ts";
+import { rowToNotification } from "./notifications/index.ts";
+import type { NotificationRow } from "./notifications/index.ts";
 
 export interface CheckRow {
   readonly id: string;
@@ -80,18 +79,6 @@ interface PingRow {
   readonly prior_status: CheckStatus | null;
 }
 
-interface NotificationRow {
-  readonly id: string;
-  readonly check_id: string | null;
-  readonly channel_id: string;
-  readonly event: NotificationEvent;
-  readonly status: NotificationStatus;
-  readonly created_at: string;
-  readonly last_attempt_at: string | null;
-  readonly sent_at: string | null;
-  readonly error: string | null;
-}
-
 const StoredTagsSchema = Schema.fromJsonString(Schema.Array(Schema.String));
 
 const decodeCheckSync = Schema.decodeUnknownSync(Check);
@@ -100,7 +87,6 @@ const decodeChannelIdSync = Schema.decodeUnknownSync(ChannelId);
 const decodePingKeySync = Schema.decodeUnknownSync(PingKey);
 const decodePingSync = Schema.decodeUnknownSync(Ping);
 const decodePingIdSync = Schema.decodeUnknownSync(PingId);
-const decodeNotificationSync = Schema.decodeUnknownSync(Notification);
 const decodeStoredTagsSync = Schema.decodeUnknownSync(StoredTagsSchema);
 
 const DEFAULT_PING_LIST_LIMIT = 50;
@@ -194,19 +180,22 @@ export const rowToScheduleConfig = (row: CheckRow): ScheduleConfig =>
         graceSeconds: row.grace_seconds,
       };
 
-const rowToCheckSchedule = (row: CheckRow): CheckSchedule =>
-  row.schedule_type === "period"
-    ? {
-        scheduleType: "period",
-        periodSeconds: row.period_seconds ?? 1,
-        graceSeconds: row.grace_seconds,
-      }
-    : {
-        scheduleType: "cron",
-        cronExpr: row.cron_expr ?? "",
-        timezone: row.timezone ?? "",
-        graceSeconds: row.grace_seconds,
-      };
+export const rowToCheckState = (row: CheckRow): Effect.Effect<CheckState, ScheduleError> =>
+  Effect.gen(function* () {
+    const lastPingAt = row.last_ping_at !== null ? yield* toUtcDateTime(row.last_ping_at) : null;
+    const lastStartAt = row.last_start_at !== null ? yield* toUtcDateTime(row.last_start_at) : null;
+    const nextDeadlineAt =
+      row.next_deadline_at !== null ? yield* toUtcDateTime(row.next_deadline_at) : null;
+
+    return {
+      status: row.status,
+      schedule: rowToScheduleConfig(row),
+      lastPingAt,
+      lastStartAt,
+      nextDeadlineAt,
+      currentIncidentId: row.current_incident_id,
+    };
+  });
 
 export const rowToCheck = (row: CheckRow, channelIds: ReadonlyArray<ChannelId>): Check =>
   decodeCheckSync({
@@ -215,7 +204,7 @@ export const rowToCheck = (row: CheckRow, channelIds: ReadonlyArray<ChannelId>):
     name: row.name,
     description: row.description,
     tags: decodeStoredTagsSync(row.tags),
-    schedule: rowToCheckSchedule(row),
+    schedule: rowToScheduleConfig(row),
     status: row.status,
     lastPingAt: row.last_ping_at,
     lastStartAt: row.last_start_at,
@@ -237,18 +226,6 @@ const rowToPing = (row: PingRow): Ping =>
     exitCode: row.exit_code,
     durationMs: row.duration_ms,
     priorStatus: row.prior_status,
-  });
-
-const rowToNotification = (row: NotificationRow): Notification =>
-  decodeNotificationSync({
-    id: row.id,
-    checkId: row.check_id,
-    channelId: row.channel_id,
-    event: row.event,
-    status: row.status,
-    attemptedAt: row.last_attempt_at ?? row.created_at,
-    deliveredAt: row.sent_at,
-    error: row.error,
   });
 
 const mapScheduleError = (error: ScheduleError): InvalidSchedule =>
@@ -374,25 +351,20 @@ const verifyChannelsExist = <R>(
     }
   });
 
-const replaceCheckChannels = <R>(
+const buildInsertCheckChannelStatements = <R>(
   db: DbClient<R>,
   checkId: string,
   channelIds: ReadonlyArray<ChannelId>,
   nowIso: string,
-): Effect.Effect<void, never, R> =>
-  Effect.gen(function* () {
-    yield* db.prepare("DELETE FROM check_channels WHERE check_id = ?").bind(checkId).run();
-
-    for (const channelId of channelIds) {
-      yield* db
-        .prepare(
-          `INSERT INTO check_channels (check_id, channel_id, created_at)
-           VALUES (?, ?, ?)`,
-        )
-        .bind(checkId, channelId, nowIso)
-        .run();
-    }
-  });
+): Array<DbPreparedStatement<R>> =>
+  channelIds.map((channelId) =>
+    db
+      .prepare(
+        `INSERT INTO check_channels (check_id, channel_id, created_at)
+         VALUES (?, ?, ?)`,
+      )
+      .bind(checkId, channelId, nowIso),
+  );
 
 const getCheckRowById = <R>(
   db: DbClient<R>,
@@ -506,7 +478,7 @@ export const createCheck = <R>(
     const timezone = payload.schedule.scheduleType === "cron" ? payload.schedule.timezone : null;
     const graceSeconds = payload.schedule.graceSeconds;
 
-    yield* db
+    const insertCheckStmt = db
       .prepare(
         `INSERT INTO checks (
            id, ping_key, name, description, tags,
@@ -529,11 +501,15 @@ export const createCheck = <R>(
         nowIso,
         nowIso,
         nowIso,
-      )
-      .run();
+      );
 
     if (channelIds.length > 0) {
-      yield* replaceCheckChannels(db, id, channelIds, nowIso);
+      yield* db.batch([
+        insertCheckStmt,
+        ...buildInsertCheckChannelStatements(db, id, channelIds, nowIso),
+      ]);
+    } else {
+      yield* insertCheckStmt.run();
     }
 
     return decodeCheckSync({
@@ -579,7 +555,7 @@ export const updateCheck = <R>(
         ? payload.schedule.scheduleType === "cron"
           ? { ...payload.schedule, cronExpr: payload.schedule.cronExpr.trim() }
           : payload.schedule
-        : rowToCheckSchedule(existingRow);
+        : rowToScheduleConfig(existingRow);
 
     if (payload.schedule !== undefined) {
       yield* validateSchedule(nextSchedule).pipe(Effect.mapError(mapScheduleError));
@@ -610,7 +586,7 @@ export const updateCheck = <R>(
     const cronExpr = nextSchedule.scheduleType === "cron" ? nextSchedule.cronExpr : null;
     const timezone = nextSchedule.scheduleType === "cron" ? nextSchedule.timezone : null;
 
-    yield* db
+    const updateCheckStmt = db
       .prepare(
         `UPDATE checks
          SET name = ?,
@@ -637,11 +613,19 @@ export const updateCheck = <R>(
         nextDeadlineAt,
         nowIso,
         checkId,
-      )
-      .run();
+      );
 
     if (payload.channelIds !== undefined) {
-      yield* replaceCheckChannels(db, checkId, nextChannelIds, nowIso);
+      const deleteChannelsStmt = db
+        .prepare("DELETE FROM check_channels WHERE check_id = ?")
+        .bind(checkId);
+      yield* db.batch([
+        updateCheckStmt,
+        deleteChannelsStmt,
+        ...buildInsertCheckChannelStatements(db, checkId, nextChannelIds, nowIso),
+      ]);
+    } else {
+      yield* updateCheckStmt.run();
     }
 
     return decodeCheckSync({

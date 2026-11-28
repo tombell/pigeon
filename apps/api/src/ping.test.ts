@@ -1,7 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import type { SQLInputValue } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { MAX_PING_BODY_BYTES } from "@pigeon/contract";
@@ -15,124 +12,12 @@ import * as Path from "effect/Path";
 import { describe, expect, it } from "vitest";
 
 import { makePigeonHttpLayer } from "./api.ts";
-import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
+import type { EmailTransport } from "./notifications/index.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import { ingestPing, truncatePingBody } from "./ping.ts";
+import { makeSqliteDbClient, openMigratedDb } from "./test-db.ts";
 
-const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
 const textEncoder = new TextEncoder();
-
-function openMigratedDb(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted();
-
-  for (const file of files) {
-    db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-  }
-
-  return db;
-}
-
-const toSqlInputValue = (value: unknown): SQLInputValue => {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "bigint"
-  ) {
-    return value;
-  }
-  return String(value);
-};
-
-function makeSqliteDbClient<R = RuntimeContext>(
-  sqlite: DatabaseSync,
-  hooks?: { readonly onBatch?: (statementCount: number) => void },
-): DbClient<R> {
-  const runners = new WeakMap<
-    DbPreparedStatement<R>,
-    () => {
-      readonly results: ReadonlyArray<never>;
-      readonly success: boolean;
-      readonly meta: { readonly changes: number };
-    }
-  >();
-
-  const makeStatement = (
-    query: string,
-    params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<R> => {
-    const statement: DbPreparedStatement<R> = {
-      bind: (...values) => makeStatement(query, values),
-      all: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const rawRows = stmt.all(...params.map(toSqlInputValue));
-          const serialized = JSON.stringify(rawRows);
-          const results: Array<T> = JSON.parse(serialized);
-          return { results, success: true };
-        }),
-      first: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const row = stmt.get(...params.map(toSqlInputValue));
-          if (row === undefined) {
-            return null;
-          }
-          const serialized = JSON.stringify(row);
-          const parsed: T = JSON.parse(serialized);
-          return parsed;
-        }),
-      run: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const info = stmt.run(...params.map(toSqlInputValue));
-          return {
-            results: [] as Array<T>,
-            success: true,
-            meta: { changes: Number(info.changes) },
-          };
-        }),
-    };
-    runners.set(statement, () => {
-      const stmt = sqlite.prepare(query);
-      const info = stmt.run(...params.map(toSqlInputValue));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes) },
-      };
-    });
-    return statement;
-  };
-
-  return {
-    prepare: (query) => makeStatement(query),
-    batch: (statements: Array<DbPreparedStatement<R>>) =>
-      Effect.sync(() => {
-        hooks?.onBatch?.(statements.length);
-        sqlite.exec("BEGIN");
-        try {
-          const results = statements.map((stmt) => {
-            const run = runners.get(stmt);
-            if (!run) {
-              throw new Error("Statement did not originate from this DbClient");
-            }
-            return run();
-          });
-          sqlite.exec("COMMIT");
-          return results;
-        } catch (error) {
-          sqlite.exec("ROLLBACK");
-          throw error;
-        }
-      }),
-  };
-}
 
 const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
   Context.make(RuntimeContext, {
@@ -156,7 +41,7 @@ function createPingTestApp(options: {
   };
 
   const layer = makePigeonHttpLayer({
-    db: makeSqliteDbClient(options.sqlite),
+    db: makeSqliteDbClient<RuntimeContext>(options.sqlite),
     email,
     fromEmail: "alerts@pigeon.test",
     alertEmail: "ops@pigeon.test",

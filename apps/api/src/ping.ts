@@ -1,7 +1,7 @@
 import { CheckId, MAX_PING_BODY_BYTES, PingKeyNotFound } from "@pigeon/contract";
 import type { PingResponse } from "@pigeon/contract";
 import { applyPing, formatUtcTimestamp, toUtcDateTime } from "@pigeon/core";
-import type { CheckState, PingEvent } from "@pigeon/core";
+import type { PingEvent } from "@pigeon/core";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Option from "effect/Option";
@@ -12,11 +12,12 @@ import {
   CHECK_SELECT_COLUMNS,
   generateIncidentId,
   generatePingId,
-  rowToScheduleConfig,
+  rowToCheckState,
 } from "./checks.ts";
-import type { DbClient, NotifierService } from "./notifications/index.ts";
+import type { DbClient } from "./db.ts";
+import type { NotifierService } from "./notifications/index.ts";
+import { truncateUtf8 } from "./utf8.ts";
 
-const textEncoder = new TextEncoder();
 const decodeCheckIdSync = Schema.decodeUnknownSync(CheckId);
 
 const MAX_USER_AGENT_CHARS = 512;
@@ -36,33 +37,7 @@ export const truncatePingBody = (
     return null;
   }
 
-  if (textEncoder.encode(raw).byteLength <= maxBytes) {
-    return raw;
-  }
-
-  // Binary search for the largest UTF-16 prefix whose UTF-8 encoding fits in
-  // `maxBytes`, then step back one code unit if the cut splits a surrogate pair.
-  let low = 0;
-  let high = raw.length;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    const candidate = raw.slice(0, mid);
-    if (textEncoder.encode(candidate).byteLength <= maxBytes) {
-      low = mid;
-    } else {
-      high = mid - 1;
-    }
-  }
-
-  let end = low;
-  if (end > 0) {
-    const lastCodeUnit = raw.charCodeAt(end - 1);
-    if (lastCodeUnit >= 0xd8_00 && lastCodeUnit <= 0xdb_ff) {
-      end -= 1;
-    }
-  }
-
-  const truncated = raw.slice(0, end);
+  const truncated = truncateUtf8(raw, maxBytes);
   return truncated.length > 0 ? truncated : null;
 };
 
@@ -126,29 +101,6 @@ export interface IngestPingInput<R> {
   readonly waitUntil?: (effect: Effect.Effect<unknown, never, R>) => Effect.Effect<void, never, R>;
 }
 
-const rowToCheckState = (row: CheckRow): Effect.Effect<CheckState, never> =>
-  Effect.gen(function* () {
-    const lastPingAt =
-      row.last_ping_at !== null ? yield* toUtcDateTime(row.last_ping_at).pipe(Effect.orDie) : null;
-    const lastStartAt =
-      row.last_start_at !== null
-        ? yield* toUtcDateTime(row.last_start_at).pipe(Effect.orDie)
-        : null;
-    const nextDeadlineAt =
-      row.next_deadline_at !== null
-        ? yield* toUtcDateTime(row.next_deadline_at).pipe(Effect.orDie)
-        : null;
-
-    return {
-      status: row.status,
-      schedule: rowToScheduleConfig(row),
-      lastPingAt,
-      lastStartAt,
-      nextDeadlineAt,
-      currentIncidentId: row.current_incident_id,
-    };
-  });
-
 /**
  * Public ping ingestion hot path designed to stay well inside the Cloudflare
  * Workers Free 10 ms CPU budget:
@@ -186,7 +138,7 @@ export const ingestPing = <R>(
     const nowUtc = yield* toUtcDateTime(input.now ?? new Date()).pipe(Effect.orDie);
     const nowIso = formatUtcTimestamp(nowUtc);
 
-    const state = yield* rowToCheckState(checkRow);
+    const state = yield* rowToCheckState(checkRow).pipe(Effect.orDie);
     const transition = yield* applyPing(state, input.event, nowUtc).pipe(Effect.orDie);
 
     const pingId = generatePingId();

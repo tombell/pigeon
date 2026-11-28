@@ -1,7 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import type { SQLInputValue } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelId, CheckId, makePigeonClient } from "@pigeon/contract";
@@ -17,46 +14,12 @@ import { describe, expect, it } from "vitest";
 
 import { makePigeonHttpLayer } from "../api.ts";
 import { createSessionToken } from "../auth/index.ts";
+import { makeSqliteDbClient, openMigratedDb } from "../test-db.ts";
 import { DEFAULT_EMAIL_CHANNEL_ID, createChannel, makeNotifier, updateChannel } from "./index.ts";
-import type {
-  DbClient,
-  DbPreparedStatement,
-  EmailTransport,
-  NotificationCheckContext,
-} from "./index.ts";
-
-const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../migrations");
+import type { EmailTransport, NotificationCheckContext } from "./index.ts";
 
 const decodeCheckId = Schema.decodeUnknownSync(CheckId);
 const decodeChannelId = Schema.decodeUnknownSync(ChannelId);
-
-function openMigratedDb(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted();
-
-  for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
-    db.exec(sql);
-  }
-
-  return db;
-}
-
-const toSqlInputValue = (value: unknown): SQLInputValue => {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "bigint"
-  ) {
-    return value;
-  }
-  return String(value);
-};
 
 const requestUrlToString = (input: Parameters<typeof globalThis.fetch>[0]): string => {
   if (typeof input === "string") {
@@ -83,93 +46,6 @@ const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
     get: () => Effect.succeed(undefined),
     set: (id) => Effect.succeed(id),
   });
-
-/**
- * Thin `DbClient` adapter over Node's built-in `DatabaseSync` so tests exercise
- * the real SQLite migrations, CHECK constraints, foreign keys, and partial
- * unique indexes.
- */
-function makeSqliteDbClient(sqlite: DatabaseSync): DbClient<never> {
-  const runners = new WeakMap<
-    DbPreparedStatement<never>,
-    () => {
-      readonly results: ReadonlyArray<never>;
-      readonly success: boolean;
-      readonly meta: { readonly changes: number };
-    }
-  >();
-
-  const makeStatement = (
-    query: string,
-    params: ReadonlyArray<unknown> = [],
-  ): DbPreparedStatement<never> => {
-    const statement: DbPreparedStatement<never> = {
-      bind: (...values) => makeStatement(query, values),
-      all: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const rawRows = stmt.all(...params.map(toSqlInputValue));
-          const serialized = JSON.stringify(rawRows);
-          const results: Array<T> = JSON.parse(serialized);
-          return { results, success: true };
-        }),
-      first: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const row = stmt.get(...params.map(toSqlInputValue));
-          if (row === undefined) {
-            return null;
-          }
-          const serialized = JSON.stringify(row);
-          const parsed: T = JSON.parse(serialized);
-          return parsed;
-        }),
-      run: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const info = stmt.run(...params.map(toSqlInputValue));
-          const results: Array<T> = [];
-          return {
-            results,
-            success: true,
-            meta: { changes: Number(info.changes) },
-          };
-        }),
-    };
-    runners.set(statement, () => {
-      const stmt = sqlite.prepare(query);
-      const info = stmt.run(...params.map(toSqlInputValue));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes) },
-      };
-    });
-    return statement;
-  };
-
-  return {
-    prepare: (query) => makeStatement(query),
-    batch: (statements: Array<DbPreparedStatement<never>>) =>
-      Effect.sync(() => {
-        sqlite.exec("BEGIN");
-        try {
-          const results = statements.map((stmt) => {
-            const run = runners.get(stmt);
-            if (!run) {
-              throw new Error("Statement did not originate from this DbClient");
-            }
-            return run();
-          });
-          sqlite.exec("COMMIT");
-          return results;
-        } catch (error) {
-          sqlite.exec("ROLLBACK");
-          throw error;
-        }
-      }),
-  };
-}
 
 function seedCheck(
   sqlite: DatabaseSync,

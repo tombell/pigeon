@@ -1,4 +1,4 @@
-import { formatDurationMs, formatRelativeTime, formatTimestamp } from "./format.ts";
+import { formatDurationMs, formatRelativeTime, formatTimestamp, pad2 } from "./format.ts";
 import type { Check, CheckStatus, Ping, RunHistoryEntry, RunOutcome } from "./schemas.ts";
 
 /**
@@ -51,8 +51,6 @@ export const sortChecksForBoard = (checks: ReadonlyArray<Check>): Array<Check> =
  */
 export const toTileText = (text: string, width: number): string =>
   text.toUpperCase().slice(0, width).padEnd(width, " ");
-
-const pad2 = (value: number): string => String(value).padStart(2, "0");
 
 /**
  * Formats the due column as a local `HH:MM`, or `--:--` when nothing is expected.
