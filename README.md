@@ -1,3 +1,7 @@
+<p align="center">
+    <img src="docs/pigeon.png" alt="Pigeon" width="600">
+</p>
+
 # Pigeon
 
 Self-hostable dead-man's-switch monitoring for backups and cron jobs, built with Effect and designed to run entirely on the Cloudflare Free Tier.
