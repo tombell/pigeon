@@ -28,16 +28,16 @@ export function ChannelForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6"
+      className="space-y-4 rounded-xl border border-board-edge bg-board p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-board-ink">
+        <h2 className="text-xs font-bold tracking-[0.26em] text-board-amber uppercase">
           {form.editingId ? "Edit channel" : "New notification channel"}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="text-xs font-medium text-board-dim hover:text-board-ink"
+          className="text-[10.5px] tracking-[0.16em] text-board-dim uppercase transition hover:text-board-ink"
         >
           Close
         </button>
@@ -47,7 +47,10 @@ export function ChannelForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="channel-name" className="block text-sm font-medium text-board-ink">
+          <label
+            htmlFor="channel-name"
+            className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+          >
             Channel name <span className="text-board-red">*</span>
           </label>
           <input
@@ -58,19 +61,21 @@ export function ChannelForm({
               setForm((prev) => ({ ...prev, name: value }))
             }
             placeholder="Ops Discord #alerts"
-            className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+            className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
           />
         </div>
 
         <div>
-          <span className="block text-sm font-medium text-board-ink">Channel type</span>
-          <div className="mt-1.5 inline-flex rounded-xl border border-board-edge bg-board p-1">
+          <span className="block text-[10px] tracking-[0.2em] text-board-dim uppercase">
+            Channel type
+          </span>
+          <div className="mt-1.5 inline-flex rounded-md border border-board-edge bg-board p-0.5">
             <button
               type="button"
               onClick={() => setForm((prev) => ({ ...prev, type: "webhook" }))}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded px-2.5 py-1 text-[10.5px] tracking-[0.16em] uppercase transition ${
                 form.type === "webhook"
-                  ? "bg-board-amber text-board"
+                  ? "bg-board-amber font-bold text-board"
                   : "text-board-dim hover:text-board-ink"
               }`}
             >
@@ -79,9 +84,9 @@ export function ChannelForm({
             <button
               type="button"
               onClick={() => setForm((prev) => ({ ...prev, type: "email" }))}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded px-2.5 py-1 text-[10.5px] tracking-[0.16em] uppercase transition ${
                 form.type === "email"
-                  ? "bg-board-amber text-board"
+                  ? "bg-board-amber font-bold text-board"
                   : "text-board-dim hover:text-board-ink"
               }`}
             >
@@ -93,7 +98,10 @@ export function ChannelForm({
 
       {form.type === "email" ? (
         <div>
-          <label htmlFor="channel-email" className="block text-sm font-medium text-board-ink">
+          <label
+            htmlFor="channel-email"
+            className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+          >
             Destination email address <span className="text-board-red">*</span>
           </label>
           <input
@@ -104,9 +112,9 @@ export function ChannelForm({
               setForm((prev) => ({ ...prev, emailAddress: value }))
             }
             placeholder="ops@example.com"
-            className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+            className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
           />
-          <p className="mt-1 text-xs text-board-faint">
+          <p className="mt-1.5 text-[11px] text-board-faint">
             Must be a verified destination address in Cloudflare Email Routing (simulated locally
             during alchemy dev).
           </p>
@@ -114,17 +122,19 @@ export function ChannelForm({
       ) : (
         <div className="space-y-4">
           <div>
-            <span className="block text-sm font-medium text-board-ink">Webhook preset</span>
+            <span className="block text-[10px] tracking-[0.2em] text-board-dim uppercase">
+              Webhook preset
+            </span>
             <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {WEBHOOK_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, preset }))}
-                  className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                  className={`rounded-md border px-3 py-1.5 text-[10.5px] tracking-[0.14em] uppercase transition ${
                     form.preset === preset
                       ? "border-board-amber/50 bg-board-amber/10 text-board-amber"
-                      : "border-board-edge bg-board text-board-ink hover:border-board-edge"
+                      : "border-board-edge bg-board text-board-ink hover:border-board-faint"
                   }`}
                 >
                   {WEBHOOK_PRESET_LABELS[preset]}
@@ -134,7 +144,10 @@ export function ChannelForm({
           </div>
 
           <div>
-            <label htmlFor="channel-url" className="block text-sm font-medium text-board-ink">
+            <label
+              htmlFor="channel-url"
+              className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+            >
               Webhook URL <span className="text-board-red">*</span>
             </label>
             <input
@@ -153,13 +166,13 @@ export function ChannelForm({
                       ? "https://ntfy.sh/my-pigeon-alerts"
                       : "https://example.com/webhooks/pigeon"
               }
-              className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+              className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-board-dim">
+              <span className="text-[10px] tracking-[0.2em] text-board-dim uppercase">
                 Custom headers (optional)
               </span>
               <button
@@ -170,7 +183,7 @@ export function ChannelForm({
                     headers: [...prev.headers, { key: "", value: "" }],
                   }))
                 }
-                className="text-xs font-medium text-board-amber hover:text-board-amber"
+                className="text-[10.5px] tracking-[0.16em] text-board-amber uppercase transition hover:text-board-ink"
               >
                 + Add header
               </button>
@@ -191,7 +204,7 @@ export function ChannelForm({
                   }
                   placeholder="Authorization"
                   aria-label="Header name"
-                  className="w-1/3 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
+                  className="w-1/3 rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
                 />
                 <input
                   type="text"
@@ -206,7 +219,7 @@ export function ChannelForm({
                   }
                   placeholder="Bearer ..."
                   aria-label="Header value"
-                  className="flex-1 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
+                  className="flex-1 rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
                 />
                 <button
                   type="button"
@@ -216,7 +229,7 @@ export function ChannelForm({
                       headers: prev.headers.filter((_, idx) => idx !== index),
                     }))
                   }
-                  className="rounded-lg border border-board-edge px-2.5 py-1.5 text-xs text-board-dim hover:border-board-faint hover:text-board-red"
+                  className="rounded border border-board-edge px-2.5 py-1 text-[10.5px] tracking-[0.14em] text-board-dim uppercase transition hover:border-board-red/50 hover:text-board-red"
                 >
                   Remove
                 </button>
@@ -226,7 +239,7 @@ export function ChannelForm({
         </div>
       )}
 
-      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-board-ink">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-board-ink">
         <input
           type="checkbox"
           checked={form.enabled}
@@ -238,20 +251,20 @@ export function ChannelForm({
         Channel enabled
       </label>
 
-      <div className="flex items-center justify-end gap-3 pt-2">
+      <div className="flex items-center justify-end gap-2.5 pt-2">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
+          className="rounded border border-board-edge px-3.5 py-1.5 text-[11px] tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-board-amber px-5 py-2 text-sm font-semibold text-board transition hover:brightness-110 disabled:opacity-50"
+          className="rounded bg-board-amber px-4 py-1.5 text-[11px] font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
         >
-          {saving ? "Saving..." : form.editingId ? "Save changes" : "Create channel"}
+          {saving ? "Saving…" : form.editingId ? "Save changes" : "Create channel"}
         </button>
       </div>
     </form>

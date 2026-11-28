@@ -104,21 +104,21 @@ export function ChannelsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
             Notification channels
           </h1>
-          <p className="mt-1 text-sm text-board-dim">
-            Deliver down, fail, and recovery alerts via Cloudflare Email Sending or HTTP webhooks.
+          <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim uppercase">
+            Cloudflare Email Sending and HTTP webhooks
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateForm}
-          className="self-start rounded-lg bg-board-amber px-3.5 py-2 text-xs font-semibold text-board transition hover:brightness-110 sm:self-auto sm:text-sm"
+          className="self-start rounded bg-board-amber px-3.5 py-1.5 text-[11px] font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 sm:self-auto"
         >
           + Add channel
         </button>
@@ -140,20 +140,22 @@ export function ChannelsView() {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
-          Loading channels...
+        <div className="rounded-xl border border-board-edge bg-board p-10 text-center text-xs tracking-[0.16em] text-board-dim uppercase">
+          Loading channels…
         </div>
       ) : channels.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-board-edge bg-board p-10 text-center">
-          <h2 className="text-lg font-semibold text-board-ink">No notification channels yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-board-dim">
+        <div className="rounded-xl border border-dashed border-board-edge bg-board p-10 text-center">
+          <h2 className="text-sm font-bold tracking-[0.18em] text-board-ink uppercase">
+            No notification channels yet
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-board-dim">
             Add an email address or a Discord, Slack, ntfy, or custom JSON webhook to receive alerts
             when checks go down or recover.
           </p>
           <button
             type="button"
             onClick={openCreateForm}
-            className="mt-5 rounded-lg bg-board-amber px-4 py-2 text-sm font-semibold text-board transition hover:brightness-110"
+            className="mt-5 rounded bg-board-amber px-3.5 py-1.5 text-[11px] font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110"
           >
             Add your first channel
           </button>

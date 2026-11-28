@@ -73,8 +73,8 @@ export function CheckFormView({ checkId }: { readonly checkId?: string }) {
   const waitingForCheck = checkId !== undefined && !existingCheck && checkResult.loading;
   if (waitingForChannels || waitingForCheck) {
     return (
-      <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
-        {checkId ? "Loading check..." : "Loading form..."}
+      <div className="rounded-xl border border-board-edge bg-board p-10 text-center text-xs tracking-[0.16em] text-board-dim uppercase">
+        {checkId ? "Loading check…" : "Loading form…"}
       </div>
     );
   }
@@ -161,20 +161,20 @@ function CheckForm({
   const cancelHref = checkId ? paths.checkDetail(checkId) : paths.overview();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between gap-4">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
             {isEditing ? "Edit check" : "Create check"}
           </h1>
-          <p className="mt-1 text-sm text-board-dim">
-            Configure the expected schedule, grace window, and alert channels.
+          <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim uppercase">
+            Schedule, grace window and alert channels
           </p>
         </div>
 
         <a
           href={cancelHref}
-          className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
+          className="rounded border border-board-edge px-3 py-1.5 text-[10.5px] tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint"
         >
           Cancel
         </a>
@@ -184,7 +184,7 @@ function CheckForm({
       {submitError && <ErrorBanner message={submitError} />}
 
       <form
-        className="space-y-6"
+        className="space-y-5"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
@@ -214,22 +214,22 @@ function CheckForm({
           onToggle={toggleChannel}
         />
 
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex items-center justify-end gap-2.5">
           <a
             href={cancelHref}
-            className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
+            className="rounded border border-board-edge px-3.5 py-1.5 text-[11px] tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint"
           >
             Cancel
           </a>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-board-amber px-5 py-2 text-sm font-semibold text-board transition hover:brightness-110 disabled:opacity-50"
+            className="rounded bg-board-amber px-4 py-1.5 text-[11px] font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
           >
             {submitting
               ? isEditing
-                ? "Saving..."
-                : "Creating..."
+                ? "Saving…"
+                : "Creating…"
               : isEditing
                 ? "Save changes"
                 : "Create check"}

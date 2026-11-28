@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { toTileText } from "../lib/board.ts";
 
@@ -12,11 +12,18 @@ const prefersReducedMotion = (): boolean =>
 function FlapTile({ char, index }: { readonly char: string; readonly index: number }) {
   const [shown, setShown] = useState(char);
   const [flipping, setFlipping] = useState(false);
+  const prevCharRef = useRef(char);
 
   const reducedMotion = prefersReducedMotion();
 
   useEffect(() => {
+    if (char === prevCharRef.current) {
+      return;
+    }
+    prevCharRef.current = char;
+
     if (reducedMotion) {
+      setShown(char);
       return;
     }
 

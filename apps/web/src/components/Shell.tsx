@@ -108,7 +108,7 @@ export function Shell({
                 onClick={() => {
                   void logoutSession();
                 }}
-                className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
+                className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint"
               >
                 Sign out
               </button>

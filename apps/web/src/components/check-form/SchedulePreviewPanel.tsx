@@ -17,32 +17,32 @@ export function SchedulePreviewPanel({
   readonly timezone: string | undefined;
 }) {
   return (
-    <div className="rounded-xl border border-board-edge bg-board p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-board-amber">
+    <div className="rounded-md border border-board-edge bg-board p-3.5">
+      <h3 className="text-[10px] font-bold tracking-[0.22em] text-board-amber uppercase">
         Next-run &amp; deadline preview
       </h3>
       {preview.occurrences ? (
         <div className="mt-2.5 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-board-edge text-board-dim">
-                <th className="pb-2 pr-4 font-medium">#</th>
-                <th className="pb-2 pr-4 font-medium">
+              <tr className="border-b border-board-edge text-[10px] tracking-[0.18em] text-board-dim uppercase">
+                <th className="pb-1.5 pr-4 font-normal">#</th>
+                <th className="pb-1.5 pr-4 font-normal">
                   Expected ping{timezone ? ` (${timezone})` : ""}
                 </th>
-                <th className="pb-2 font-medium">
+                <th className="pb-1.5 font-normal">
                   Grace deadline{timezone ? ` (${timezone})` : ""}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-board-edge font-mono text-board-ink">
+            <tbody className="divide-y divide-board-row text-xs text-board-ink">
               {preview.occurrences.map((item, idx) => (
                 <tr key={item.expectedAt}>
-                  <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>
-                  <td className="py-2 pr-4" title={item.expectedAt}>
+                  <td className="py-1.5 pr-4 text-board-faint">{idx + 1}</td>
+                  <td className="py-1.5 pr-4" title={item.expectedAt}>
                     {formatTimestamp(item.expectedAt, timezone)}
                   </td>
-                  <td className="py-2 text-board-amber" title={item.graceEndsAt}>
+                  <td className="py-1.5 text-board-amber" title={item.graceEndsAt}>
                     {formatTimestamp(item.graceEndsAt, timezone)}
                   </td>
                 </tr>
