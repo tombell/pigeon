@@ -5,7 +5,7 @@ import { logoutSession } from "../lib/auth.ts";
 import type { AppPage } from "../lib/router.ts";
 import { paths } from "../lib/router.ts";
 import type { HealthResponse } from "../lib/schemas.ts";
-import { PigeonMark } from "./ui.tsx";
+import { PigeonMark } from "./PigeonMark.tsx";
 
 export type HealthState =
   | { readonly kind: "loading" }

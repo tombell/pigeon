@@ -1,22 +1,20 @@
 import { useStore } from "@nanostores/preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
-import { RunLegend, RunStrip } from "../components/RunStrip.tsx";
-import { SplitFlap } from "../components/SplitFlap.tsx";
-import { ErrorBanner } from "../components/ui.tsx";
+import { BoardClock } from "../components/board/BoardClock.tsx";
+import { BOARD_ROW_GRID, BoardRow } from "../components/board/BoardRow.tsx";
+import { RunLegend } from "../components/board/RunLegend.tsx";
+import { ErrorBanner } from "../components/ErrorBanner.tsx";
 import { formatApiError } from "../lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
   BOARD_STATUS_ORDER,
   BOARD_STATUS_TEXT,
-  buildBoardRemark,
   buildDocumentTitle,
-  formatDueClock,
   sortChecksForBoard,
 } from "../lib/board.ts";
-import { formatScheduleSummary } from "../lib/format.ts";
 import { navigate, paths } from "../lib/router.ts";
-import type { Check, CheckListFilters, CheckStatus, RunHistoryEntry } from "../lib/schemas.ts";
+import type { CheckListFilters, CheckStatus } from "../lib/schemas.ts";
 import {
   $checkList,
   $checkListFilters,
@@ -30,82 +28,6 @@ import {
 import { useDebouncedValue } from "../lib/useDebouncedValue.ts";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const NAME_TILES = 18;
-
-const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)_68px_minmax(160px,0.8fr)] sm:items-center sm:gap-x-4 lg:grid-cols-[110px_minmax(0,1fr)_68px_112px_minmax(160px,0.8fr)]";
-
-const pad2 = (value: number): string => String(value).padStart(2, "0");
-
-function BoardClock() {
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  return (
-    <div className="text-right">
-      <div className="text-[10px] tracking-[0.2em] text-board-dim">LOCAL TIME</div>
-      <time className="text-xl font-bold tracking-wider text-board-ink tabular-nums sm:text-2xl">
-        {pad2(now.getHours())}:{pad2(now.getMinutes())}:{pad2(now.getSeconds())}
-      </time>
-    </div>
-  );
-}
-
-function BoardRow({
-  check,
-  runs,
-  now,
-}: {
-  readonly check: Check;
-  readonly runs: ReadonlyArray<RunHistoryEntry>;
-  readonly now: Date;
-}) {
-  const detailPath = paths.checkDetail(check.id);
-  const remark = buildBoardRemark(check, now);
-  const tags = check.tags.map((tag) => `#${tag}`).join(" ");
-
-  return (
-    <a
-      href={detailPath}
-      className={`${ROW_GRID} rounded px-2 py-2.5 transition hover:bg-board-hover focus-visible:bg-board-selected focus-visible:outline-none`}
-    >
-      <div className="col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2">
-        <SplitFlap text={check.name} width={NAME_TILES} className="text-board-ink" />
-        <div className="mt-1 truncate text-[10.5px] tracking-wide text-board-dim">
-          {formatScheduleSummary(check.schedule)}
-          {tags && ` · ${tags}`}
-        </div>
-      </div>
-
-      <div className="col-start-1 row-start-2 sm:row-start-1">
-        <SplitFlap
-          text={BOARD_STATUS_LABELS[check.status]}
-          width={8}
-          className={BOARD_STATUS_TEXT[check.status]}
-        />
-      </div>
-
-      <div className="col-start-2 row-start-2 justify-self-end sm:col-start-3 sm:row-start-1 sm:justify-self-start">
-        <SplitFlap text={formatDueClock(check)} width={5} className="text-board-amber" />
-      </div>
-
-      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1">
-        <RunStrip runs={runs} />
-      </div>
-
-      <div className="col-start-1 row-start-3 min-w-0 text-[11.5px] leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 lg:col-start-5">
-        <div className="truncate">{remark.text}</div>
-        {remark.detail && (
-          <div className="truncate text-[10.5px] text-board-dim">{remark.detail}</div>
-        )}
-      </div>
-    </a>
-  );
-}
 
 const setFilters = (next: CheckListFilters) =>
   navigate(paths.overview(overviewSearch(next)), { replace: true });
@@ -256,7 +178,7 @@ export function ChecksOverviewView() {
 
       <div
         aria-hidden="true"
-        className={`${ROW_GRID} mt-4 hidden border-b border-board-edge px-2 pb-1.5 text-[10px] tracking-[0.22em] text-board-dim sm:grid`}
+        className={`${BOARD_ROW_GRID} mt-4 hidden border-b border-board-edge px-2 pb-1.5 text-[10px] tracking-[0.22em] text-board-dim sm:grid`}
       >
         <div>STATUS</div>
         <div>CHECK</div>
