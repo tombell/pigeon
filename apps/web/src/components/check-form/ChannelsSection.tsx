@@ -1,4 +1,4 @@
-import { navigate, paths } from "../../lib/router.ts";
+import { paths } from "../../lib/router.ts";
 import type { Channel } from "../../lib/schemas.ts";
 import { ChannelPicker } from "./ChannelPicker.tsx";
 
@@ -23,13 +23,12 @@ export function ChannelsSection({
             Choose which channels receive down, fail, and recovery alerts for this check.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(paths.channels())}
+        <a
+          href={paths.channels()}
           className="text-xs font-medium text-board-amber hover:text-board-amber"
         >
           Manage channels
-        </button>
+        </a>
       </div>
 
       <ChannelPicker channels={channels} selectedIds={selectedIds} onToggle={onToggle} />

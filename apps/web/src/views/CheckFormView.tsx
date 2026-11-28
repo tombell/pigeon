@@ -158,6 +158,7 @@ function CheckForm({
 
   const previewTimezone =
     validation.schedule?.scheduleType === "cron" ? validation.schedule.timezone : undefined;
+  const cancelHref = checkId ? paths.checkDetail(checkId) : paths.overview();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -171,13 +172,12 @@ function CheckForm({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate(checkId ? paths.checkDetail(checkId) : paths.overview())}
+        <a
+          href={cancelHref}
           className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
         >
           Cancel
-        </button>
+        </a>
       </div>
 
       {loadError && <ErrorBanner message={loadError} />}
@@ -215,13 +215,12 @@ function CheckForm({
         />
 
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(checkId ? paths.checkDetail(checkId) : paths.overview())}
+          <a
+            href={cancelHref}
             className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
           >
             Cancel
-          </button>
+          </a>
           <button
             type="submit"
             disabled={submitting}

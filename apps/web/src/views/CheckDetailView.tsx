@@ -1,5 +1,5 @@
 import { useStore } from "@nanostores/preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { CopyButton } from "../components/CopyButton.tsx";
@@ -79,8 +79,11 @@ export function CheckDetailView({
   // Each check page starts with every ping kind shown.
   useEffect(() => $pingKindFilter.set("all"), [checkId]);
 
-  // Older pages extend the newest page; drop them whenever the newest page reloads.
-  useEffect(() => setOlder(null), [latestPings.data]);
+  // Older pages extend the newest page; only drop them when switching checks or filters.
+  useEffect(() => {
+    setOlder(null);
+    setLoadMoreError(null);
+  }, [checkId, kindFilter]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 30_000);
@@ -89,7 +92,17 @@ export function CheckDetailView({
 
   const check = checkResult.data ?? null;
   const channels = channelsResult.data?.channels ?? [];
-  const pings = [...(latestPings.data?.pings ?? []), ...(older?.pings ?? [])];
+  const pings = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: Array<Ping> = [];
+    for (const ping of [...(latestPings.data?.pings ?? []), ...(older?.pings ?? [])]) {
+      if (!seen.has(ping.id)) {
+        seen.add(ping.id);
+        merged.push(ping);
+      }
+    }
+    return merged;
+  }, [latestPings.data?.pings, older?.pings]);
   const nextCursor = older ? older.nextCursor : (latestPings.data?.nextCursor ?? null);
   const loading = checkResult.loading;
   const toggling = togglePause.loading === true;
@@ -103,6 +116,7 @@ export function CheckDetailView({
   const error = loadMoreError ?? (loadError ? formatApiError(loadError) : null);
 
   const triggerRefresh = () => {
+    setOlder(null);
     setLoadMoreError(null);
     revalidateKeys((key) => key.startsWith(keyPrefixes.checkDetail(checkId)));
     revalidateKeys(keyPrefixes.channels);
@@ -161,9 +175,9 @@ export function CheckDetailView({
     return (
       <div className="space-y-4 font-board">
         {error && <ErrorBanner message={error} onRetry={triggerRefresh} />}
-        <button type="button" onClick={() => navigate(paths.overview())} className={BOARD_BUTTON}>
+        <a href={paths.overview()} className={`inline-block ${BOARD_BUTTON}`}>
           ← ARRIVALS
-        </button>
+        </a>
       </div>
     );
   }
@@ -188,13 +202,12 @@ export function CheckDetailView({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => navigate(paths.overview())}
-            className="text-[10.5px] tracking-[0.2em] text-board-dim transition hover:text-board-amber"
+          <a
+            href={paths.overview()}
+            className="inline-block text-[10.5px] tracking-[0.2em] text-board-dim transition hover:text-board-amber"
           >
             ← ARRIVALS
-          </button>
+          </a>
           <h1 className="mt-2 text-xs tracking-[0.26em] text-board-amber">FLIGHT LOG</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <SplitFlap
@@ -237,13 +250,9 @@ export function CheckDetailView({
                 ? "RESUME"
                 : "PAUSE"}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate(paths.checkEdit(check.id))}
-            className={BOARD_BUTTON}
-          >
+          <a href={paths.checkEdit(check.id)} className={BOARD_BUTTON}>
             EDIT
-          </button>
+          </a>
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(true)}
