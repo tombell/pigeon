@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiCallError, createPigeonApi } from "./api.ts";
-import { buildLoginRedirectUrl, getSafeNextPath } from "./auth.ts";
+import {
+  buildLoginRedirectUrl,
+  fetchAuthSession,
+  getSafeNextPath,
+  logoutSession,
+  submitPasswordLogin,
+} from "./auth.ts";
 import { formatDurationMs, formatRelativeTime, formatSeconds } from "./format.ts";
 
 describe("web formatting and API client", () => {
@@ -78,5 +84,40 @@ describe("web formatting and API client", () => {
     await expect(api.checks.list({ status: undefined, search: undefined })).rejects.toMatchObject({
       tag: "InvalidResponse",
     });
+  });
+
+  it("prefixes auth client endpoints with the configured API base URL", async () => {
+    const calls: Array<string> = [];
+    const fetchMock = vi.fn<typeof globalThis.fetch>(async (input) => {
+      const url = typeof input === "string" ? input : "url" in input ? input.url : input.toString();
+      calls.push(url);
+      if (url.endsWith("/api/auth/session")) {
+        return Response.json({ authenticated: true, mode: "password" });
+      }
+      return Response.json({ authenticated: true });
+    });
+    const assignMock = vi.fn();
+
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("window", { location: { assign: assignMock } });
+
+    try {
+      const session = await fetchAuthSession("https://api.pigeon.example/");
+      expect(session).toEqual({ authenticated: true, mode: "password" });
+
+      const loginResult = await submitPasswordLogin("secret", "https://api.pigeon.example");
+      expect(loginResult).toEqual({ ok: true });
+
+      await logoutSession("https://api.pigeon.example/");
+      expect(assignMock).toHaveBeenCalledWith("/login");
+
+      expect(calls).toEqual([
+        "https://api.pigeon.example/api/auth/session",
+        "https://api.pigeon.example/api/auth/login",
+        "https://api.pigeon.example/api/auth/logout",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

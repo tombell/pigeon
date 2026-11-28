@@ -10,7 +10,6 @@ export {
 export {
   makePigeonClient,
   makePigeonClientFromHttpClient,
-  makePigeonUrlBuilder,
   type PigeonClient,
   type PigeonClientOptions,
 } from "./client.ts";

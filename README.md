@@ -69,14 +69,14 @@ pnpm destroy
 
 ## Environment variables
 
-| Variable | Purpose |
-| -------- | ------- |
-| `PIGEON_ALERT_EMAIL` | Primary verified destination for alerts; also seeds a default email channel when checks have no channels linked |
-| `PIGEON_FROM_EMAIL` | Sender address on your Cloudflare zone (e.g. `alerts@example.com`) |
-| `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN` | Public base URL used in alert links |
-| `PIGEON_AUTH_MODE` | `access` (recommended) or `password` |
-| `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_AUD` | Required when `PIGEON_AUTH_MODE=access` |
-| `PIGEON_AUTH_SECRET` | Required when `PIGEON_AUTH_MODE=password` (`openssl rand -hex 32`) |
+| Variable                                         | Purpose                                                                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `PIGEON_ALERT_EMAIL`                             | Primary verified destination for alerts; also seeds a default email channel when checks have no channels linked |
+| `PIGEON_FROM_EMAIL`                              | Sender address on your Cloudflare zone (e.g. `alerts@example.com`)                                              |
+| `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN`           | Public base URL used in alert links                                                                             |
+| `PIGEON_AUTH_MODE`                               | `access` (recommended) or `password`                                                                            |
+| `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_AUD` | Required when `PIGEON_AUTH_MODE=access`                                                                         |
+| `PIGEON_AUTH_SECRET`                             | Required when `PIGEON_AUTH_MODE=password` (`openssl rand -hex 32`)                                              |
 
 See `.env.example` for the full list.
 
@@ -86,12 +86,12 @@ Each check has a secret **ping key**. Hit these routes on your deployment (GET o
 
 Replace `https://pigeon.example.com` and `<PING_KEY>` with your URL and key from the dashboard.
 
-| Route | Meaning |
-| ----- | ------- |
-| `/ping/:key` | **Success** — job is up; next deadline is scheduled |
-| `/ping/:key/start` | **Start** — opens a run so the next success/fail ping can record duration |
-| `/ping/:key/fail` | **Fail** — job is down; sends a fail alert |
-| `/ping/:key/:exitCode` | **Exit code** (`0`–`255`) — `0` = success, non-zero = fail |
+| Route                  | Meaning                                                                   |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `/ping/:key`           | **Success** — job is up; next deadline is scheduled                       |
+| `/ping/:key/start`     | **Start** — opens a run so the next success/fail ping can record duration |
+| `/ping/:key/fail`      | **Fail** — job is down; sends a fail alert                                |
+| `/ping/:key/:exitCode` | **Exit code** (`0`–`255`) — `0` = success, non-zero = fail                |
 
 ```bash
 # Success

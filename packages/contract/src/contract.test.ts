@@ -26,7 +26,6 @@ import {
   InvalidSchedule,
   IsoTimestamp,
   makePigeonClient,
-  makePigeonUrlBuilder,
   Notification,
   NotificationId,
   PigeonApi,
@@ -325,33 +324,6 @@ describe("@pigeon/contract tagged errors", () => {
 });
 
 describe("@pigeon/contract HttpApi & HttpApiClient", () => {
-  it("builds typed URLs for dashboard and public ping endpoints", () => {
-    const urls = makePigeonUrlBuilder("https://pigeon.example.com");
-    expect(urls.health.check()).toBe("https://pigeon.example.com/api/health");
-    expect(urls.checks.get({ params: { id: decode(CheckId, "chk_01") } })).toBe(
-      "https://pigeon.example.com/api/checks/chk_01",
-    );
-    expect(urls.pings.list({ params: { id: decode(CheckId, "chk_01") }, query: {} })).toBe(
-      "https://pigeon.example.com/api/checks/chk_01/pings",
-    );
-    expect(urls.ping.post({ params: { key: "my_key_1234" } })).toBe(
-      "https://pigeon.example.com/ping/my_key_1234",
-    );
-    expect(urls.ping.start({ params: { key: "my_key_1234" } })).toBe(
-      "https://pigeon.example.com/ping/my_key_1234/start",
-    );
-    expect(urls.ping.fail({ params: { key: "my_key_1234" } })).toBe(
-      "https://pigeon.example.com/ping/my_key_1234/fail",
-    );
-    expect(urls.ping.exitCode({ params: { key: "my_key_1234", exitCode: 1 } })).toBe(
-      "https://pigeon.example.com/ping/my_key_1234/1",
-    );
-    expect(urls.channels.test({ params: { id: decode(ChannelId, "chn_01") } })).toBe(
-      "https://pigeon.example.com/api/channels/chn_01/test",
-    );
-    expect(urls.dashboard.summary()).toBe("https://pigeon.example.com/api/dashboard");
-  });
-
   it("round-trips typed success and tagged error responses through HttpApiBuilder and HttpApiClient", async () => {
     const checkId = decode(CheckId, "chk_01");
     const channelId = decode(ChannelId, "chn_01");

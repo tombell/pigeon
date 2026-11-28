@@ -90,6 +90,12 @@ const makeMockAssets = (): AssetsFetcher => ({
         headers: { "content-type": "application/javascript" },
       });
     }
+    if (url.pathname === "/pigeon-icon.png") {
+      return new Response("png-bytes", {
+        status: 200,
+        headers: { "content-type": "image/png" },
+      });
+    }
     return new Response(`<!doctype html><html><body>SPA:${url.pathname}</body></html>`, {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8" },
@@ -579,6 +585,10 @@ describe("Password / shared secret fallback auth mode", () => {
       const assetRes = await handler(new Request("https://pigeon.example.com/assets/app.js"));
       expect(assetRes.status).toBe(200);
       expect(await assetRes.text()).toContain("pigeon-bundle");
+
+      const iconRes = await handler(new Request("https://pigeon.example.com/pigeon-icon.png"));
+      expect(iconRes.status).toBe(200);
+      expect(iconRes.headers.get("content-type")).toBe("image/png");
 
       // 3. Unauthenticated dashboard redirects to /login with next param
       const dashRedirect = await handler(

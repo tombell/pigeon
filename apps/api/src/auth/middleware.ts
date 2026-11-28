@@ -89,6 +89,7 @@ export const classifyPath = (pathname: string): RouteKind => {
     pathname.startsWith("/assets/") ||
     pathname === "/favicon.ico" ||
     pathname === "/favicon.svg" ||
+    pathname === "/pigeon-icon.png" ||
     pathname === "/robots.txt"
   ) {
     return "static-asset";

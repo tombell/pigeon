@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import { getApiBaseUrl } from "./config.ts";
+
 export const SessionResponseSchema = z.object({
   authenticated: z.boolean(),
   mode: z.enum(["access", "password", "misconfigured"]),
@@ -37,8 +39,15 @@ export const buildLoginRedirectUrl = (pathname: string, search: string): string 
   return `/login?next=${encodeURIComponent(target)}`;
 };
 
-export const fetchAuthSession = async (): Promise<SessionResponse> => {
-  const response = await fetch("/api/auth/session", { credentials: "same-origin" });
+const buildAuthUrl = (path: string, baseUrl: string = getApiBaseUrl()): string =>
+  `${baseUrl.replace(/\/+$/, "")}${path}`;
+
+export const fetchAuthSession = async (
+  baseUrl: string = getApiBaseUrl(),
+): Promise<SessionResponse> => {
+  const response = await fetch(buildAuthUrl("/api/auth/session", baseUrl), {
+    credentials: "same-origin",
+  });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
@@ -48,9 +57,10 @@ export const fetchAuthSession = async (): Promise<SessionResponse> => {
 
 export const submitPasswordLogin = async (
   password: string,
+  baseUrl: string = getApiBaseUrl(),
 ): Promise<{ readonly ok: true } | { readonly ok: false; readonly message: string }> => {
   try {
-    const response = await fetch("/api/auth/login", {
+    const response = await fetch(buildAuthUrl("/api/auth/login", baseUrl), {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
@@ -73,8 +83,8 @@ export const submitPasswordLogin = async (
   }
 };
 
-export const logoutSession = async (): Promise<void> => {
-  await fetch("/api/auth/logout", {
+export const logoutSession = async (baseUrl: string = getApiBaseUrl()): Promise<void> => {
+  await fetch(buildAuthUrl("/api/auth/logout", baseUrl), {
     method: "POST",
     credentials: "same-origin",
   });

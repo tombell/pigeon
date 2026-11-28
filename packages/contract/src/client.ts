@@ -62,10 +62,3 @@ export const makePigeonClient = (
     transformClient: normalized.transformClient,
   }).pipe(Effect.provide(fetchLayer));
 };
-
-/**
- * Type-safe URL builder mirroring {@link PigeonApi}, useful for constructing
- * public `/ping/:key` URLs in the dashboard without hardcoding paths.
- */
-export const makePigeonUrlBuilder = (baseUrl?: string | URL) =>
-  HttpApiClient.urlBuilder(PigeonApi, { baseUrl });
