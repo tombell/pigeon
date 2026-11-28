@@ -111,6 +111,47 @@ export const Check = Schema.Struct({
 });
 export type Check = typeof Check.Type;
 
+/**
+ * A schedule as typed into a form. Only its shape is checked here, so the preview endpoint can
+ * report which field is invalid (as `InvalidSchedule`) instead of rejecting the whole request.
+ */
+export const DraftSchedule = Schema.Union([
+  Schema.Struct({
+    scheduleType: Schema.Literal("period"),
+    periodSeconds: Schema.Int,
+    graceSeconds: Schema.Int,
+  }),
+  Schema.Struct({
+    scheduleType: Schema.Literal("cron"),
+    cronExpr: Schema.String,
+    timezone: Schema.String,
+    graceSeconds: Schema.Int,
+  }),
+]);
+export type DraftSchedule = typeof DraftSchedule.Type;
+
+/**
+ * Request to preview a schedule's upcoming deadlines before saving it.
+ */
+export const SchedulePreviewPayload = Schema.Struct({
+  schedule: DraftSchedule,
+  /** Preview occurrences strictly after this instant; defaults to now. */
+  from: Schema.optional(IsoTimestamp),
+  count: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))),
+});
+export type SchedulePreviewPayload = typeof SchedulePreviewPayload.Type;
+
+export const ScheduleOccurrence = Schema.Struct({
+  expectedAt: IsoTimestamp,
+  graceEndsAt: IsoTimestamp,
+});
+export type ScheduleOccurrence = typeof ScheduleOccurrence.Type;
+
+export const SchedulePreviewResponse = Schema.Struct({
+  occurrences: Schema.Array(ScheduleOccurrence),
+});
+export type SchedulePreviewResponse = typeof SchedulePreviewResponse.Type;
+
 export const CheckListResponse = Schema.Struct({
   checks: Schema.Array(Check),
 });

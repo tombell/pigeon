@@ -393,7 +393,8 @@ describe("@pigeon/contract HttpApi & HttpApiClient", () => {
         )
         .handle("pause", () => Effect.succeed({ ...sampleCheck, status: "paused" as const }))
         .handle("resume", () => Effect.succeed({ ...sampleCheck, status: "up" as const }))
-        .handle("delete", () => Effect.void),
+        .handle("delete", () => Effect.void)
+        .handle("previewSchedule", () => Effect.succeed({ occurrences: [] })),
     );
 
     const PingsTest = HttpApiBuilder.group(PigeonApi, "pings", (handlers) =>

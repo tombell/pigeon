@@ -24,6 +24,7 @@ import {
   getCheckById,
   getDashboardSummary,
   getRunHistories,
+  previewSchedule,
   listCheckPings,
   listChecks,
   pauseCheck,
@@ -189,7 +190,8 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
       .handle("update", ({ params, payload }) => updateCheck(deps.db, params.id, payload, nowIso()))
       .handle("pause", ({ params }) => pauseCheck(deps.db, params.id, nowIso()))
       .handle("resume", ({ params }) => resumeCheck(deps.db, params.id, nowIso()))
-      .handle("delete", ({ params }) => deleteCheck(deps.db, params.id)),
+      .handle("delete", ({ params }) => deleteCheck(deps.db, params.id))
+      .handle("previewSchedule", ({ payload }) => previewSchedule(payload, nowIso())),
   );
 
   const PingsLive = HttpApiBuilder.group(PigeonApi, "pings", (handlers) =>
