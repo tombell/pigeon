@@ -1,1 +1,69 @@
 @import "tailwindcss";
+
+@theme {
+  --color-board: #0c0c0d;
+  --color-board-edge: #1d1d20;
+  --color-board-row: #141416;
+  --color-board-hover: #111113;
+  --color-board-selected: #161614;
+  --color-board-ink: #ece6d6;
+  --color-board-dim: #8a8578;
+  --color-board-faint: #4a4741;
+  --color-board-amber: #f5b301;
+  --color-board-green: #5ee08a;
+  --color-board-red: #ff5a4f;
+  --color-board-blue: #7cc4ff;
+  --color-board-grey: #a19d93;
+
+  --font-board: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Split-flap tiles: a dark tile with a seam across the middle. */
+.flap-tile {
+  --tile: #18181b;
+  --tile-hi: #202024;
+  --seam: #050506;
+  width: var(--flap-w, 12px);
+  height: var(--flap-h, 22px);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  background: linear-gradient(
+    var(--tile-hi),
+    var(--tile) 49%,
+    var(--seam) 49%,
+    var(--seam) 52%,
+    var(--tile) 52%
+  );
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
+  font-family: var(--font-board);
+  font-size: var(--flap-font, 13px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.flap-tile[data-flipping="true"] {
+  animation: flap-flip 70ms linear;
+}
+
+@keyframes flap-flip {
+  50% {
+    transform: scaleY(0.15);
+  }
+}
+
+@media (max-width: 639px) {
+  .flap-row {
+    --flap-w: 11px;
+    --flap-h: 18px;
+    --flap-font: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap-tile[data-flipping="true"] {
+    animation: none;
+  }
+}

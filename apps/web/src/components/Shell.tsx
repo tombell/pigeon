@@ -47,12 +47,12 @@ export function Shell({
             <a
               href="/"
               onClick={handleLinkClick("/")}
-              className="flex items-center gap-2.5 text-white transition hover:text-emerald-300"
+              className="flex items-center gap-2.5 text-white transition hover:text-board-amber"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-board-amber/30 bg-board-amber/10 text-board-amber">
                 <PigeonMark className="h-5 w-5" />
               </span>
-              <span className="text-base font-semibold tracking-tight">Pigeon</span>
+              <span className="font-board text-sm font-bold tracking-[0.28em]">PIGEON</span>
             </a>
 
             <nav aria-label="Primary" className="flex items-center gap-1">
@@ -111,7 +111,7 @@ export function Shell({
             <a
               href="/checks/new"
               onClick={handleLinkClick("/checks/new")}
-              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 sm:text-sm"
+              className="rounded-lg bg-board-amber px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:brightness-110 sm:text-sm"
             >
               + New check
             </a>

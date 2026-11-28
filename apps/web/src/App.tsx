@@ -140,7 +140,7 @@ export function App() {
       ) : route.kind === "channels" ? (
         <ChannelsView api={api} />
       ) : (
-        <ChecksOverviewView api={api} publicBaseUrl={publicBaseUrl} navigate={navigate} />
+        <ChecksOverviewView api={api} navigate={navigate} />
       )}
     </Shell>
   );
