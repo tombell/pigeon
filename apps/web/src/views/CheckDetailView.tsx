@@ -1,7 +1,7 @@
 import type { Channel, Check, Ping, PingKind } from "@pigeon/contract";
 import { CheckId } from "@pigeon/contract";
 import * as Schema from "effect/Schema";
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 
 import {
   ConfirmDialog,

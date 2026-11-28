@@ -1,5 +1,5 @@
-import type { FormEvent } from "react";
-import { useState } from "react";
+import type { TargetedSubmitEvent } from "preact";
+import { useState } from "preact/hooks";
 
 import { PigeonMark } from "../components/ui.tsx";
 import { getSafeNextPath, submitPasswordLogin } from "../lib/auth.ts";
@@ -9,7 +9,7 @@ export function LoginView() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: TargetedSubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoginError(null);
     setSubmitting(true);
@@ -60,7 +60,7 @@ export function LoginView() {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onInput={({ currentTarget: { value } }) => setPassword(value)}
               className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
               placeholder="Enter PIGEON_AUTH_SECRET"
             />

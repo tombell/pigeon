@@ -1,5 +1,5 @@
 import type { CheckStatus, PingKind } from "@pigeon/contract";
-import { useState } from "react";
+import { useState } from "preact/hooks";
 
 import { copyTextToClipboard, PING_KIND_LABELS, STATUS_LABELS } from "../lib/format.ts";
 
