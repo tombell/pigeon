@@ -5,8 +5,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { FormEvent } from "react";
-import { useMemo, useState } from "react";
+import type { TargetedSubmitEvent } from "preact";
+import { useMemo, useState } from "preact/hooks";
 
 import { ErrorBanner } from "../components/ui.tsx";
 import type { PigeonApi } from "../lib/api.ts";
@@ -204,7 +204,7 @@ function CheckForm({
     });
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: TargetedSubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitAttempted(true);
     save.reset();
@@ -261,7 +261,9 @@ function CheckForm({
               id="check-name"
               type="text"
               value={values.name}
-              onChange={(event) => setValues((prev) => ({ ...prev, name: event.target.value }))}
+              onInput={({ currentTarget: { value } }) =>
+                setValues((prev) => ({ ...prev, name: value }))
+              }
               placeholder="Nightly Postgres backup"
               className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
@@ -278,8 +280,8 @@ function CheckForm({
               id="check-description"
               rows={2}
               value={values.description}
-              onChange={(event) =>
-                setValues((prev) => ({ ...prev, description: event.target.value }))
+              onInput={({ currentTarget: { value } }) =>
+                setValues((prev) => ({ ...prev, description: value }))
               }
               placeholder="pg_dump to R2 bucket from prod-db-01"
               className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
@@ -297,7 +299,9 @@ function CheckForm({
               id="check-tags"
               type="text"
               value={values.tagsText}
-              onChange={(event) => setValues((prev) => ({ ...prev, tagsText: event.target.value }))}
+              onInput={({ currentTarget: { value } }) =>
+                setValues((prev) => ({ ...prev, tagsText: value }))
+              }
               placeholder="backups, prod, database"
               className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
@@ -353,18 +357,18 @@ function CheckForm({
                     min={1}
                     step={1}
                     value={values.periodValue}
-                    onChange={(event) =>
-                      setValues((prev) => ({ ...prev, periodValue: event.target.value }))
+                    onInput={({ currentTarget: { value } }) =>
+                      setValues((prev) => ({ ...prev, periodValue: value }))
                     }
                     className="w-32 rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
                   />
                   <select
                     aria-label="Period unit"
                     value={values.periodUnit}
-                    onChange={(event) =>
+                    onChange={({ currentTarget: { value } }) =>
                       setValues((prev) => ({
                         ...prev,
-                        periodUnit: parseDurationUnit(event.target.value),
+                        periodUnit: parseDurationUnit(value),
                       }))
                     }
                     className="rounded-xl border border-board-edge bg-board px-3 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
@@ -408,8 +412,8 @@ function CheckForm({
                   id="check-cron"
                   type="text"
                   value={values.cronExpr}
-                  onChange={(event) =>
-                    setValues((prev) => ({ ...prev, cronExpr: event.target.value }))
+                  onInput={({ currentTarget: { value } }) =>
+                    setValues((prev) => ({ ...prev, cronExpr: value }))
                   }
                   placeholder="0 3 * * *"
                   className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
@@ -441,8 +445,8 @@ function CheckForm({
                   type="text"
                   list="pigeon-timezones"
                   value={values.timezone}
-                  onChange={(event) =>
-                    setValues((prev) => ({ ...prev, timezone: event.target.value }))
+                  onInput={({ currentTarget: { value } }) =>
+                    setValues((prev) => ({ ...prev, timezone: value }))
                   }
                   placeholder="UTC"
                   className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
@@ -471,18 +475,18 @@ function CheckForm({
                 min={1}
                 step={1}
                 value={values.graceValue}
-                onChange={(event) =>
-                  setValues((prev) => ({ ...prev, graceValue: event.target.value }))
+                onInput={({ currentTarget: { value } }) =>
+                  setValues((prev) => ({ ...prev, graceValue: value }))
                 }
                 className="w-32 rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
               />
               <select
                 aria-label="Grace unit"
                 value={values.graceUnit}
-                onChange={(event) =>
+                onChange={({ currentTarget: { value } }) =>
                   setValues((prev) => ({
                     ...prev,
-                    graceUnit: parseDurationUnit(event.target.value),
+                    graceUnit: parseDurationUnit(value),
                   }))
                 }
                 className="rounded-xl border border-board-edge bg-board px-3 py-2 text-sm text-board-ink outline-none focus:border-board-amber"

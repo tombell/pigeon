@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { RUN_STRIP_LENGTH, RunLegend, RunStrip } from "../components/RunStrip.tsx";
 import { SplitFlap } from "../components/SplitFlap.tsx";
@@ -238,7 +238,7 @@ export function ChecksOverviewView({
         <input
           type="search"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onInput={({ currentTarget: { value } }) => setSearch(value)}
           placeholder="FILTER BY NAME"
           aria-label="Filter checks"
           className="w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs tracking-[0.12em] text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-xs"

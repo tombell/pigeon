@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import type { HealthState } from "./components/Shell.tsx";
 import { Shell } from "./components/Shell.tsx";

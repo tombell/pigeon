@@ -5,7 +5,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import type { ComponentChildren } from "preact";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { SplitFlap } from "../components/SplitFlap.tsx";
 import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
@@ -90,8 +91,8 @@ function GateCell({
   detail,
 }: {
   readonly label: string;
-  readonly children: React.ReactNode;
-  readonly detail?: React.ReactNode;
+  readonly children: ComponentChildren;
+  readonly detail?: ComponentChildren;
 }) {
   return (
     <div className="min-w-0 rounded-md border border-board-edge px-3 py-2">

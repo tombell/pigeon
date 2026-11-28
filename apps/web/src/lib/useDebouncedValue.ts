@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 
 /**
  * Returns `value` once it has stopped changing for `delayMs`, so typing does not fire a request
