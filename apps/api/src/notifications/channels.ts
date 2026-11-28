@@ -294,24 +294,19 @@ export const resolveChannelsForCheck = <R>(
   nowIso: string = new Date().toISOString(),
 ): Effect.Effect<ReadonlyArray<Channel>, never, R> =>
   Effect.gen(function* () {
-    const linkedCount = yield* db
-      .prepare("SELECT count(*) AS count FROM check_channels WHERE check_id = ?")
+    const { results: linkedRows } = yield* db
+      .prepare(
+        `SELECT c.id, c.name, c.type, c.preset, c.config, c.enabled, c.created_at, c.updated_at
+         FROM channels c
+         INNER JOIN check_channels cc ON cc.channel_id = c.id
+         WHERE cc.check_id = ?
+         ORDER BY c.created_at ASC, c.id ASC`,
+      )
       .bind(checkId)
-      .first<{ count: number }>();
+      .all<ChannelRow>();
 
-    if ((linkedCount?.count ?? 0) > 0) {
-      const rows = yield* db
-        .prepare(
-          `SELECT c.id, c.name, c.type, c.preset, c.config, c.enabled, c.created_at, c.updated_at
-           FROM channels c
-           INNER JOIN check_channels cc ON cc.channel_id = c.id
-           WHERE cc.check_id = ? AND c.enabled = 1
-           ORDER BY c.created_at ASC, c.id ASC`,
-        )
-        .bind(checkId)
-        .all<ChannelRow>();
-
-      return rows.results.map(rowToChannel);
+    if (linkedRows.length > 0) {
+      return linkedRows.filter((row) => row.enabled === 1).map(rowToChannel);
     }
 
     if (defaultAlertEmail && defaultAlertEmail.trim().length > 0) {

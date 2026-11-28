@@ -6,7 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { makePigeonHttpLayer } from "./api.ts";
 import { base64UrlEncode, encodeUtf8 } from "./auth/crypto.ts";
@@ -726,6 +726,55 @@ describe("Password / shared secret fallback auth mode", () => {
       expect(crossOriginLogin.status).toBe(401);
       expect((await crossOriginLogin.json<{ _tag?: string }>())._tag).toBe("Unauthorized");
     } finally {
+      await dispose();
+    }
+  });
+
+  it("caches the derived session HMAC CryptoKey across login and repeated authenticated requests", async () => {
+    const importKeySpy = vi.spyOn(crypto.subtle, "importKey");
+    const { handler, dispose } = createTestApp({
+      isDev: false,
+      auth: {
+        mode: "password",
+        secret,
+        secureCookie: true,
+      },
+    });
+
+    try {
+      const loginRes = await handler(
+        new Request("https://pigeon.example.com/api/auth/login", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ password: secret }),
+        }),
+      );
+      expect(loginRes.status).toBe(200);
+      const cookieHeader = extractCookiePair(loginRes.headers.get("set-cookie"));
+
+      const [res1, res2, res3] = await Promise.all([
+        handler(
+          new Request("https://pigeon.example.com/api/checks", {
+            headers: { cookie: cookieHeader },
+          }),
+        ),
+        handler(
+          new Request("https://pigeon.example.com/api/dashboard", {
+            headers: { cookie: cookieHeader },
+          }),
+        ),
+        handler(
+          new Request("https://pigeon.example.com/api/auth/session", {
+            headers: { cookie: cookieHeader },
+          }),
+        ),
+      ]);
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
+      expect(res3.status).toBe(200);
+      expect(importKeySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      importKeySpy.mockRestore();
       await dispose();
     }
   });

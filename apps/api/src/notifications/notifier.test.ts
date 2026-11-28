@@ -391,6 +391,44 @@ describe("Notifier service", () => {
     sqlite.close();
   });
 
+  it("does not fall back to default email when a check's only linked channel is disabled", async () => {
+    const sqlite = openMigratedDb();
+    const db = makeSqliteDbClient(sqlite);
+    const check = seedCheck(sqlite, "chk_disabled_link", "Disabled Link Check");
+
+    const disabledCh = await Effect.runPromise(
+      createChannel(db, {
+        name: "Disabled Ops Email",
+        config: { type: "email", address: "disabled@example.com" },
+        enabled: false,
+      }),
+    );
+    sqlite
+      .prepare("INSERT INTO check_channels (check_id, channel_id) VALUES (?, ?)")
+      .run(check.id, disabledCh.id);
+
+    const sentEmails: Array<Cloudflare.Email.SendEmailMessage> = [];
+    const notifier = makeNotifier({
+      db,
+      email: {
+        send: (msg) =>
+          Effect.sync(() => {
+            sentEmails.push(msg);
+          }),
+      },
+      fromEmail: "alerts@example.com",
+      defaultAlertEmail: "owner@example.com",
+    });
+
+    const results = await Effect.runPromise(
+      notifier.notifyCheck({ check, event: "down", incidentId: "inc_disabled_only" }),
+    );
+    expect(results).toHaveLength(0);
+    expect(sentEmails).toHaveLength(0);
+
+    sqlite.close();
+  });
+
   it("delivers across channels concurrently so a slow webhook does not block other channels", async () => {
     const sqlite = openMigratedDb();
     const db = makeSqliteDbClient(sqlite);
