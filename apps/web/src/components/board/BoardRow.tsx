@@ -21,14 +21,17 @@ export function BoardRow({
   check,
   runs,
   now,
+  activeTag,
+  onSelectTag,
 }: {
   readonly check: Check;
   readonly runs: ReadonlyArray<RunHistoryEntry>;
   readonly now: Date;
+  readonly activeTag?: string;
+  readonly onSelectTag?: (tag: string) => void;
 }) {
   const detailPath = paths.checkDetail(check.id);
   const remark = buildBoardRemark(check, now);
-  const tags = check.tags.map((tag) => `#${tag}`).join(" ");
 
   return (
     <a
@@ -37,9 +40,35 @@ export function BoardRow({
     >
       <div className="col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2">
         <SplitFlap text={check.name} width={NAME_TILES} className="text-board-ink" />
-        <div className="mt-1 truncate text-[10.5px] tracking-wide text-board-dim">
-          {formatScheduleSummary(check.schedule)}
-          {tags && ` · ${tags}`}
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10.5px] tracking-wide text-board-dim">
+          <span className="truncate">{formatScheduleSummary(check.schedule)}</span>
+          {check.tags.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              {check.tags.map((tag) => {
+                const isActive = activeTag === tag;
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onSelectTag?.(tag);
+                    }}
+                    className={`rounded border px-1.5 py-px text-[10px] tracking-wide transition ${
+                      isActive
+                        ? "border-board-amber/50 bg-board-amber/15 text-board-amber"
+                        : "border-board-edge/80 text-board-dim hover:border-board-amber/40 hover:text-board-amber"
+                    }`}
+                  >
+                    #{tag}
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
 

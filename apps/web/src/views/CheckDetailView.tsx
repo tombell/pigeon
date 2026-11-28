@@ -47,6 +47,7 @@ const PING_KIND_FILTERS: ReadonlyArray<readonly [PingKind | "all", string]> = [
 ];
 
 const NAME_TILES = 18;
+const DEFAULT_EMAIL_CHANNEL_ID = "chn_default_email";
 
 const BOARD_BUTTON =
   "rounded border border-board-edge px-2.5 py-1 text-[10.5px] tracking-[0.16em] text-board-ink transition hover:border-board-faint disabled:opacity-50";
@@ -191,6 +192,9 @@ export function CheckDetailView({
         : buildSystemdSnippet(publicBaseUrl, check);
 
   const assignedChannels = channels.filter((channel) => check.channelIds.includes(channel.id));
+  const defaultEmailChannel = channels.find(
+    (channel) => channel.id === DEFAULT_EMAIL_CHANNEL_ID && channel.enabled,
+  );
   const checkTimezone =
     check.schedule.scheduleType === "cron" ? check.schedule.timezone : undefined;
   const maxDurationMs = Math.max(0, ...pings.map((ping) => ping.durationMs ?? 0));
@@ -227,9 +231,17 @@ export function CheckDetailView({
             <p className="mt-2 text-xs leading-5 text-board-dim">{check.description}</p>
           )}
           {check.tags.length > 0 && (
-            <p className="mt-1 text-[10.5px] tracking-wide text-board-dim">
-              {check.tags.map((tag) => `#${tag}`).join(" ")}
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {check.tags.map((tag) => (
+                <a
+                  key={tag}
+                  href={paths.overview({ tag })}
+                  className="rounded border border-board-edge px-1.5 py-0.5 text-[10.5px] tracking-wide text-board-dim transition hover:border-board-amber/40 hover:text-board-amber"
+                >
+                  #{tag}
+                </a>
+              ))}
+            </div>
           )}
         </div>
 
@@ -297,7 +309,9 @@ export function CheckDetailView({
                   .slice(1)
                   .map((channel) => channel.name)
                   .join(", ")
-              : undefined
+              : assignedChannels.length === 0 && defaultEmailChannel?.config.type === "email"
+                ? defaultEmailChannel.config.address
+                : undefined
           }
         >
           {assignedChannels[0] ? (
@@ -311,8 +325,10 @@ export function CheckDetailView({
                 )
               </span>
             </>
+          ) : defaultEmailChannel ? (
+            <span className="text-board-dim">Default email (fallback)</span>
           ) : (
-            <span className="text-board-dim">No channels</span>
+            <span className="text-board-dim">None selected</span>
           )}
         </GateCell>
       </div>

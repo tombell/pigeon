@@ -46,8 +46,10 @@ export function ChecksOverviewView() {
   const [now, setNow] = useState(() => new Date());
 
   const statusFilter = filters.status ?? "all";
+  const activeTag = filters.tag;
   const setStatusFilter = (status: CheckStatus | "all") =>
     setFilters({ ...filters, status: status === "all" ? undefined : status });
+  const setTagFilter = (tag: string | undefined) => setFilters({ ...filters, tag });
 
   // The search box keeps its own text (so spaces survive typing) and updates the URL once
   // typing pauses, which also avoids a request per keystroke.
@@ -102,10 +104,11 @@ export function ChecksOverviewView() {
 
   const clearFilters = () => {
     setSearch("");
-    setFilters({ status: undefined, search: undefined });
+    setFilters({ status: undefined, search: undefined, tag: undefined });
   };
 
-  const hasActiveFilters = statusFilter !== "all" || search.trim().length > 0;
+  const hasActiveFilters =
+    statusFilter !== "all" || search.trim().length > 0 || activeTag !== undefined;
   const counts = summary?.counts;
   const rows = sortChecksForBoard(checks);
 
@@ -165,6 +168,19 @@ export function ChecksOverviewView() {
           aria-label="Filter checks"
           className="w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs tracking-[0.12em] text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-xs"
         />
+        {activeTag && (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-board-amber/40 bg-board-amber/10 px-2.5 py-1 text-[10.5px] tracking-[0.14em] text-board-amber">
+            <span>#{activeTag}</span>
+            <button
+              type="button"
+              onClick={() => setTagFilter(undefined)}
+              aria-label={`Remove tag filter ${activeTag}`}
+              className="rounded px-0.5 text-board-amber/80 transition hover:bg-board-amber/20 hover:text-board-ink"
+            >
+              ×
+            </button>
+          </span>
+        )}
         {hasActiveFilters && (
           <button
             type="button"
@@ -211,7 +227,7 @@ export function ChecksOverviewView() {
           </p>
           <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-board-dim">
             {hasActiveFilters
-              ? "Try a different status or name."
+              ? "Try a different status, tag, or name."
               : "Create a check to get a ping URL for a cron job, backup or systemd timer."}
           </p>
           <button
@@ -230,6 +246,8 @@ export function ChecksOverviewView() {
               check={check}
               runs={runsByCheck.get(check.id) ?? []}
               now={now}
+              activeTag={activeTag}
+              onSelectTag={(tag) => setTagFilter(activeTag === tag ? undefined : tag)}
             />
           ))}
         </div>

@@ -20,6 +20,7 @@ export type WebhookPreset = z.infer<typeof WebhookPreset>;
 export interface CheckListFilters {
   readonly status: CheckStatus | undefined;
   readonly search: string | undefined;
+  readonly tag: string | undefined;
 }
 
 export const CheckSchedule = z.discriminatedUnion("scheduleType", [

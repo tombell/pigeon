@@ -100,16 +100,19 @@ export const BOARD_REFRESH_MS = 30_000;
 const OverviewSearch = z.object({
   status: z.optional(z.string()),
   q: z.optional(z.string()),
+  tag: z.optional(z.string()),
 });
 
-/** Overview filters live in the URL (`?status=down&q=backup`), so they survive navigation. */
+/** Overview filters live in the URL (`?status=down&q=backup&tag=prod`), so they survive navigation. */
 export const $checkListFilters = computed($router, (page): CheckListFilters => {
   const search = z.safeParse(OverviewSearch, page?.route === "overview" ? page.search : {});
   const status = z.safeParse(CheckStatus, search.data?.status);
   const query = search.data?.q?.trim();
+  const tag = search.data?.tag?.trim();
   return {
     status: status.success ? status.data : undefined,
     search: query && query.length > 0 ? query : undefined,
+    tag: tag && tag.length > 0 ? tag : undefined,
   };
 });
 
@@ -121,6 +124,9 @@ const encodeFilters = (filters: CheckListFilters): string => {
   if (filters.search) {
     params.set("q", filters.search);
   }
+  if (filters.tag) {
+    params.set("tag", filters.tag);
+  }
   return params.toString();
 };
 
@@ -130,10 +136,11 @@ const decodeFilters = (encoded: string): CheckListFilters => {
   return {
     status: status.success ? status.data : undefined,
     search: params.get("q") ?? undefined,
+    tag: params.get("tag") ?? undefined,
   };
 };
 
-/** `?status=…&q=…` for the overview URL with the given filters. */
+/** `?status=…&q=…&tag=…` for the overview URL with the given filters. */
 export const overviewSearch = (filters: CheckListFilters): Record<string, string> =>
   Object.fromEntries(new URLSearchParams(encodeFilters(filters)));
 

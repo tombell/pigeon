@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { $currentCheckId, $router } from "./router.ts";
-import { $checkListFilters } from "./stores.ts";
+import { $checkListFilters, overviewSearch } from "./stores.ts";
 
 describe("router", () => {
   it("routes /checks/new to the form rather than a check called 'new'", () => {
@@ -21,10 +21,19 @@ describe("router", () => {
   });
 
   it("reads overview filters from the URL and ignores unknown statuses", () => {
-    $router.open("/?status=down&q=%20backup%20");
-    expect($checkListFilters.get()).toEqual({ status: "down", search: "backup" });
+    $router.open("/?status=down&q=%20backup%20&tag=%20prod%20");
+    expect($checkListFilters.get()).toEqual({ status: "down", search: "backup", tag: "prod" });
+    expect(overviewSearch({ status: "down", search: "backup", tag: "prod" })).toEqual({
+      status: "down",
+      q: "backup",
+      tag: "prod",
+    });
 
     $router.open("/?status=sideways");
-    expect($checkListFilters.get()).toEqual({ status: undefined, search: undefined });
+    expect($checkListFilters.get()).toEqual({
+      status: undefined,
+      search: undefined,
+      tag: undefined,
+    });
   });
 });
