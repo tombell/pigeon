@@ -40,14 +40,14 @@ export function Shell({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div className="min-h-screen bg-board-deep font-board text-board-ink">
+      <header className="sticky top-0 z-30 border-b border-board-edge bg-board-deep/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-5">
             <a
               href="/"
               onClick={handleLinkClick("/")}
-              className="flex items-center gap-2.5 text-white transition hover:text-board-amber"
+              className="flex items-center gap-2.5 text-board-ink transition hover:text-board-amber"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-board-amber/30 bg-board-amber/10 text-board-amber">
                 <PigeonMark className="h-5 w-5" />
@@ -59,10 +59,10 @@ export function Shell({
               <a
                 href="/"
                 onClick={handleLinkClick("/")}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium tracking-[0.16em] uppercase transition ${
                   isChecksActive
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                    ? "bg-board-selected text-board-ink"
+                    : "text-board-dim hover:bg-board-hover hover:text-board-ink"
                 }`}
               >
                 Checks
@@ -70,10 +70,10 @@ export function Shell({
               <a
                 href="/channels"
                 onClick={handleLinkClick("/channels")}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium tracking-[0.16em] uppercase transition ${
                   isChannelsActive
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                    ? "bg-board-selected text-board-ink"
+                    : "text-board-dim hover:bg-board-hover hover:text-board-ink"
                 }`}
               >
                 Channels
@@ -87,13 +87,13 @@ export function Shell({
                 title={`API: ${health.data.status} · D1: ${health.data.database}${health.data.schemaVersion ? ` · schema ${health.data.schemaVersion}` : ""}`}
                 className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium sm:inline-flex ${
                   health.data.status === "ok"
-                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                    : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                    ? "border-board-green/25 bg-board-green/10 text-board-green"
+                    : "border-board-amber/30 bg-board-amber/10 text-board-amber"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    health.data.status === "ok" ? "bg-emerald-400" : "bg-amber-400"
+                    health.data.status === "ok" ? "bg-board-green" : "bg-board-amber"
                   }`}
                 />
                 {health.data.status === "ok" ? "Worker healthy" : "Worker degraded"}
@@ -101,7 +101,7 @@ export function Shell({
             )}
 
             {session?.authenticated && (
-              <span className="hidden rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 md:inline-flex">
+              <span className="hidden rounded-full border border-board-edge bg-board px-2.5 py-1 text-xs text-board-ink md:inline-flex">
                 {session.mode === "access"
                   ? (session.email ?? "Cloudflare Access")
                   : "Session Auth"}
@@ -111,7 +111,7 @@ export function Shell({
             <a
               href="/checks/new"
               onClick={handleLinkClick("/checks/new")}
-              className="rounded-lg bg-board-amber px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:brightness-110 sm:text-sm"
+              className="rounded-lg bg-board-amber px-3 py-1.5 text-xs font-semibold text-board transition hover:brightness-110 sm:text-sm"
             >
               + New check
             </a>
@@ -122,7 +122,7 @@ export function Shell({
                 onClick={() => {
                   void logoutSession();
                 }}
-                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+                className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
               >
                 Sign out
               </button>

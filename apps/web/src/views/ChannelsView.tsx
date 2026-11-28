@@ -294,10 +294,10 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
+          <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
             Notification channels
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-board-dim">
             Deliver down, fail, and recovery alerts via Cloudflare Email Sending or HTTP webhooks.
           </p>
         </div>
@@ -305,7 +305,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
         <button
           type="button"
           onClick={openCreateForm}
-          className="self-start rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 sm:self-auto sm:text-sm"
+          className="self-start rounded-lg bg-board-amber px-3.5 py-2 text-xs font-semibold text-board transition hover:brightness-110 sm:self-auto sm:text-sm"
         >
           + Add channel
         </button>
@@ -319,16 +319,16 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
             void handleSave(event);
           }}
           noValidate
-          className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900/80 p-5 sm:p-6"
+          className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6"
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-board-ink">
               {form.editingId ? "Edit channel" : "New notification channel"}
             </h2>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="text-xs font-medium text-slate-400 hover:text-white"
+              className="text-xs font-medium text-board-dim hover:text-board-ink"
             >
               Close
             </button>
@@ -338,8 +338,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="channel-name" className="block text-sm font-medium text-slate-200">
-                Channel name <span className="text-rose-400">*</span>
+              <label htmlFor="channel-name" className="block text-sm font-medium text-board-ink">
+                Channel name <span className="text-board-red">*</span>
               </label>
               <input
                 id="channel-name"
@@ -347,20 +347,20 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                 value={form.name}
                 onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
                 placeholder="Ops Discord #alerts"
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
               />
             </div>
 
             <div>
-              <span className="block text-sm font-medium text-slate-200">Channel type</span>
-              <div className="mt-1.5 inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+              <span className="block text-sm font-medium text-board-ink">Channel type</span>
+              <div className="mt-1.5 inline-flex rounded-xl border border-board-edge bg-board p-1">
                 <button
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, type: "webhook" }))}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     form.type === "webhook"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-board-amber text-board"
+                      : "text-board-dim hover:text-board-ink"
                   }`}
                 >
                   Webhook
@@ -370,8 +370,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                   onClick={() => setForm((prev) => ({ ...prev, type: "email" }))}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     form.type === "email"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-board-amber text-board"
+                      : "text-board-dim hover:text-board-ink"
                   }`}
                 >
                   Email
@@ -382,8 +382,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
 
           {form.type === "email" ? (
             <div>
-              <label htmlFor="channel-email" className="block text-sm font-medium text-slate-200">
-                Destination email address <span className="text-rose-400">*</span>
+              <label htmlFor="channel-email" className="block text-sm font-medium text-board-ink">
+                Destination email address <span className="text-board-red">*</span>
               </label>
               <input
                 id="channel-email"
@@ -393,9 +393,9 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                   setForm((prev) => ({ ...prev, emailAddress: event.target.value }))
                 }
                 placeholder="ops@example.com"
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-board-faint">
                 Must be a verified destination address in Cloudflare Email Routing (simulated
                 locally during alchemy dev).
               </p>
@@ -403,7 +403,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
           ) : (
             <div className="space-y-4">
               <div>
-                <span className="block text-sm font-medium text-slate-200">Webhook preset</span>
+                <span className="block text-sm font-medium text-board-ink">Webhook preset</span>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {WEBHOOK_PRESETS.map((preset) => (
                     <button
@@ -412,8 +412,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                       onClick={() => setForm((prev) => ({ ...prev, preset }))}
                       className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
                         form.preset === preset
-                          ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
-                          : "border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700"
+                          ? "border-board-amber/50 bg-board-amber/10 text-board-amber"
+                          : "border-board-edge bg-board text-board-ink hover:border-board-edge"
                       }`}
                     >
                       {WEBHOOK_PRESET_LABELS[preset]}
@@ -423,8 +423,8 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
               </div>
 
               <div>
-                <label htmlFor="channel-url" className="block text-sm font-medium text-slate-200">
-                  Webhook URL <span className="text-rose-400">*</span>
+                <label htmlFor="channel-url" className="block text-sm font-medium text-board-ink">
+                  Webhook URL <span className="text-board-red">*</span>
                 </label>
                 <input
                   id="channel-url"
@@ -442,13 +442,13 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                           ? "https://ntfy.sh/my-pigeon-alerts"
                           : "https://example.com/webhooks/pigeon"
                   }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-medium uppercase tracking-wider text-board-dim">
                     Custom headers (optional)
                   </span>
                   <button
@@ -459,7 +459,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                         headers: [...prev.headers, { key: "", value: "" }],
                       }))
                     }
-                    className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                    className="text-xs font-medium text-board-amber hover:text-board-amber"
                   >
                     + Add header
                   </button>
@@ -480,7 +480,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                       }
                       placeholder="Authorization"
                       aria-label="Header name"
-                      className="w-1/3 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-emerald-500"
+                      className="w-1/3 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
                     />
                     <input
                       type="text"
@@ -495,7 +495,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                       }
                       placeholder="Bearer ..."
                       aria-label="Header value"
-                      className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-emerald-500"
+                      className="flex-1 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
                     />
                     <button
                       type="button"
@@ -505,7 +505,7 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                           headers: prev.headers.filter((_, idx) => idx !== index),
                         }))
                       }
-                      className="rounded-lg border border-slate-800 px-2.5 py-1.5 text-xs text-slate-400 hover:border-slate-600 hover:text-rose-300"
+                      className="rounded-lg border border-board-edge px-2.5 py-1.5 text-xs text-board-dim hover:border-board-faint hover:text-board-red"
                     >
                       Remove
                     </button>
@@ -515,12 +515,12 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
             </div>
           )}
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-200">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-board-ink">
             <input
               type="checkbox"
               checked={form.enabled}
               onChange={(event) => setForm((prev) => ({ ...prev, enabled: event.target.checked }))}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-emerald-500"
+              className="h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
             />
             Channel enabled
           </label>
@@ -529,14 +529,14 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+              className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="rounded-xl bg-board-amber px-5 py-2 text-sm font-semibold text-board transition hover:brightness-110 disabled:opacity-50"
             >
               {saving ? "Saving..." : form.editingId ? "Save changes" : "Create channel"}
             </button>
@@ -545,20 +545,20 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
       )}
 
       {loading && channels.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
           Loading channels...
         </div>
       ) : channels.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
-          <h2 className="text-lg font-semibold text-white">No notification channels yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+        <div className="rounded-2xl border border-dashed border-board-edge bg-board p-10 text-center">
+          <h2 className="text-lg font-semibold text-board-ink">No notification channels yet</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-board-dim">
             Add an email address or a Discord, Slack, ntfy, or custom JSON webhook to receive alerts
             when checks go down or recover.
           </p>
           <button
             type="button"
             onClick={openCreateForm}
-            className="mt-5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-5 rounded-lg bg-board-amber px-4 py-2 text-sm font-semibold text-board transition hover:brightness-110"
           >
             Add your first channel
           </button>
@@ -570,13 +570,13 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
             return (
               <article
                 key={channel.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5"
+                className="rounded-2xl border border-board-edge bg-board p-4 sm:p-5"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-semibold text-white">{channel.name}</h3>
-                      <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                      <h3 className="text-base font-semibold text-board-ink">{channel.name}</h3>
+                      <span className="rounded-full border border-board-edge bg-board-selected px-2.5 py-0.5 text-xs font-medium text-board-ink">
                         {channel.config.type === "email"
                           ? "Email"
                           : WEBHOOK_PRESET_LABELS[channel.config.preset]}
@@ -584,27 +584,27 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                       <span
                         className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                           channel.enabled
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                            : "border-slate-700 bg-slate-900 text-slate-400"
+                            ? "border-board-green/30 bg-board-green/10 text-board-green"
+                            : "border-board-edge bg-board text-board-dim"
                         }`}
                       >
                         {channel.enabled ? "Enabled" : "Disabled"}
                       </span>
                     </div>
 
-                    <p className="mt-1.5 truncate font-mono text-xs text-slate-400">
+                    <p className="mt-1.5 truncate font-mono text-xs text-board-dim">
                       {channel.config.type === "email"
                         ? channel.config.address
                         : channel.config.url}
                     </p>
 
                     {outcome.kind === "success" && (
-                      <p className="mt-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">
+                      <p className="mt-2.5 rounded-lg border border-board-green/30 bg-board-green/10 px-3 py-1.5 text-xs text-board-green">
                         {outcome.message}
                       </p>
                     )}
                     {outcome.kind === "error" && (
-                      <p className="mt-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-200">
+                      <p className="mt-2.5 rounded-lg border border-board-red/30 bg-board-red/10 px-3 py-1.5 text-xs text-board-red">
                         Test failed: {outcome.message}
                       </p>
                     )}
@@ -617,21 +617,21 @@ export function ChannelsView({ api }: { readonly api: PigeonApiRunner }) {
                       onClick={() => {
                         void handleTestChannel(channel);
                       }}
-                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                      className="rounded-lg border border-board-amber/40 bg-board-amber/10 px-3 py-1.5 text-xs font-medium text-board-amber transition hover:bg-board-amber/20 disabled:opacity-50"
                     >
                       {outcome.kind === "sending" ? "Sending test..." : "Send test"}
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditForm(channel)}
-                      className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 hover:text-white"
+                      className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:bg-board-selected hover:text-board-ink"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(channel)}
-                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+                      className="rounded-lg border border-board-red/40 bg-board-red/10 px-3 py-1.5 text-xs font-medium text-board-red transition hover:bg-board-red/20"
                     >
                       Delete
                     </button>

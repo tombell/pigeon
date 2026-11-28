@@ -415,7 +415,7 @@ export function CheckDetailView({
       </div>
 
       {error && (
-        <div className="mt-4 font-sans">
+        <div className="mt-4">
           <ErrorBanner message={error} onRetry={triggerRefresh} />
         </div>
       )}
@@ -573,19 +573,17 @@ export function CheckDetailView({
         </div>
       )}
 
-      <div className="font-sans">
-        <ConfirmDialog
-          open={confirmDeleteOpen}
-          title="Delete check?"
-          description={`This will permanently delete "${check.name}" and its ping history. Any jobs pinging its key will receive 404 responses.`}
-          confirmLabel="Delete check"
-          busy={deleting}
-          onCancel={() => setConfirmDeleteOpen(false)}
-          onConfirm={() => {
-            void handleDelete();
-          }}
-        />
-      </div>
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Delete check?"
+        description={`This will permanently delete "${check.name}" and its ping history. Any jobs pinging its key will receive 404 responses.`}
+        confirmLabel="Delete check"
+        busy={deleting}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => {
+          void handleDelete();
+        }}
+      />
     </section>
   );
 }

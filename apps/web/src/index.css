@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-board-deep: #070708;
   --color-board: #0c0c0d;
   --color-board-edge: #1d1d20;
   --color-board-row: #141416;

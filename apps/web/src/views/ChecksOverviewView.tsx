@@ -286,7 +286,7 @@ export function ChecksOverviewView({
       </div>
 
       {error && (
-        <div className="mt-4 font-sans">
+        <div className="mt-4">
           <ErrorBanner message={error} onRetry={triggerRefresh} />
         </div>
       )}

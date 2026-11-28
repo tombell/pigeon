@@ -199,7 +199,7 @@ export function CheckFormView({
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-board-edge bg-board p-10 text-center text-sm text-board-dim">
         {isEditing ? "Loading check..." : "Loading form..."}
       </div>
     );
@@ -209,10 +209,10 @@ export function CheckFormView({
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
+          <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber uppercase">
             {isEditing ? "Edit check" : "Create check"}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-board-dim">
             Configure the expected schedule, grace window, and alert channels.
           </p>
         </div>
@@ -220,7 +220,7 @@ export function CheckFormView({
         <button
           type="button"
           onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
-          className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+          className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
         >
           Cancel
         </button>
@@ -237,12 +237,12 @@ export function CheckFormView({
         noValidate
       >
         {/* Basics */}
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Details</h2>
+        <section className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-board-ink">Details</h2>
 
           <div>
-            <label htmlFor="check-name" className="block text-sm font-medium text-slate-200">
-              Name <span className="text-rose-400">*</span>
+            <label htmlFor="check-name" className="block text-sm font-medium text-board-ink">
+              Name <span className="text-board-red">*</span>
             </label>
             <input
               id="check-name"
@@ -250,16 +250,16 @@ export function CheckFormView({
               value={values.name}
               onChange={(event) => setValues((prev) => ({ ...prev, name: event.target.value }))}
               placeholder="Nightly Postgres backup"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
             {submitAttempted && validation.errors.name && (
-              <p className="mt-1 text-xs text-rose-400">{validation.errors.name}</p>
+              <p className="mt-1 text-xs text-board-red">{validation.errors.name}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="check-description" className="block text-sm font-medium text-slate-200">
-              Description <span className="text-xs font-normal text-slate-500">(optional)</span>
+            <label htmlFor="check-description" className="block text-sm font-medium text-board-ink">
+              Description <span className="text-xs font-normal text-board-faint">(optional)</span>
             </label>
             <textarea
               id="check-description"
@@ -269,16 +269,16 @@ export function CheckFormView({
                 setValues((prev) => ({ ...prev, description: event.target.value }))
               }
               placeholder="pg_dump to R2 bucket from prod-db-01"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
             {validation.errors.description && (
-              <p className="mt-1 text-xs text-rose-400">{validation.errors.description}</p>
+              <p className="mt-1 text-xs text-board-red">{validation.errors.description}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="check-tags" className="block text-sm font-medium text-slate-200">
-              Tags <span className="text-xs font-normal text-slate-500">(comma-separated)</span>
+            <label htmlFor="check-tags" className="block text-sm font-medium text-board-ink">
+              Tags <span className="text-xs font-normal text-board-faint">(comma-separated)</span>
             </label>
             <input
               id="check-tags"
@@ -286,29 +286,29 @@ export function CheckFormView({
               value={values.tagsText}
               onChange={(event) => setValues((prev) => ({ ...prev, tagsText: event.target.value }))}
               placeholder="backups, prod, database"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
             />
             {validation.errors.tags && (
-              <p className="mt-1 text-xs text-rose-400">{validation.errors.tags}</p>
+              <p className="mt-1 text-xs text-board-red">{validation.errors.tags}</p>
             )}
           </div>
         </section>
 
         {/* Schedule */}
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <section className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-board-ink">
               Schedule
             </h2>
 
-            <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+            <div className="inline-flex rounded-xl border border-board-edge bg-board p-1">
               <button
                 type="button"
                 onClick={() => setValues((prev) => ({ ...prev, scheduleType: "period" }))}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   values.scheduleType === "period"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-board-amber text-board"
+                    : "text-board-dim hover:text-board-ink"
                 }`}
               >
                 Simple Period
@@ -318,8 +318,8 @@ export function CheckFormView({
                 onClick={() => setValues((prev) => ({ ...prev, scheduleType: "cron" }))}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   values.scheduleType === "cron"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-board-amber text-board"
+                    : "text-board-dim hover:text-board-ink"
                 }`}
               >
                 Cron + Timezone
@@ -330,7 +330,7 @@ export function CheckFormView({
           {values.scheduleType === "period" ? (
             <div className="space-y-3">
               <div>
-                <label htmlFor="check-period" className="block text-sm font-medium text-slate-200">
+                <label htmlFor="check-period" className="block text-sm font-medium text-board-ink">
                   Expected interval (period)
                 </label>
                 <div className="mt-1.5 flex gap-2">
@@ -343,7 +343,7 @@ export function CheckFormView({
                     onChange={(event) =>
                       setValues((prev) => ({ ...prev, periodValue: event.target.value }))
                     }
-                    className="w-32 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                    className="w-32 rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
                   />
                   <select
                     aria-label="Period unit"
@@ -354,7 +354,7 @@ export function CheckFormView({
                         periodUnit: parseDurationUnit(event.target.value),
                       }))
                     }
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-board-edge bg-board px-3 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
                   >
                     <option value="seconds">seconds</option>
                     <option value="minutes">minutes</option>
@@ -374,21 +374,21 @@ export function CheckFormView({
                           periodUnit: preset.unit,
                         }))
                       }
-                      className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-white"
+                      className="rounded-lg border border-board-edge bg-board px-2.5 py-1 text-xs text-board-ink transition hover:border-board-faint hover:text-board-ink"
                     >
                       {preset.label}
                     </button>
                   ))}
                 </div>
                 {validation.errors.period && (
-                  <p className="mt-1.5 text-xs text-rose-400">{validation.errors.period}</p>
+                  <p className="mt-1.5 text-xs text-board-red">{validation.errors.period}</p>
                 )}
               </div>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="check-cron" className="block text-sm font-medium text-slate-200">
+                <label htmlFor="check-cron" className="block text-sm font-medium text-board-ink">
                   Cron expression (5 fields)
                 </label>
                 <input
@@ -399,7 +399,7 @@ export function CheckFormView({
                     setValues((prev) => ({ ...prev, cronExpr: event.target.value }))
                   }
                   placeholder="0 3 * * *"
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {CRON_PRESETS.map((preset) => (
@@ -407,21 +407,21 @@ export function CheckFormView({
                       key={preset.label}
                       type="button"
                       onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
-                      className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-white"
+                      className="rounded-lg border border-board-edge bg-board px-2 py-1 text-xs text-board-ink transition hover:border-board-faint hover:text-board-ink"
                     >
                       {preset.label}
                     </button>
                   ))}
                 </div>
                 {validation.errors.cronExpr && (
-                  <p className="mt-1.5 text-xs text-rose-400">{validation.errors.cronExpr}</p>
+                  <p className="mt-1.5 text-xs text-board-red">{validation.errors.cronExpr}</p>
                 )}
               </div>
 
               <div>
                 <label
                   htmlFor="check-timezone"
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-sm font-medium text-board-ink"
                 >
                   IANA timezone
                 </label>
@@ -434,25 +434,25 @@ export function CheckFormView({
                     setValues((prev) => ({ ...prev, timezone: event.target.value }))
                   }
                   placeholder="UTC"
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
                 />
                 <datalist id="pigeon-timezones">
                   {COMMON_TIMEZONES.map((tz) => (
                     <option key={tz} value={tz} />
                   ))}
                 </datalist>
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-board-faint">
                   Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York).
                 </p>
                 {validation.errors.timezone && (
-                  <p className="mt-1 text-xs text-rose-400">{validation.errors.timezone}</p>
+                  <p className="mt-1 text-xs text-board-red">{validation.errors.timezone}</p>
                 )}
               </div>
             </div>
           )}
 
           <div>
-            <label htmlFor="check-grace" className="block text-sm font-medium text-slate-200">
+            <label htmlFor="check-grace" className="block text-sm font-medium text-board-ink">
               Grace period
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -465,7 +465,7 @@ export function CheckFormView({
                 onChange={(event) =>
                   setValues((prev) => ({ ...prev, graceValue: event.target.value }))
                 }
-                className="w-32 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white outline-none focus:border-emerald-500"
+                className="w-32 rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink outline-none focus:border-board-amber"
               />
               <select
                 aria-label="Grace unit"
@@ -476,7 +476,7 @@ export function CheckFormView({
                     graceUnit: parseDurationUnit(event.target.value),
                   }))
                 }
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                className="rounded-xl border border-board-edge bg-board px-3 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
               >
                 <option value="seconds">seconds</option>
                 <option value="minutes">minutes</option>
@@ -484,24 +484,24 @@ export function CheckFormView({
                 <option value="days">days</option>
               </select>
             </div>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-board-faint">
               Extra leeway after the expected ping before alerting as down.
             </p>
             {validation.errors.grace && (
-              <p className="mt-1 text-xs text-rose-400">{validation.errors.grace}</p>
+              <p className="mt-1 text-xs text-board-red">{validation.errors.grace}</p>
             )}
           </div>
 
           {/* Live next-run preview */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+          <div className="rounded-xl border border-board-edge bg-board p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-board-amber">
               Next-run &amp; deadline preview
             </h3>
             {preview?.ok ? (
               <div className="mt-2.5 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400">
+                    <tr className="border-b border-board-edge text-board-dim">
                       <th className="pb-2 pr-4 font-medium">#</th>
                       <th className="pb-2 pr-4 font-medium">
                         Expected ping{previewTimezone ? ` (${previewTimezone})` : ""}
@@ -511,14 +511,14 @@ export function CheckFormView({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 font-mono text-slate-200">
+                  <tbody className="divide-y divide-board-edge font-mono text-board-ink">
                     {preview.occurrences.map((item, idx) => (
                       <tr key={item.expectedAt}>
-                        <td className="py-2 pr-4 text-slate-500">{idx + 1}</td>
+                        <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>
                         <td className="py-2 pr-4" title={item.expectedAt}>
                           {formatTimestamp(item.expectedAt, previewTimezone)}
                         </td>
-                        <td className="py-2 text-amber-300/90" title={item.graceEndsAt}>
+                        <td className="py-2 text-board-amber" title={item.graceEndsAt}>
                           {formatTimestamp(item.graceEndsAt, previewTimezone)}
                         </td>
                       </tr>
@@ -527,7 +527,7 @@ export function CheckFormView({
                 </table>
               </div>
             ) : (
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-board-dim">
                 Enter a valid schedule and positive grace duration to preview upcoming deadlines.
               </p>
             )}
@@ -535,27 +535,27 @@ export function CheckFormView({
         </section>
 
         {/* Channels */}
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <section className="space-y-3 rounded-2xl border border-board-edge bg-board p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-board-ink">
                 Notification channels
               </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-board-dim">
                 Choose which channels receive down, fail, and recovery alerts for this check.
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate("/channels")}
-              className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+              className="text-xs font-medium text-board-amber hover:text-board-amber"
             >
               Manage channels
             </button>
           </div>
 
           {channels.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-400">
+            <p className="rounded-xl border border-dashed border-board-edge bg-board p-4 text-xs text-board-dim">
               No notification channels configured yet. You can create email or webhook channels on
               the Channels page.
             </p>
@@ -568,28 +568,28 @@ export function CheckFormView({
                     key={channel.id}
                     className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
                       checked
-                        ? "border-emerald-500/40 bg-emerald-500/5"
-                        : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
+                        ? "border-board-amber/40 bg-board-amber/5"
+                        : "border-board-edge bg-board hover:border-board-edge"
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleChannel(channel.id)}
-                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 accent-emerald-500"
+                      className="mt-0.5 h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-white">
+                        <span className="truncate text-sm font-medium text-board-ink">
                           {channel.name}
                         </span>
                         {!channel.enabled && (
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                          <span className="rounded bg-board-selected px-1.5 py-0.5 text-[10px] text-board-dim">
                             Disabled
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-slate-400">
+                      <div className="truncate text-xs text-board-dim">
                         {channel.config.type === "email"
                           ? `Email · ${channel.config.address}`
                           : `${WEBHOOK_PRESET_LABELS[channel.config.preset]} · ${channel.config.url}`}
@@ -606,14 +606,14 @@ export function CheckFormView({
           <button
             type="button"
             onClick={() => navigate(checkId ? `/checks/${encodeURIComponent(checkId)}` : "/")}
-            className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+            className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="rounded-xl bg-board-amber px-5 py-2 text-sm font-semibold text-board transition hover:brightness-110 disabled:opacity-50"
           >
             {submitting
               ? isEditing
