@@ -16,6 +16,7 @@ import type {
   DashboardSummary,
   HealthResponse,
   PingListResponse,
+  RunHistoryResponse,
 } from "./schemas.ts";
 import { CheckStatus, PingKind } from "./schemas.ts";
 
@@ -157,6 +158,17 @@ export const $dashboardSummary = createFetcherStore<DashboardSummary, unknown>(
   `${keyPrefixes.dashboard}summary`,
   {
     fetcher: () => api.dashboard.summary(),
+    revalidateInterval: BOARD_REFRESH_MS,
+  },
+);
+
+/** Number of recent runs shown in each board row's history strip. */
+export const RUN_HISTORY_LENGTH = 14;
+
+export const $runHistory = createFetcherStore<RunHistoryResponse, unknown>(
+  `${keyPrefixes.dashboard}runs`,
+  {
+    fetcher: () => api.dashboard.runs(RUN_HISTORY_LENGTH),
     revalidateInterval: BOARD_REFRESH_MS,
   },
 );

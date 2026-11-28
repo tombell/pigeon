@@ -77,7 +77,7 @@ export function App() {
       ) : page?.route === "channels" ? (
         <ChannelsView />
       ) : (
-        <ChecksOverviewView publicBaseUrl={publicBaseUrl} />
+        <ChecksOverviewView />
       )}
     </Shell>
   );
