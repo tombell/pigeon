@@ -1,5 +1,8 @@
 import type { CheckSchedule, WebhookPreset } from "./schemas.ts";
 
+/** Zero-pads a number to two digits, e.g. `7` → `07`. */
+export const pad2 = (value: number): string => String(value).padStart(2, "0");
+
 /**
  * Formats a duration in seconds into a concise human-readable label (e.g. `1h 30m`, `5m`, `45s`).
  */

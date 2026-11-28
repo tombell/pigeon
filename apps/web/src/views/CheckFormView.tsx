@@ -2,9 +2,10 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useMemo, useState } from "preact/hooks";
 
-import { ErrorBanner } from "../components/ui.tsx";
+import { ChannelPicker } from "../components/check-form/ChannelPicker.tsx";
+import { SchedulePreviewPanel } from "../components/check-form/SchedulePreviewPanel.tsx";
+import { ErrorBanner } from "../components/ErrorBanner.tsx";
 import { formatApiError } from "../lib/api.ts";
-import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
 import { navigate, paths } from "../lib/router.ts";
 import type { CheckFormValues, DurationUnit } from "../lib/schedule.ts";
 import {
@@ -469,52 +470,11 @@ function CheckForm({
             )}
           </div>
 
-          {/* Live next-run preview */}
-          <div className="rounded-xl border border-board-edge bg-board p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-board-amber">
-              Next-run &amp; deadline preview
-            </h3>
-            {preview.occurrences ? (
-              <div className="mt-2.5 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-board-edge text-board-dim">
-                      <th className="pb-2 pr-4 font-medium">#</th>
-                      <th className="pb-2 pr-4 font-medium">
-                        Expected ping{previewTimezone ? ` (${previewTimezone})` : ""}
-                      </th>
-                      <th className="pb-2 font-medium">
-                        Grace deadline{previewTimezone ? ` (${previewTimezone})` : ""}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-board-edge font-mono text-board-ink">
-                    {preview.occurrences.map((item, idx) => (
-                      <tr key={item.expectedAt}>
-                        <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>
-                        <td className="py-2 pr-4" title={item.expectedAt}>
-                          {formatTimestamp(item.expectedAt, previewTimezone)}
-                        </td>
-                        <td className="py-2 text-board-amber" title={item.graceEndsAt}>
-                          {formatTimestamp(item.graceEndsAt, previewTimezone)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="mt-2 text-xs text-board-dim">
-                {scheduleError &&
-                scheduleError.field !== "cronExpr" &&
-                scheduleError.field !== "timezone"
-                  ? scheduleError.message
-                  : preview.loading
-                    ? "Calculating upcoming deadlines…"
-                    : "Enter a valid schedule and positive grace duration to preview upcoming deadlines."}
-              </p>
-            )}
-          </div>
+          <SchedulePreviewPanel
+            preview={preview}
+            scheduleError={scheduleError}
+            timezone={previewTimezone}
+          />
         </section>
 
         {/* Channels */}
@@ -537,52 +497,11 @@ function CheckForm({
             </button>
           </div>
 
-          {channels.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-board-edge bg-board p-4 text-xs text-board-dim">
-              No notification channels configured yet. You can create email or webhook channels on
-              the Channels page.
-            </p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {channels.map((channel) => {
-                const checked = values.channelIds.includes(channel.id);
-                return (
-                  <label
-                    key={channel.id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-                      checked
-                        ? "border-board-amber/40 bg-board-amber/5"
-                        : "border-board-edge bg-board hover:border-board-edge"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleChannel(channel.id)}
-                      className="mt-0.5 h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-board-ink">
-                          {channel.name}
-                        </span>
-                        {!channel.enabled && (
-                          <span className="rounded bg-board-selected px-1.5 py-0.5 text-[10px] text-board-dim">
-                            Disabled
-                          </span>
-                        )}
-                      </div>
-                      <div className="truncate text-xs text-board-dim">
-                        {channel.config.type === "email"
-                          ? `Email · ${channel.config.address}`
-                          : `${WEBHOOK_PRESET_LABELS[channel.config.preset]} · ${channel.config.url}`}
-                      </div>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          )}
+          <ChannelPicker
+            channels={channels}
+            selectedIds={values.channelIds}
+            onToggle={toggleChannel}
+          />
         </section>
 
         <div className="flex items-center justify-end gap-3">

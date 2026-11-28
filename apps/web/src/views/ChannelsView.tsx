@@ -2,149 +2,17 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
-import { ConfirmDialog, ErrorBanner } from "../components/ui.tsx";
+import type { TestOutcome } from "../components/channels/ChannelCard.tsx";
+import { ChannelCard } from "../components/channels/ChannelCard.tsx";
+import { ChannelForm } from "../components/channels/ChannelForm.tsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
+import { ErrorBanner } from "../components/ErrorBanner.tsx";
 import { formatApiError } from "../lib/api.ts";
-import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
-import type { Channel, CreateChannelPayload, WebhookPreset } from "../lib/schemas.ts";
+import type { ChannelFormState } from "../lib/channel-form.ts";
+import { formFromChannel, makeEmptyForm, validateChannelForm } from "../lib/channel-form.ts";
+import { formatTimestamp } from "../lib/format.ts";
+import type { Channel } from "../lib/schemas.ts";
 import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "../lib/stores.ts";
-
-interface HeaderRow {
-  readonly key: string;
-  readonly value: string;
-}
-
-interface ChannelFormState {
-  readonly editingId: string | null;
-  readonly name: string;
-  readonly type: "email" | "webhook";
-  readonly emailAddress: string;
-  readonly webhookUrl: string;
-  readonly preset: WebhookPreset;
-  readonly headers: ReadonlyArray<HeaderRow>;
-  readonly enabled: boolean;
-}
-
-interface ChannelFormValidation {
-  readonly payload: CreateChannelPayload | null;
-  readonly error: string | null;
-}
-
-const makeEmptyForm = (): ChannelFormState => ({
-  editingId: null,
-  name: "",
-  type: "webhook",
-  emailAddress: "",
-  webhookUrl: "",
-  preset: "discord",
-  headers: [],
-  enabled: true,
-});
-
-const formFromChannel = (channel: Channel): ChannelFormState => {
-  if (channel.config.type === "email") {
-    return {
-      editingId: channel.id,
-      name: channel.name,
-      type: "email",
-      emailAddress: channel.config.address,
-      webhookUrl: "",
-      preset: "discord",
-      headers: [],
-      enabled: channel.enabled,
-    };
-  }
-  const headerRows: Array<HeaderRow> = Object.entries(channel.config.headers ?? {}).map(
-    ([key, value]) => ({ key, value }),
-  );
-  return {
-    editingId: channel.id,
-    name: channel.name,
-    type: "webhook",
-    emailAddress: "",
-    webhookUrl: channel.config.url,
-    preset: channel.config.preset,
-    headers: headerRows,
-    enabled: channel.enabled,
-  };
-};
-
-const WEBHOOK_PRESETS: ReadonlyArray<WebhookPreset> = ["discord", "slack", "ntfy", "generic"];
-
-type TestOutcome =
-  | { readonly kind: "idle" }
-  | { readonly kind: "sending" }
-  | { readonly kind: "success"; readonly message: string }
-  | { readonly kind: "error"; readonly message: string };
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const isHttpUrl = (value: string): boolean => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
-const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
-  const name = form.name.trim();
-  if (name.length === 0) {
-    return { payload: null, error: "Channel name is required." };
-  }
-  if (name.length > 120) {
-    return { payload: null, error: "Channel name must be at most 120 characters." };
-  }
-
-  let candidate: CreateChannelPayload;
-  if (form.type === "email") {
-    const address = form.emailAddress.trim();
-    if (!EMAIL_PATTERN.test(address)) {
-      return { payload: null, error: "Enter a valid destination email address." };
-    }
-    candidate = {
-      name,
-      config: { type: "email", address },
-      enabled: form.enabled,
-    };
-  } else {
-    const url = form.webhookUrl.trim();
-    if (!isHttpUrl(url)) {
-      return { payload: null, error: "Enter a valid http:// or https:// webhook URL." };
-    }
-    const headers: Record<string, string> = {};
-    for (const row of form.headers) {
-      const k = row.key.trim();
-      const v = row.value.trim();
-      if (k.length > 0) {
-        headers[k] = v;
-      }
-    }
-    candidate =
-      Object.keys(headers).length > 0
-        ? {
-            name,
-            config: {
-              type: "webhook",
-              url,
-              preset: form.preset,
-              headers,
-            },
-            enabled: form.enabled,
-          }
-        : {
-            name,
-            config: {
-              type: "webhook",
-              url,
-              preset: form.preset,
-            },
-            enabled: form.enabled,
-          };
-  }
-
-  return { payload: candidate, error: null };
-};
 
 const triggerRefresh = () => revalidateKeys(keyPrefixes.channels);
 
@@ -259,238 +127,16 @@ export function ChannelsView() {
       {error && <ErrorBanner message={error} onRetry={triggerRefresh} />}
 
       {formOpen && (
-        <form
+        <ChannelForm
+          form={form}
+          setForm={setForm}
+          error={formError}
+          saving={saving}
           onSubmit={(event) => {
             void handleSave(event);
           }}
-          noValidate
-          className="space-y-4 rounded-2xl border border-board-edge bg-board p-5 sm:p-6"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-board-ink">
-              {form.editingId ? "Edit channel" : "New notification channel"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="text-xs font-medium text-board-dim hover:text-board-ink"
-            >
-              Close
-            </button>
-          </div>
-
-          {formError && <ErrorBanner message={formError} />}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="channel-name" className="block text-sm font-medium text-board-ink">
-                Channel name <span className="text-board-red">*</span>
-              </label>
-              <input
-                id="channel-name"
-                type="text"
-                value={form.name}
-                onInput={({ currentTarget: { value } }) =>
-                  setForm((prev) => ({ ...prev, name: value }))
-                }
-                placeholder="Ops Discord #alerts"
-                className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
-              />
-            </div>
-
-            <div>
-              <span className="block text-sm font-medium text-board-ink">Channel type</span>
-              <div className="mt-1.5 inline-flex rounded-xl border border-board-edge bg-board p-1">
-                <button
-                  type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, type: "webhook" }))}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                    form.type === "webhook"
-                      ? "bg-board-amber text-board"
-                      : "text-board-dim hover:text-board-ink"
-                  }`}
-                >
-                  Webhook
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, type: "email" }))}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                    form.type === "email"
-                      ? "bg-board-amber text-board"
-                      : "text-board-dim hover:text-board-ink"
-                  }`}
-                >
-                  Email
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {form.type === "email" ? (
-            <div>
-              <label htmlFor="channel-email" className="block text-sm font-medium text-board-ink">
-                Destination email address <span className="text-board-red">*</span>
-              </label>
-              <input
-                id="channel-email"
-                type="email"
-                value={form.emailAddress}
-                onInput={({ currentTarget: { value } }) =>
-                  setForm((prev) => ({ ...prev, emailAddress: value }))
-                }
-                placeholder="ops@example.com"
-                className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
-              />
-              <p className="mt-1 text-xs text-board-faint">
-                Must be a verified destination address in Cloudflare Email Routing (simulated
-                locally during alchemy dev).
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <span className="block text-sm font-medium text-board-ink">Webhook preset</span>
-                <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {WEBHOOK_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, preset }))}
-                      className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                        form.preset === preset
-                          ? "border-board-amber/50 bg-board-amber/10 text-board-amber"
-                          : "border-board-edge bg-board text-board-ink hover:border-board-edge"
-                      }`}
-                    >
-                      {WEBHOOK_PRESET_LABELS[preset]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="channel-url" className="block text-sm font-medium text-board-ink">
-                  Webhook URL <span className="text-board-red">*</span>
-                </label>
-                <input
-                  id="channel-url"
-                  type="url"
-                  value={form.webhookUrl}
-                  onInput={({ currentTarget: { value } }) =>
-                    setForm((prev) => ({ ...prev, webhookUrl: value }))
-                  }
-                  placeholder={
-                    form.preset === "discord"
-                      ? "https://discord.com/api/webhooks/..."
-                      : form.preset === "slack"
-                        ? "https://hooks.slack.com/services/..."
-                        : form.preset === "ntfy"
-                          ? "https://ntfy.sh/my-pigeon-alerts"
-                          : "https://example.com/webhooks/pigeon"
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-board-edge bg-board px-3.5 py-2 font-mono text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium uppercase tracking-wider text-board-dim">
-                    Custom headers (optional)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        headers: [...prev.headers, { key: "", value: "" }],
-                      }))
-                    }
-                    className="text-xs font-medium text-board-amber hover:text-board-amber"
-                  >
-                    + Add header
-                  </button>
-                </div>
-
-                {form.headers.map((row, index) => (
-                  <div key={index} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={row.key}
-                      onInput={({ currentTarget: { value } }) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          headers: prev.headers.map((item, idx) =>
-                            idx === index ? { ...item, key: value } : item,
-                          ),
-                        }))
-                      }
-                      placeholder="Authorization"
-                      aria-label="Header name"
-                      className="w-1/3 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
-                    />
-                    <input
-                      type="text"
-                      value={row.value}
-                      onInput={({ currentTarget: { value } }) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          headers: prev.headers.map((item, idx) =>
-                            idx === index ? { ...item, value } : item,
-                          ),
-                        }))
-                      }
-                      placeholder="Bearer ..."
-                      aria-label="Header value"
-                      className="flex-1 rounded-lg border border-board-edge bg-board px-3 py-1.5 font-mono text-xs text-board-ink outline-none focus:border-board-amber"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((prev) => ({
-                          ...prev,
-                          headers: prev.headers.filter((_, idx) => idx !== index),
-                        }))
-                      }
-                      className="rounded-lg border border-board-edge px-2.5 py-1.5 text-xs text-board-dim hover:border-board-faint hover:text-board-red"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-board-ink">
-            <input
-              type="checkbox"
-              checked={form.enabled}
-              onChange={({ currentTarget: { checked } }) =>
-                setForm((prev) => ({ ...prev, enabled: checked }))
-              }
-              className="h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
-            />
-            Channel enabled
-          </label>
-
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="rounded-xl border border-board-edge px-4 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint hover:text-board-ink"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-board-amber px-5 py-2 text-sm font-semibold text-board transition hover:brightness-110 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : form.editingId ? "Save changes" : "Create channel"}
-            </button>
-          </div>
-        </form>
+          onClose={() => setFormOpen(false)}
+        />
       )}
 
       {loading ? (
@@ -514,81 +160,18 @@ export function ChannelsView() {
         </div>
       ) : (
         <div className="space-y-3">
-          {channels.map((channel) => {
-            const outcome = testState[channel.id] ?? { kind: "idle" };
-            return (
-              <article
-                key={channel.id}
-                className="rounded-2xl border border-board-edge bg-board p-4 sm:p-5"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-semibold text-board-ink">{channel.name}</h3>
-                      <span className="rounded-full border border-board-edge bg-board-selected px-2.5 py-0.5 text-xs font-medium text-board-ink">
-                        {channel.config.type === "email"
-                          ? "Email"
-                          : WEBHOOK_PRESET_LABELS[channel.config.preset]}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                          channel.enabled
-                            ? "border-board-green/30 bg-board-green/10 text-board-green"
-                            : "border-board-edge bg-board text-board-dim"
-                        }`}
-                      >
-                        {channel.enabled ? "Enabled" : "Disabled"}
-                      </span>
-                    </div>
-
-                    <p className="mt-1.5 truncate font-mono text-xs text-board-dim">
-                      {channel.config.type === "email"
-                        ? channel.config.address
-                        : channel.config.url}
-                    </p>
-
-                    {outcome.kind === "success" && (
-                      <p className="mt-2.5 rounded-lg border border-board-green/30 bg-board-green/10 px-3 py-1.5 text-xs text-board-green">
-                        {outcome.message}
-                      </p>
-                    )}
-                    {outcome.kind === "error" && (
-                      <p className="mt-2.5 rounded-lg border border-board-red/30 bg-board-red/10 px-3 py-1.5 text-xs text-board-red">
-                        Test failed: {outcome.message}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                    <button
-                      type="button"
-                      disabled={outcome.kind === "sending"}
-                      onClick={() => {
-                        void handleTestChannel(channel);
-                      }}
-                      className="rounded-lg border border-board-amber/40 bg-board-amber/10 px-3 py-1.5 text-xs font-medium text-board-amber transition hover:bg-board-amber/20 disabled:opacity-50"
-                    >
-                      {outcome.kind === "sending" ? "Sending test..." : "Send test"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditForm(channel)}
-                      className="rounded-lg border border-board-edge px-3 py-1.5 text-xs font-medium text-board-ink transition hover:border-board-faint hover:bg-board-selected hover:text-board-ink"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(channel)}
-                      className="rounded-lg border border-board-red/40 bg-board-red/10 px-3 py-1.5 text-xs font-medium text-board-red transition hover:bg-board-red/20"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {channels.map((channel) => (
+            <ChannelCard
+              key={channel.id}
+              channel={channel}
+              testOutcome={testState[channel.id] ?? { kind: "idle" }}
+              onTest={() => {
+                void handleTestChannel(channel);
+              }}
+              onEdit={() => openEditForm(channel)}
+              onDelete={() => setDeleteTarget(channel)}
+            />
+          ))}
         </div>
       )}
 

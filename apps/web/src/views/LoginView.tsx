@@ -1,7 +1,7 @@
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
-import { PigeonMark } from "../components/ui.tsx";
+import { PigeonMark } from "../components/PigeonMark.tsx";
 import { getSafeNextPath, submitPasswordLogin } from "../lib/auth.ts";
 
 export function LoginView() {

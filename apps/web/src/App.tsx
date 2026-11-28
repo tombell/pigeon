@@ -1,9 +1,9 @@
 import { useStore } from "@nanostores/preact";
 import { useMemo } from "preact/hooks";
 
+import { ErrorBanner } from "./components/ErrorBanner.tsx";
 import type { HealthState } from "./components/Shell.tsx";
 import { Shell } from "./components/Shell.tsx";
-import { ErrorBanner } from "./components/ui.tsx";
 import { formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
 import { getPublicBaseUrl } from "./lib/config.ts";
