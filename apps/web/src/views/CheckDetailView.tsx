@@ -1,6 +1,3 @@
-import type { Channel, Check, Ping, PingKind } from "@pigeon/contract";
-import { CheckId } from "@pigeon/contract";
-import * as Schema from "effect/Schema";
 import { useEffect, useState } from "preact/hooks";
 
 import {
@@ -10,7 +7,7 @@ import {
   PingKindBadge,
   StatusBadge,
 } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import {
   formatDurationMs,
@@ -20,6 +17,7 @@ import {
   PING_KIND_LABELS,
   WEBHOOK_PRESET_LABELS,
 } from "../lib/format.ts";
+import type { Channel, Check, Ping, PingKind } from "../lib/schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
@@ -116,7 +114,7 @@ export function CheckDetailView({
   publicBaseUrl,
   navigate,
 }: {
-  readonly api: PigeonApiRunner;
+  readonly api: PigeonApi;
   readonly checkId: string;
   readonly publicBaseUrl: string;
   readonly navigate: (to: string) => void;
@@ -141,19 +139,13 @@ export function CheckDetailView({
 
     const load = async () => {
       try {
-        const parsedId = Schema.decodeUnknownSync(CheckId)(checkId);
         const [checkRes, pingsRes, channelsRes] = await Promise.all([
-          api.run((client) => client.checks.get({ params: { id: parsedId } })),
-          api.run((client) =>
-            client.pings.list({
-              params: { id: parsedId },
-              query: {
-                limit: 25,
-                kind: kindFilter === "all" ? undefined : kindFilter,
-              },
-            }),
-          ),
-          api.run((client) => client.channels.list()),
+          api.checks.get(checkId),
+          api.pings.list(checkId, {
+            limit: 25,
+            kind: kindFilter === "all" ? undefined : kindFilter,
+          }),
+          api.channels.list(),
         ]);
         if (!active) {
           return;
@@ -193,17 +185,11 @@ export function CheckDetailView({
     setLoadingMore(true);
     setError(null);
     try {
-      const parsedId = Schema.decodeUnknownSync(CheckId)(checkId);
-      const res = await api.run((client) =>
-        client.pings.list({
-          params: { id: parsedId },
-          query: {
-            limit: 25,
-            cursor: nextCursor,
-            kind: kindFilter === "all" ? undefined : kindFilter,
-          },
-        }),
-      );
+      const res = await api.pings.list(checkId, {
+        limit: 25,
+        cursor: nextCursor,
+        kind: kindFilter === "all" ? undefined : kindFilter,
+      });
       setPings((prev) => [...prev, ...res.pings]);
       setNextCursor(res.nextCursor);
     } catch (error_) {
@@ -220,11 +206,9 @@ export function CheckDetailView({
     setToggling(true);
     setError(null);
     try {
-      const updated = await api.run((client) =>
-        check.status === "paused"
-          ? client.checks.resume({ params: { id: check.id } })
-          : client.checks.pause({ params: { id: check.id } }),
-      );
+      const updated = await (check.status === "paused"
+        ? api.checks.resume(check.id)
+        : api.checks.pause(check.id));
       setCheck(updated);
     } catch (error_) {
       setError(formatApiError(error_));
@@ -240,7 +224,7 @@ export function CheckDetailView({
     setDeleting(true);
     setError(null);
     try {
-      await api.run((client) => client.checks.delete({ params: { id: check.id } }));
+      await api.checks.delete(check.id);
       navigate("/");
     } catch (error_) {
       setError(formatApiError(error_));

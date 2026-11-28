@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createPigeonApiRunner, formatApiError, isUnauthorizedError } from "./api.ts";
+import { ApiCallError, createPigeonApi } from "./api.ts";
 import { buildLoginRedirectUrl, getSafeNextPath } from "./auth.ts";
 import { formatDurationMs, formatRelativeTime, formatSeconds } from "./format.ts";
 import { matchRoute } from "./router.ts";
@@ -36,35 +36,57 @@ describe("web router, formatting, and API client wrapper", () => {
     expect(formatRelativeTime(null, now)).toBe("Never");
   });
 
-  it("invokes onUnauthorized when HttpApiClient receives 401 Unauthorized", async () => {
+  it("invokes onUnauthorized when the API responds 401", async () => {
     const onUnauthorized = vi.fn();
-    const runner = createPigeonApiRunner({
+    const api = createPigeonApi({
       baseUrl: "https://pigeon.example.com",
       fetch: async () =>
-        new Response(
-          JSON.stringify({
-            _tag: "Unauthorized",
-            message: "Authentication required.",
-          }),
-          {
-            status: 401,
-            headers: { "content-type": "application/json" },
-          },
+        Response.json(
+          { _tag: "Unauthorized", message: "Authentication required." },
+          { status: 401 },
         ),
       onUnauthorized,
     });
 
-    await expect(runner.run((client) => client.checks.list({ query: {} }))).rejects.toThrow(
+    await expect(api.checks.list({ status: undefined, search: undefined })).rejects.toThrow(
       "Authentication required.",
     );
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
-    expect(isUnauthorizedError({ _tag: "Unauthorized", message: "No" })).toBe(true);
-    expect(
-      formatApiError({
-        _tag: "ValidationError",
-        message: "Bad input",
-        issues: [{ path: "schedule.cronExpr", message: "Invalid cron" }],
-      }),
-    ).toBe("schedule.cronExpr: Invalid cron");
+  });
+
+  it("reports validation issues and the invalid schedule field from error responses", async () => {
+    const api = createPigeonApi({
+      baseUrl: "https://pigeon.example.com",
+      fetch: async () =>
+        Response.json(
+          { _tag: "InvalidSchedule", message: "Unknown IANA timezone", field: "timezone" },
+          { status: 400 },
+        ),
+    });
+
+    const error = await api.checks
+      .previewSchedule({
+        schedule: {
+          scheduleType: "cron",
+          cronExpr: "0 3 * * *",
+          timezone: "Mars",
+          graceSeconds: 60,
+        },
+      })
+      .catch((error_: unknown) => error_);
+
+    expect(error).toBeInstanceOf(ApiCallError);
+    expect(error).toMatchObject({ tag: "InvalidSchedule", field: "timezone", status: 400 });
+  });
+
+  it("rejects responses that do not match the expected shape", async () => {
+    const api = createPigeonApi({
+      baseUrl: "https://pigeon.example.com",
+      fetch: async () => Response.json({ checks: [{ id: "chk_1" }] }),
+    });
+
+    await expect(api.checks.list({ status: undefined, search: undefined })).rejects.toMatchObject({
+      tag: "InvalidResponse",
+    });
   });
 });

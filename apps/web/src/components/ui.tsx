@@ -1,7 +1,7 @@
-import type { CheckStatus, PingKind } from "@pigeon/contract";
 import { useState } from "preact/hooks";
 
 import { copyTextToClipboard, PING_KIND_LABELS, STATUS_LABELS } from "../lib/format.ts";
+import type { CheckStatus, PingKind } from "../lib/schemas.ts";
 
 export function PigeonMark({ className = "h-6 w-6" }: { readonly className?: string }) {
   return (

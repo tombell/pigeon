@@ -1,22 +1,20 @@
-import type { Channel, ChannelId, Check } from "@pigeon/contract";
-import { CheckId } from "@pigeon/contract";
-import * as Schema from "effect/Schema";
 import type { TargetedSubmitEvent } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { ErrorBanner } from "../components/ui.tsx";
-import type { PigeonApiRunner } from "../lib/api.ts";
+import type { PigeonApi } from "../lib/api.ts";
 import { formatApiError } from "../lib/api.ts";
 import { formatTimestamp, WEBHOOK_PRESET_LABELS } from "../lib/format.ts";
 import type { CheckFormValues, DurationUnit } from "../lib/schedule.ts";
 import {
   COMMON_TIMEZONES,
-  computeSchedulePreview,
   detectLocalTimezone,
   parseDurationUnit,
   splitDuration,
   validateCheckForm,
 } from "../lib/schedule.ts";
+import type { Channel, Check } from "../lib/schemas.ts";
+import { useSchedulePreview } from "../lib/useSchedulePreview.ts";
 
 const PERIOD_PRESETS: ReadonlyArray<{
   readonly label: string;
@@ -90,7 +88,7 @@ export function CheckFormView({
   checkId,
   navigate,
 }: {
-  readonly api: PigeonApiRunner;
+  readonly api: PigeonApi;
   readonly checkId?: string;
   readonly navigate: (to: string) => void;
 }) {
@@ -102,19 +100,15 @@ export function CheckFormView({
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [previewBaseDate] = useState(() => new Date());
 
   useEffect(() => {
     let active = true;
 
     const load = async () => {
       try {
-        const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
         const [channelsRes, existingCheck] = await Promise.all([
-          api.run((client) => client.channels.list()),
-          parsedId
-            ? api.run((client) => client.checks.get({ params: { id: parsedId } }))
-            : Promise.resolve(null),
+          api.channels.list(),
+          checkId ? api.checks.get(checkId) : Promise.resolve(null),
         ]);
         if (!active) {
           return;
@@ -143,14 +137,16 @@ export function CheckFormView({
 
   const validation = useMemo(() => validateCheckForm(values), [values]);
 
-  const preview = useMemo(() => {
-    if (!validation.schedule) {
-      return null;
-    }
-    return computeSchedulePreview(validation.schedule, previewBaseDate, 3);
-  }, [validation.schedule, previewBaseDate]);
+  const preview = useSchedulePreview(api, validation.schedule);
+  const scheduleError = preview.invalid;
+  const cronExprError =
+    validation.errors.cronExpr ??
+    (scheduleError?.field === "cronExpr" ? scheduleError.message : undefined);
+  const timezoneError =
+    validation.errors.timezone ??
+    (scheduleError?.field === "timezone" ? scheduleError.message : undefined);
 
-  const toggleChannel = (channelId: ChannelId) => {
+  const toggleChannel = (channelId: string) => {
     setValues((prev) => {
       const exists = prev.channelIds.includes(channelId);
       return {
@@ -168,25 +164,15 @@ export function CheckFormView({
     setSubmitError(null);
 
     const payload = validation.payload;
-    if (!payload) {
+    if (!payload || scheduleError) {
       return;
     }
 
     setSubmitting(true);
     try {
-      const parsedId = checkId ? Schema.decodeUnknownSync(CheckId)(checkId) : null;
-      const saved = parsedId
-        ? await api.run((client) =>
-            client.checks.update({
-              params: { id: parsedId },
-              payload,
-            }),
-          )
-        : await api.run((client) =>
-            client.checks.create({
-              payload,
-            }),
-          );
+      const saved = await (checkId
+        ? api.checks.update(checkId, payload)
+        : api.checks.create(payload));
       navigate(`/checks/${encodeURIComponent(saved.id)}`);
     } catch (error) {
       setSubmitError(formatApiError(error));
@@ -417,9 +403,7 @@ export function CheckFormView({
                     </button>
                   ))}
                 </div>
-                {validation.errors.cronExpr && (
-                  <p className="mt-1.5 text-xs text-rose-400">{validation.errors.cronExpr}</p>
-                )}
+                {cronExprError && <p className="mt-1.5 text-xs text-rose-400">{cronExprError}</p>}
               </div>
 
               <div>
@@ -448,9 +432,7 @@ export function CheckFormView({
                 <p className="mt-1.5 text-xs text-slate-500">
                   Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York).
                 </p>
-                {validation.errors.timezone && (
-                  <p className="mt-1 text-xs text-rose-400">{validation.errors.timezone}</p>
-                )}
+                {timezoneError && <p className="mt-1 text-xs text-rose-400">{timezoneError}</p>}
               </div>
             </div>
           )}
@@ -501,7 +483,7 @@ export function CheckFormView({
             <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
               Next-run &amp; deadline preview
             </h3>
-            {preview?.ok ? (
+            {preview.occurrences ? (
               <div className="mt-2.5 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
@@ -532,7 +514,13 @@ export function CheckFormView({
               </div>
             ) : (
               <p className="mt-2 text-xs text-slate-400">
-                Enter a valid schedule and positive grace duration to preview upcoming deadlines.
+                {scheduleError &&
+                scheduleError.field !== "cronExpr" &&
+                scheduleError.field !== "timezone"
+                  ? scheduleError.message
+                  : preview.loading
+                    ? "Calculating upcoming deadlines…"
+                    : "Enter a valid schedule and positive grace duration to preview upcoming deadlines."}
               </p>
             )}
           </div>

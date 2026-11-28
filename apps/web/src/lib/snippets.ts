@@ -1,5 +1,4 @@
-import type { Check } from "@pigeon/contract";
-import { makePigeonUrlBuilder } from "@pigeon/contract";
+import type { Check } from "./schemas.ts";
 
 export interface PingUrls {
   readonly success: string;
@@ -9,18 +8,12 @@ export interface PingUrls {
 }
 
 export const buildPingUrls = (baseUrl: string, pingKey: string): PingUrls => {
-  const urlBuilder = makePigeonUrlBuilder(baseUrl);
-  const success = urlBuilder.ping.get({ params: { key: pingKey } });
-  const start = urlBuilder.ping.startGet({ params: { key: pingKey } });
-  const fail = urlBuilder.ping.failGet({ params: { key: pingKey } });
-  const zeroExit = urlBuilder.ping.exitCodeGet({ params: { key: pingKey, exitCode: 0 } });
-  const exitCodeTemplate = zeroExit.replace(/\/0$/, "/$?");
-
+  const success = `${baseUrl.replace(/\/+$/, "")}/ping/${encodeURIComponent(pingKey)}`;
   return {
     success,
-    start,
-    fail,
-    exitCodeTemplate,
+    start: `${success}/start`,
+    fail: `${success}/fail`,
+    exitCodeTemplate: `${success}/$?`,
   };
 };
 

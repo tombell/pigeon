@@ -1,13 +1,21 @@
-import type { CheckSchedule, CreateCheckPayload } from "@pigeon/contract";
-import {
-  CreateCheckPayload as CreateCheckPayloadSchema,
-  isValidCronExpression,
-  isValidIanaTimezone,
-} from "@pigeon/contract";
-import { computeNextDeadlines, formatUtcTimestamp } from "@pigeon/core";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Schema from "effect/Schema";
+import type { CheckSchedule, CreateCheckPayload } from "./schemas.ts";
+
+/**
+ * Quick shape check for a cron expression. Field values are validated by the API, which the
+ * form calls for its live schedule preview.
+ */
+export const hasFiveCronFields = (cronExpr: string): boolean =>
+  cronExpr.trim().split(/\s+/).length === 5;
+
+/** Whether the browser recognises `timezone` as an IANA zone (the API has the final say). */
+export const isKnownTimezone = (timezone: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export type DurationUnit = "seconds" | "minutes" | "hours" | "days";
 
@@ -132,14 +140,14 @@ export const validateCheckForm = (values: CheckFormValues): CheckFormValidation 
     const trimmedTz = values.timezone.trim();
     if (trimmedCron.length === 0) {
       errors.cronExpr = "Cron expression is required.";
-    } else if (!isValidCronExpression(trimmedCron)) {
+    } else if (!hasFiveCronFields(trimmedCron)) {
       errors.cronExpr =
         "Must be a valid 5-field cron expression (minute hour day-of-month month day-of-week).";
     }
 
     if (trimmedTz.length === 0) {
       errors.timezone = "IANA timezone is required (e.g. UTC, America/New_York, Europe/London).";
-    } else if (!isValidIanaTimezone(trimmedTz)) {
+    } else if (!isKnownTimezone(trimmedTz)) {
       errors.timezone = `Unknown IANA timezone "${trimmedTz}".`;
     }
 
@@ -157,68 +165,17 @@ export const validateCheckForm = (values: CheckFormValues): CheckFormValidation 
     return { errors, schedule, payload: null };
   }
 
-  const candidate = {
-    name: trimmedName,
-    description: trimmedDescription.length > 0 ? trimmedDescription : null,
-    tags,
+  return {
+    errors,
     schedule,
-    channelIds: [...values.channelIds],
-  };
-
-  try {
-    const decoded = Schema.decodeUnknownSync(CreateCheckPayloadSchema)(candidate);
-    return { errors, schedule, payload: decoded };
-  } catch (error) {
-    return {
-      errors: {
-        ...errors,
-        name: error instanceof Error ? error.message : "Invalid check configuration.",
-      },
+    payload: {
+      name: trimmedName,
+      description: trimmedDescription.length > 0 ? trimmedDescription : null,
+      tags,
       schedule,
-      payload: null,
-    };
-  }
-};
-
-export interface SchedulePreviewOccurrence {
-  readonly expectedAt: string;
-  readonly graceEndsAt: string;
-}
-
-export type SchedulePreviewResult =
-  | { readonly ok: true; readonly occurrences: ReadonlyArray<SchedulePreviewOccurrence> }
-  | { readonly ok: false; readonly message: string };
-
-/**
- * Computes upcoming expected ping times and grace deadlines using `@pigeon/core`
- * so operators can verify period or timezone-aware cron schedules before saving.
- */
-export const computeSchedulePreview = (
-  schedule: CheckSchedule,
-  from: Date = new Date(),
-  count = 3,
-): SchedulePreviewResult => {
-  const occurrences: Array<SchedulePreviewOccurrence> = [];
-  let cursor = from;
-
-  for (let i = 0; i < count; i += 1) {
-    const exit = Effect.runSyncExit(computeNextDeadlines(schedule, cursor));
-    if (Exit.isFailure(exit)) {
-      return {
-        ok: false,
-        message: "Unable to evaluate schedule preview.",
-      };
-    }
-    const expectedIso = formatUtcTimestamp(exit.value.expectedAt);
-    const graceIso = formatUtcTimestamp(exit.value.graceEndsAt);
-    occurrences.push({
-      expectedAt: expectedIso,
-      graceEndsAt: graceIso,
-    });
-    cursor = new Date(exit.value.expectedAt.epochMilliseconds);
-  }
-
-  return { ok: true, occurrences };
+      channelIds: [...values.channelIds],
+    },
+  };
 };
 
 export const COMMON_TIMEZONES: ReadonlyArray<string> = [
@@ -242,7 +199,7 @@ export const COMMON_TIMEZONES: ReadonlyArray<string> = [
 export const detectLocalTimezone = (): string => {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && isValidIanaTimezone(tz)) {
+    if (tz && isKnownTimezone(tz)) {
       return tz;
     }
   } catch {

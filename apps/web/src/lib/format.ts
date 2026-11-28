@@ -1,4 +1,4 @@
-import type { CheckSchedule, CheckStatus, PingKind, WebhookPreset } from "@pigeon/contract";
+import type { CheckSchedule, CheckStatus, PingKind, WebhookPreset } from "./schemas.ts";
 
 /**
  * Formats a duration in seconds into a concise human-readable label (e.g. `1h 30m`, `5m`, `45s`).
