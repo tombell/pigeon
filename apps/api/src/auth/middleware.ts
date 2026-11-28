@@ -11,8 +11,8 @@ import type { AccessPrincipal } from "./access.ts";
 import { createAccessJwtVerifier } from "./access.ts";
 import type { AuthConfig } from "./config.ts";
 import { DEFAULT_SESSION_COOKIE_NAME, DEFAULT_SESSION_TTL_SECONDS } from "./config.ts";
-import type { PasswordPrincipal } from "./session.ts";
-import { createSessionToken, verifyPassword, verifySessionToken } from "./session.ts";
+import type { PasswordPrincipal, SessionTokenSigner } from "./session.ts";
+import { createSessionToken, createSessionTokenSigner, verifyPassword } from "./session.ts";
 
 export type AuthPrincipal = AccessPrincipal | PasswordPrincipal;
 
@@ -197,6 +197,7 @@ const redirectToLoginResponse = (
 export interface AuthRuntime {
   readonly config: AuthConfig;
   readonly cookieName: string;
+  readonly sessionSigner: SessionTokenSigner | null;
   readonly authenticate: (
     req: HttpServerRequest.HttpServerRequest,
     nowMs?: number,
@@ -209,6 +210,7 @@ export const createAuthRuntime = (config: AuthConfig): AuthRuntime => {
       ? (config.cookieName ?? DEFAULT_SESSION_COOKIE_NAME)
       : DEFAULT_SESSION_COOKIE_NAME;
   const accessVerifier = config.mode === "access" ? createAccessJwtVerifier(config) : null;
+  const sessionSigner = config.mode === "password" ? createSessionTokenSigner(config.secret) : null;
 
   const authenticate = async (
     req: HttpServerRequest.HttpServerRequest,
@@ -229,14 +231,17 @@ export const createAuthRuntime = (config: AuthConfig): AuthRuntime => {
       return accessVerifier.verify(token, nowMs);
     }
 
+    if (!sessionSigner) {
+      return { ok: false, reason: "Session verifier not initialized." };
+    }
     const token = req.cookies[cookieName];
     if (!token) {
       return { ok: false, reason: "Missing session cookie." };
     }
-    return verifySessionToken(token, config.secret, { nowMs });
+    return sessionSigner.verify(token, { nowMs });
   };
 
-  return { config, cookieName, authenticate };
+  return { config, cookieName, sessionSigner, authenticate };
 };
 
 export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
@@ -296,7 +301,11 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
       }
 
       const ttlSeconds = config.sessionTtlSeconds ?? DEFAULT_SESSION_TTL_SECONDS;
-      const token = yield* Effect.promise(() => createSessionToken(config.secret, { ttlSeconds }));
+      const token = yield* Effect.promise(() =>
+        runtime.sessionSigner
+          ? runtime.sessionSigner.create({ ttlSeconds })
+          : createSessionToken(config.secret, { ttlSeconds }),
+      );
 
       return HttpServerResponse.jsonUnsafe({
         authenticated: true,

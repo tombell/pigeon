@@ -34,8 +34,10 @@ export {
 } from "./middleware.ts";
 export {
   createSessionToken,
+  createSessionTokenSigner,
   verifyPassword,
   verifySessionToken,
   type PasswordPrincipal,
+  type SessionTokenSigner,
   type SessionVerificationResult,
 } from "./session.ts";

@@ -853,9 +853,49 @@ export const getDashboardSummary = <R>(
   nowIso: string = new Date().toISOString(),
 ): Effect.Effect<DashboardSummary, never, R> =>
   Effect.gen(function* () {
-    const { results: countRows } = yield* db
-      .prepare("SELECT status, COUNT(*) AS count FROM checks GROUP BY status")
-      .all<{ readonly status: CheckStatus; readonly count: number }>();
+    const [
+      { results: countRows },
+      { results: downRows },
+      { results: upcomingRows },
+      { results: notificationRows },
+    ] = yield* Effect.all(
+      [
+        db
+          .prepare("SELECT status, COUNT(*) AS count FROM checks GROUP BY status")
+          .all<{ readonly status: CheckStatus; readonly count: number }>(),
+        db
+          .prepare(
+            `SELECT ${CHECK_SELECT_COLUMNS}
+             FROM checks
+             WHERE status = 'down'
+             ORDER BY status_changed_at DESC, updated_at DESC
+             LIMIT ?`,
+          )
+          .bind(DASHBOARD_LIST_LIMIT)
+          .all<CheckRow>(),
+        db
+          .prepare(
+            `SELECT ${CHECK_SELECT_COLUMNS}
+             FROM checks
+             WHERE next_deadline_at IS NOT NULL
+               AND status IN ('up', 'grace')
+             ORDER BY next_deadline_at ASC
+             LIMIT ?`,
+          )
+          .bind(DASHBOARD_LIST_LIMIT)
+          .all<CheckRow>(),
+        db
+          .prepare(
+            `SELECT id, check_id, channel_id, event, status, created_at, last_attempt_at, sent_at, error
+             FROM notifications
+             ORDER BY created_at DESC, id DESC
+             LIMIT ?`,
+          )
+          .bind(DASHBOARD_LIST_LIMIT)
+          .all<NotificationRow>(),
+      ],
+      { concurrency: "unbounded" },
+    );
 
     const counts: Record<CheckStatus, number> = {
       new: 0,
@@ -870,43 +910,10 @@ export const getDashboardSummary = <R>(
       total += row.count;
     }
 
-    const { results: downRows } = yield* db
-      .prepare(
-        `SELECT ${CHECK_SELECT_COLUMNS}
-         FROM checks
-         WHERE status = 'down'
-         ORDER BY status_changed_at DESC, updated_at DESC
-         LIMIT ?`,
-      )
-      .bind(DASHBOARD_LIST_LIMIT)
-      .all<CheckRow>();
-
-    const { results: upcomingRows } = yield* db
-      .prepare(
-        `SELECT ${CHECK_SELECT_COLUMNS}
-         FROM checks
-         WHERE next_deadline_at IS NOT NULL
-           AND status IN ('up', 'grace')
-         ORDER BY next_deadline_at ASC
-         LIMIT ?`,
-      )
-      .bind(DASHBOARD_LIST_LIMIT)
-      .all<CheckRow>();
-
     const checkIdsToHydrate = Array.from(
       new Set([...downRows.map((row) => row.id), ...upcomingRows.map((row) => row.id)]),
     );
     const channelMap = yield* fetchChannelIdsMap(db, checkIdsToHydrate);
-
-    const { results: notificationRows } = yield* db
-      .prepare(
-        `SELECT id, check_id, channel_id, event, status, created_at, last_attempt_at, sent_at, error
-         FROM notifications
-         ORDER BY created_at DESC, id DESC
-         LIMIT ?`,
-      )
-      .bind(DASHBOARD_LIST_LIMIT)
-      .all<NotificationRow>();
 
     const summaryCounts: CheckStatusCounts = {
       total,
@@ -946,30 +953,32 @@ export const getRunHistories = <R>(
   limit: number = DEFAULT_RUN_HISTORY_LIMIT,
 ): Effect.Effect<RunHistoryResponse, never, R> =>
   Effect.gen(function* () {
-    const { results: checkRows } = yield* db
-      .prepare("SELECT id, status, status_changed_at FROM checks ORDER BY id")
-      .all<{
-        readonly id: string;
-        readonly status: CheckStatus;
-        readonly status_changed_at: string;
-      }>();
-
-    const { results: pingRows } = yield* db
-      .prepare(
-        `SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at
-         FROM (
-           SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at, id,
-                  ROW_NUMBER() OVER (
-                    PARTITION BY check_id ORDER BY received_at DESC, id DESC
-                  ) AS run_rank
-           FROM pings
-           WHERE kind <> 'start'
-         )
-         WHERE run_rank <= ?
-         ORDER BY check_id, received_at ASC, id ASC`,
-      )
-      .bind(limit + 1)
-      .all<RunPingRow>();
+    const [{ results: checkRows }, { results: pingRows }] = yield* Effect.all(
+      [
+        db.prepare("SELECT id, status, status_changed_at FROM checks ORDER BY id").all<{
+          readonly id: string;
+          readonly status: CheckStatus;
+          readonly status_changed_at: string;
+        }>(),
+        db
+          .prepare(
+            `SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at
+             FROM (
+               SELECT check_id, kind, exit_code, duration_ms, prior_status, received_at, id,
+                      ROW_NUMBER() OVER (
+                        PARTITION BY check_id ORDER BY received_at DESC, id DESC
+                      ) AS run_rank
+               FROM pings
+               WHERE kind <> 'start'
+             )
+             WHERE run_rank <= ?
+             ORDER BY check_id, received_at ASC, id ASC`,
+          )
+          .bind(limit + 1)
+          .all<RunPingRow>(),
+      ],
+      { concurrency: "unbounded" },
+    );
 
     const pingsByCheck = new Map<string, Array<RunPingRow>>();
     for (const row of pingRows) {
