@@ -9,6 +9,7 @@ import { formatApiError } from "../lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
   BOARD_STATUS_ORDER,
+  BOARD_STATUS_TEXT,
   buildBoardRemark,
   buildDocumentTitle,
   formatDueClock,
@@ -18,14 +19,6 @@ import { formatScheduleSummary } from "../lib/format.ts";
 
 const BOARD_REFRESH_MS = 30_000;
 const NAME_TILES = 18;
-
-const STATUS_TEXT: Record<CheckStatus, string> = {
-  up: "text-board-green",
-  grace: "text-board-amber",
-  down: "text-board-red",
-  new: "text-board-blue",
-  paused: "text-board-grey",
-};
 
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)_68px_minmax(160px,0.8fr)] sm:items-center sm:gap-x-4 lg:grid-cols-[110px_minmax(0,1fr)_68px_112px_minmax(160px,0.8fr)]";
@@ -95,7 +88,7 @@ function BoardRow({
         <SplitFlap
           text={BOARD_STATUS_LABELS[check.status]}
           width={8}
-          className={STATUS_TEXT[check.status]}
+          className={BOARD_STATUS_TEXT[check.status]}
         />
       </div>
 
@@ -256,7 +249,7 @@ export function ChecksOverviewView({
                     : "text-board-dim hover:text-board-ink"
                 }`}
               >
-                <b className={`font-bold ${STATUS_TEXT[status]}`}>{count}</b>{" "}
+                <b className={`font-bold ${BOARD_STATUS_TEXT[status]}`}>{count}</b>{" "}
                 {status === "up" ? "HOME" : BOARD_STATUS_LABELS[status]}
               </button>
             );

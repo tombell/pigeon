@@ -1,4 +1,4 @@
-import type { Check, CheckStatus, RunHistoryEntry, RunOutcome } from "@pigeon/contract";
+import type { Check, CheckStatus, Ping, RunHistoryEntry, RunOutcome } from "@pigeon/contract";
 
 import { formatDurationMs, formatRelativeTime, formatTimestamp } from "./format.ts";
 
@@ -11,6 +11,15 @@ export const BOARD_STATUS_LABELS: Record<CheckStatus, string> = {
   down: "MISSING",
   new: "AWAITING",
   paused: "GROUNDED",
+};
+
+/** Text colour classes for each status on the board. */
+export const BOARD_STATUS_TEXT: Record<CheckStatus, string> = {
+  up: "text-board-green",
+  grace: "text-board-amber",
+  down: "text-board-red",
+  new: "text-board-blue",
+  paused: "text-board-grey",
 };
 
 /** Most urgent first, matching how a board lists problems at the top. */
@@ -152,4 +161,29 @@ export const summarizeRuns = (runs: ReadonlyArray<RunHistoryEntry>): string => {
     return count > 0 ? [`${count} ${RUN_OUTCOME_LABELS[outcome].toLowerCase()}`] : [];
   });
   return `Last ${runs.length} runs: ${counts.join(", ")}`;
+};
+
+export type PingEventTone = "arrived" | "departed" | "failed";
+
+export interface PingEventDescription {
+  readonly label: string;
+  readonly tone: PingEventTone;
+}
+
+/**
+ * Flight-log wording for a ping: a start departs, a success or exit 0 arrives, anything else fails.
+ */
+export const describePingEvent = (ping: Pick<Ping, "kind" | "exitCode">): PingEventDescription => {
+  switch (ping.kind) {
+    case "start":
+      return { label: "DEPARTED", tone: "departed" };
+    case "success":
+      return { label: "ARRIVED", tone: "arrived" };
+    case "fail":
+      return { label: "FAILED", tone: "failed" };
+    case "exit_code":
+      return ping.exitCode === 0
+        ? { label: "ARRIVED", tone: "arrived" }
+        : { label: `EXIT ${ping.exitCode ?? "?"}`, tone: "failed" };
+  }
 };
