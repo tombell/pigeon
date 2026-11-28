@@ -1,4 +1,4 @@
-import type { CheckSchedule, CheckStatus, PingKind, WebhookPreset } from "./schemas.ts";
+import type { CheckSchedule, WebhookPreset } from "./schemas.ts";
 
 /**
  * Formats a duration in seconds into a concise human-readable label (e.g. `1h 30m`, `5m`, `45s`).
@@ -112,21 +112,6 @@ export const formatScheduleSummary = (schedule: CheckSchedule): string => {
     return `Every ${formatSeconds(schedule.periodSeconds)} · ${formatSeconds(schedule.graceSeconds)} grace`;
   }
   return `${schedule.cronExpr} (${schedule.timezone}) · ${formatSeconds(schedule.graceSeconds)} grace`;
-};
-
-export const STATUS_LABELS: Record<CheckStatus, string> = {
-  new: "New",
-  up: "Up",
-  grace: "Grace",
-  down: "Down",
-  paused: "Paused",
-};
-
-export const PING_KIND_LABELS: Record<PingKind, string> = {
-  success: "Success",
-  start: "Start",
-  fail: "Fail",
-  exit_code: "Exit code",
 };
 
 export const WEBHOOK_PRESET_LABELS: Record<WebhookPreset, string> = {

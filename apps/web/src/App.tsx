@@ -43,7 +43,7 @@ export function App() {
 
   if (session.kind === "loading") {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 text-center text-sm text-slate-400">
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 text-center text-sm text-board-dim">
         Loading Pigeon...
       </main>
     );
@@ -60,8 +60,8 @@ export function App() {
       )}
 
       {readySession && !readySession.authenticated ? (
-        <section className="mx-auto max-w-lg rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-200">
-          <h1 className="text-base font-semibold text-amber-100">Authentication required</h1>
+        <section className="mx-auto max-w-lg rounded-2xl border border-board-amber/30 bg-board-amber/10 p-6 text-sm text-board-amber">
+          <h1 className="text-base font-semibold text-board-amber">Authentication required</h1>
           <p className="mt-2 leading-6">
             {readySession.mode === "access"
               ? "Cloudflare Access authentication is required to view and manage checks. Ensure you are accessing Pigeon through your Cloudflare Access-protected hostname."
