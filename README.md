@@ -38,22 +38,23 @@ pnpm install
 cp .env.example .env
 ```
 
-### 2. Local development (`alchemy dev`)
-
-Build the frontend assets once (or run Vite in watch mode in another terminal) and start Alchemy's local dev loop:
+### 2. Local development
 
 ```bash
 pnpm build
 pnpm dev
 ```
 
-`pnpm dev` (`alchemy dev`) runs locally with zero Cloudflare credentials:
+`pnpm dev` runs two processes in parallel with zero Cloudflare credentials:
 
-- Boots the Effect Worker locally on `workerd`
-- Creates a local D1 SQLite database and applies migrations from `./migrations`
-- Serves the React + Tailwind SPA from `apps/web/dist` with `/api/*` and `/ping/*` routed Worker-first
-- Registers the `* * * * *` Cron Trigger listener
-- Simulates outbound emails from `Cloudflare.Email.Send` as `.eml` files under `.alchemy/local/email`
+- `dev:api` (`alchemy dev`) boots the Effect Worker locally on `workerd` at `http://localhost:1337`
+  - Creates a local D1 SQLite database and applies migrations from `./migrations`
+  - Serves the built SPA from `apps/web/dist` with `/api/*` and `/ping/*` routed Worker-first
+  - Registers the `* * * * *` Cron Trigger listener
+  - Simulates outbound emails from `Cloudflare.Email.Send` as `.eml` files under `.alchemy/local/email`
+- `dev:web` runs the Vite dev server at `http://localhost:5173` with hot module reloading, proxying `/api/*` and `/ping/*` to the Worker. Set `PIGEON_DEV_WORKER_URL` if the Worker runs on another port.
+
+Open `http://localhost:5173` while working on the frontend. `pnpm build` is only needed so the Worker on port 1337 has assets to serve.
 
 ### 3. One-command deploy
 

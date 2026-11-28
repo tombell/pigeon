@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "alchemy dev",
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:api": "alchemy dev",
+    "dev:web": "pnpm --filter @pigeon/web dev",
     "deploy": "pnpm build && alchemy deploy",
     "destroy": "alchemy destroy",
     "build": "pnpm --filter @pigeon/web build",
