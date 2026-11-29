@@ -38,6 +38,13 @@ const workerProps: Cloudflare.Workers.WorkerProps = {
     // /assets/* reachable unauthenticated for the fallback login page.
     runWorkerFirst: ["/*", "!/assets/*"],
   },
+  // Passing `observability` replaces Alchemy's default, so keep the default
+  // logs settings alongside Workers Issues.
+  observability: {
+    enabled: true,
+    logs: { enabled: true, invocationLogs: true },
+    issues: { enabled: true },
+  },
 };
 if (process.env.PIGEON_DOMAIN) {
   workerProps.domain = { name: process.env.PIGEON_DOMAIN };
