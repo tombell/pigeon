@@ -102,6 +102,7 @@ pnpm destroy
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `PIGEON_ALERT_EMAIL`                             | Primary verified destination for alerts; also seeds a default email channel when checks have no channels linked |
 | `PIGEON_FROM_EMAIL`                              | Sender address on your Cloudflare zone (e.g. `alerts@example.com`)                                              |
+| `PIGEON_ISSUE_EMAIL`                             | Where Cloudflare emails Workers Issues for the Pigeon Worker itself; defaults to `PIGEON_ALERT_EMAIL`           |
 | `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN`           | Public base URL used in alert links                                                                             |
 | `PIGEON_AUTH_MODE`                               | `access` (recommended) or `password`                                                                            |
 | `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_AUD` | Required when `PIGEON_AUTH_MODE=access`                                                                         |
