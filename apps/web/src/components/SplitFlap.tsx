@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { toTileText } from "../lib/board.ts";
+import { toTileText } from "#lib/board.ts";
 
 const FLAP_CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-";
 const FLAP_INTERVAL_MS = 55;

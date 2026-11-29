@@ -1,20 +1,20 @@
 import { useStore } from "@nanostores/preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
-import { BoardClock } from "../components/board/BoardClock.tsx";
-import { BOARD_ROW_GRID, BoardRow } from "../components/board/BoardRow.tsx";
-import { RunLegend } from "../components/board/RunLegend.tsx";
-import { ErrorBanner } from "../components/ErrorBanner.tsx";
-import { formatApiError } from "../lib/api.ts";
+import { BoardClock } from "#components/board/BoardClock.tsx";
+import { BOARD_ROW_GRID, BoardRow } from "#components/board/BoardRow.tsx";
+import { RunLegend } from "#components/board/RunLegend.tsx";
+import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { formatApiError } from "#lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
   BOARD_STATUS_ORDER,
   BOARD_STATUS_TEXT,
   buildDocumentTitle,
   sortChecksForBoard,
-} from "../lib/board.ts";
-import { navigate, paths } from "../lib/router.ts";
-import type { CheckListFilters, CheckStatus } from "../lib/schemas.ts";
+} from "#lib/board.ts";
+import { navigate, paths } from "#lib/router.ts";
+import type { CheckListFilters, CheckStatus } from "#lib/schemas.ts";
 import {
   $checkList,
   $checkListFilters,
@@ -24,8 +24,8 @@ import {
   keyPrefixes,
   overviewSearch,
   revalidateKeys,
-} from "../lib/stores.ts";
-import { useDebouncedValue } from "../lib/useDebouncedValue.ts";
+} from "#lib/stores.ts";
+import { useDebouncedValue } from "#lib/useDebouncedValue.ts";
 
 const SEARCH_DEBOUNCE_MS = 300;
 

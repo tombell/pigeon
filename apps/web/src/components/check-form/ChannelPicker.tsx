@@ -1,5 +1,5 @@
-import { WEBHOOK_PRESET_LABELS } from "../../lib/format.ts";
-import type { Channel } from "../../lib/schemas.ts";
+import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
+import type { Channel } from "#lib/schemas.ts";
 
 /** Checkbox list of notification channels that should receive a check's alerts. */
 export function ChannelPicker({

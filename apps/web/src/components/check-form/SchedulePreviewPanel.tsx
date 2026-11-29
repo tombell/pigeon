@@ -1,6 +1,6 @@
-import type { ApiCallError } from "../../lib/api.ts";
-import { formatTimestamp } from "../../lib/format.ts";
-import type { SchedulePreviewState } from "../../lib/useSchedulePreview.ts";
+import type { ApiCallError } from "#lib/api.ts";
+import { formatTimestamp } from "#lib/format.ts";
+import type { SchedulePreviewState } from "#lib/useSchedulePreview.ts";
 
 /**
  * Next expected pings and grace deadlines for the schedule being edited, or why there are none.

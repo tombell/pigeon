@@ -7,7 +7,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import type { DbClient } from "../db.ts";
+import type { DbClient } from "#src/db.ts";
+
 import { resolveChannelsForCheck } from "./channels.ts";
 import {
   formatEmailMessage,

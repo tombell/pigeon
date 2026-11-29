@@ -1,6 +1,6 @@
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
-import type { CheckFormValidation, CheckFormValues } from "../../lib/schedule.ts";
+import type { CheckFormValidation, CheckFormValues } from "#lib/schedule.ts";
 
 /** Name, description, and tags of the check being edited. */
 export function BasicsSection({

@@ -1,5 +1,6 @@
-import { paths } from "../../lib/router.ts";
-import type { Channel } from "../../lib/schemas.ts";
+import { paths } from "#lib/router.ts";
+import type { Channel } from "#lib/schemas.ts";
+
 import { ChannelPicker } from "./ChannelPicker.tsx";
 
 /** Which notification channels receive this check's alerts, with a link to manage them. */

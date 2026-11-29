@@ -1,7 +1,8 @@
 import type { NotificationEvent, WebhookPreset } from "@pigeon/contract";
 import { SERVICE_NAME } from "@pigeon/core";
 
-import { truncateUtf8 } from "../utf8.ts";
+import { truncateUtf8 } from "#src/utf8.ts";
+
 import type { GenericWebhookPayload, NotificationCheckContext } from "./types.ts";
 
 export const MAX_NOTIFICATION_ERROR_BYTES = 2048;

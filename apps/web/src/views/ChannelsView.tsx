@@ -2,17 +2,17 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
-import type { TestOutcome } from "../components/channels/ChannelCard.tsx";
-import { ChannelCard } from "../components/channels/ChannelCard.tsx";
-import { ChannelForm } from "../components/channels/ChannelForm.tsx";
-import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
-import { ErrorBanner } from "../components/ErrorBanner.tsx";
-import { formatApiError } from "../lib/api.ts";
-import type { ChannelFormState } from "../lib/channel-form.ts";
-import { formFromChannel, makeEmptyForm, validateChannelForm } from "../lib/channel-form.ts";
-import { formatTimestamp } from "../lib/format.ts";
-import type { Channel } from "../lib/schemas.ts";
-import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "../lib/stores.ts";
+import type { TestOutcome } from "#components/channels/ChannelCard.tsx";
+import { ChannelCard } from "#components/channels/ChannelCard.tsx";
+import { ChannelForm } from "#components/channels/ChannelForm.tsx";
+import { ConfirmDialog } from "#components/ConfirmDialog.tsx";
+import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { formatApiError } from "#lib/api.ts";
+import type { ChannelFormState } from "#lib/channel-form.ts";
+import { formFromChannel, makeEmptyForm, validateChannelForm } from "#lib/channel-form.ts";
+import { formatTimestamp } from "#lib/format.ts";
+import type { Channel } from "#lib/schemas.ts";
+import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "#lib/stores.ts";
 
 const triggerRefresh = () => revalidateKeys(keyPrefixes.channels);
 

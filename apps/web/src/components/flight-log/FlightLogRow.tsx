@@ -1,9 +1,9 @@
 import { useState } from "preact/hooks";
 
-import type { PingEventTone } from "../../lib/board.ts";
-import { describePingEvent } from "../../lib/board.ts";
-import { formatDurationMs, formatRelativeTime, formatTimestamp, pad2 } from "../../lib/format.ts";
-import type { Ping } from "../../lib/schemas.ts";
+import type { PingEventTone } from "#lib/board.ts";
+import { describePingEvent } from "#lib/board.ts";
+import { formatDurationMs, formatRelativeTime, formatTimestamp, pad2 } from "#lib/format.ts";
+import type { Ping } from "#lib/schemas.ts";
 
 const EVENT_TEXT: Record<PingEventTone, string> = {
   arrived: "text-board-green",

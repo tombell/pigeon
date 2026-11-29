@@ -1,5 +1,5 @@
-import { WEBHOOK_PRESET_LABELS } from "../../lib/format.ts";
-import type { Channel } from "../../lib/schemas.ts";
+import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
+import type { Channel } from "#lib/schemas.ts";
 
 export type TestOutcome =
   | { readonly kind: "idle" }

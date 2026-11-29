@@ -1,13 +1,14 @@
+import { SplitFlap } from "#components/SplitFlap.tsx";
 import {
   BOARD_STATUS_LABELS,
   BOARD_STATUS_TEXT,
   buildBoardRemark,
   formatDueClock,
-} from "../../lib/board.ts";
-import { formatScheduleSummary } from "../../lib/format.ts";
-import { paths } from "../../lib/router.ts";
-import type { Check, RunHistoryEntry } from "../../lib/schemas.ts";
-import { SplitFlap } from "../SplitFlap.tsx";
+} from "#lib/board.ts";
+import { formatScheduleSummary } from "#lib/format.ts";
+import { paths } from "#lib/router.ts";
+import type { Check, RunHistoryEntry } from "#lib/schemas.ts";
+
 import { RunStrip } from "./RunStrip.tsx";
 
 const NAME_TILES = 18;

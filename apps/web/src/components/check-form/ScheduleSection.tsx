@@ -1,9 +1,10 @@
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
-import type { ApiCallError } from "../../lib/api.ts";
-import type { CheckFormValidation, CheckFormValues, DurationUnit } from "../../lib/schedule.ts";
-import { COMMON_TIMEZONES, parseDurationUnit } from "../../lib/schedule.ts";
-import type { SchedulePreviewState } from "../../lib/useSchedulePreview.ts";
+import type { ApiCallError } from "#lib/api.ts";
+import type { CheckFormValidation, CheckFormValues, DurationUnit } from "#lib/schedule.ts";
+import { COMMON_TIMEZONES, parseDurationUnit } from "#lib/schedule.ts";
+import type { SchedulePreviewState } from "#lib/useSchedulePreview.ts";
+
 import { SchedulePreviewPanel } from "./SchedulePreviewPanel.tsx";
 
 const PERIOD_PRESETS: ReadonlyArray<{

@@ -12,9 +12,10 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
-import { makePigeonHttpLayer } from "../api.ts";
-import { createSessionToken } from "../auth/index.ts";
-import { makeSqliteDbClient, openMigratedDb } from "../test-db.ts";
+import { makePigeonHttpLayer } from "#src/api.ts";
+import { createSessionToken } from "#src/auth/index.ts";
+import { makeSqliteDbClient, openMigratedDb } from "#src/test-db.ts";
+
 import { DEFAULT_EMAIL_CHANNEL_ID, createChannel, makeNotifier, updateChannel } from "./index.ts";
 import type { EmailTransport, NotificationCheckContext } from "./index.ts";
 

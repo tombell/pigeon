@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 
-import type { SessionResponse } from "../lib/auth.ts";
-import { logoutSession } from "../lib/auth.ts";
-import type { AppPage } from "../lib/router.ts";
-import { paths } from "../lib/router.ts";
+import type { SessionResponse } from "#lib/auth.ts";
+import { logoutSession } from "#lib/auth.ts";
+import type { AppPage } from "#lib/router.ts";
+import { paths } from "#lib/router.ts";
 
 export function Shell({
   page,

@@ -1,4 +1,4 @@
-import type { RunOutcome } from "../../lib/schemas.ts";
+import type { RunOutcome } from "#lib/schemas.ts";
 
 const CELL_STYLES: Record<RunOutcome | "empty", string> = {
   ok: "bg-board-green/85",

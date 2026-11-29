@@ -8,7 +8,7 @@ import type {
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import type { DbClient } from "../db.ts";
+import type { DbClient } from "#src/db.ts";
 
 const decodeChannelIdSync = Schema.decodeUnknownSync(ChannelId);
 

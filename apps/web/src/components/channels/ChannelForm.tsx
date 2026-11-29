@@ -1,10 +1,10 @@
 import type { TargetedSubmitEvent } from "preact";
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
-import type { ChannelFormState } from "../../lib/channel-form.ts";
-import { WEBHOOK_PRESET_LABELS } from "../../lib/format.ts";
-import type { WebhookPreset } from "../../lib/schemas.ts";
-import { ErrorBanner } from "../ErrorBanner.tsx";
+import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import type { ChannelFormState } from "#lib/channel-form.ts";
+import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
+import type { WebhookPreset } from "#lib/schemas.ts";
 
 const WEBHOOK_PRESETS: ReadonlyArray<WebhookPreset> = ["discord", "slack", "ntfy", "generic"];
 

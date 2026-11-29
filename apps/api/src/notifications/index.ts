@@ -10,7 +10,7 @@ export {
   rowToChannel,
   updateChannel,
 } from "./channels.ts";
-export type { DbClient, DbPreparedStatement, DbResult } from "../db.ts";
+export type { DbClient, DbPreparedStatement, DbResult } from "#src/db.ts";
 export {
   MAX_NOTIFICATION_ERROR_BYTES,
   MAX_PING_SNIPPET_CHARS,

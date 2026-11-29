@@ -1,4 +1,5 @@
-import type { RunOutcome } from "../../lib/schemas.ts";
+import type { RunOutcome } from "#lib/schemas.ts";
+
 import { RunCell } from "./RunCell.tsx";
 
 /** Key for the run strip colours, shown under the board. */

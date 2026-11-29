@@ -1,7 +1,7 @@
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
-import { getSafeNextPath, submitPasswordLogin } from "../lib/auth.ts";
+import { getSafeNextPath, submitPasswordLogin } from "#lib/auth.ts";
 
 export function LoginView() {
   const [password, setPassword] = useState("");

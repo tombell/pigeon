@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { copyTextToClipboard } from "../lib/format.ts";
+import { copyTextToClipboard } from "#lib/format.ts";
 
 /** Amber copy-to-clipboard button that briefly confirms with COPIED. */
 export function CopyButton({ text, label }: { readonly text: string; readonly label: string }) {

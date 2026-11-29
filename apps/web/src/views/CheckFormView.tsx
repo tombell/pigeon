@@ -2,17 +2,17 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useMemo, useState } from "preact/hooks";
 
-import { BasicsSection } from "../components/check-form/BasicsSection.tsx";
-import { ChannelsSection } from "../components/check-form/ChannelsSection.tsx";
-import { ScheduleSection } from "../components/check-form/ScheduleSection.tsx";
-import { ErrorBanner } from "../components/ErrorBanner.tsx";
-import { formatApiError } from "../lib/api.ts";
-import { navigate, paths } from "../lib/router.ts";
-import type { CheckFormValues } from "../lib/schedule.ts";
-import { detectLocalTimezone, splitDuration, validateCheckForm } from "../lib/schedule.ts";
-import type { Channel, Check } from "../lib/schemas.ts";
-import { $channels, $currentCheck, api, revalidateCheckData } from "../lib/stores.ts";
-import { useSchedulePreview } from "../lib/useSchedulePreview.ts";
+import { BasicsSection } from "#components/check-form/BasicsSection.tsx";
+import { ChannelsSection } from "#components/check-form/ChannelsSection.tsx";
+import { ScheduleSection } from "#components/check-form/ScheduleSection.tsx";
+import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { formatApiError } from "#lib/api.ts";
+import { navigate, paths } from "#lib/router.ts";
+import type { CheckFormValues } from "#lib/schedule.ts";
+import { detectLocalTimezone, splitDuration, validateCheckForm } from "#lib/schedule.ts";
+import type { Channel, Check } from "#lib/schemas.ts";
+import { $channels, $currentCheck, api, revalidateCheckData } from "#lib/stores.ts";
+import { useSchedulePreview } from "#lib/useSchedulePreview.ts";
 
 const makeDefaultValues = (): CheckFormValues => ({
   name: "",

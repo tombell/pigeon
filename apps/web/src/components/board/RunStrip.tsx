@@ -1,6 +1,7 @@
-import { describeRun, summarizeRuns } from "../../lib/board.ts";
-import type { RunHistoryEntry } from "../../lib/schemas.ts";
-import { RUN_HISTORY_LENGTH } from "../../lib/stores.ts";
+import { describeRun, summarizeRuns } from "#lib/board.ts";
+import type { RunHistoryEntry } from "#lib/schemas.ts";
+import { RUN_HISTORY_LENGTH } from "#lib/stores.ts";
+
 import { RunCell } from "./RunCell.tsx";
 
 /**

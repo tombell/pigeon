@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { pad2 } from "../../lib/format.ts";
+import { pad2 } from "#lib/format.ts";
 
 /** Ticking local-time clock in the board header. */
 export function BoardClock() {

@@ -1,28 +1,28 @@
 import { useStore } from "@nanostores/preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
-import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
-import { CopyButton } from "../components/CopyButton.tsx";
-import { ErrorBanner } from "../components/ErrorBanner.tsx";
-import { FlightLogRow } from "../components/flight-log/FlightLogRow.tsx";
-import { GateCell } from "../components/flight-log/GateCell.tsx";
-import { SplitFlap } from "../components/SplitFlap.tsx";
-import { formatApiError } from "../lib/api.ts";
-import { BOARD_STATUS_LABELS, BOARD_STATUS_TEXT } from "../lib/board.ts";
+import { ConfirmDialog } from "#components/ConfirmDialog.tsx";
+import { CopyButton } from "#components/CopyButton.tsx";
+import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { FlightLogRow } from "#components/flight-log/FlightLogRow.tsx";
+import { GateCell } from "#components/flight-log/GateCell.tsx";
+import { SplitFlap } from "#components/SplitFlap.tsx";
+import { formatApiError } from "#lib/api.ts";
+import { BOARD_STATUS_LABELS, BOARD_STATUS_TEXT } from "#lib/board.ts";
 import {
   formatRelativeTime,
   formatSeconds,
   formatTimestamp,
   WEBHOOK_PRESET_LABELS,
-} from "../lib/format.ts";
-import { navigate, paths } from "../lib/router.ts";
-import type { Ping, PingKind } from "../lib/schemas.ts";
+} from "#lib/format.ts";
+import { navigate, paths } from "#lib/router.ts";
+import type { Ping, PingKind } from "#lib/schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
   buildPingUrls,
   buildSystemdSnippet,
-} from "../lib/snippets.ts";
+} from "#lib/snippets.ts";
 import {
   $channels,
   $currentCheck,
@@ -34,7 +34,7 @@ import {
   keyPrefixes,
   PING_PAGE_SIZE,
   revalidateKeys,
-} from "../lib/stores.ts";
+} from "#lib/stores.ts";
 
 type SnippetTab = "curl" | "crontab" | "systemd";
 
