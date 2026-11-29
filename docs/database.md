@@ -1,6 +1,6 @@
 # Database schema & migrations
 
-D1 SQLite migrations live as forward-only numbered `.sql` files in [`migrations/`](../migrations) and are applied automatically by Alchemy during `pnpm dev` and `pnpm deploy`:
+D1 SQLite migrations live as forward-only numbered `.sql` files in [`migrations/`](../migrations) and are applied automatically by Alchemy during `pnpm dev` and `pnpm run deploy`:
 
 - `0001_initial.sql` — `_pigeon_meta` schema metadata table.
 - `0002_core_schema.sql` — core domain tables (`checks`, `pings`, `channels`, `check_channels`, `notifications`) and indexes.

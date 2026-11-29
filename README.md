@@ -79,7 +79,7 @@ Set `ALCHEMY_STAGE` so every deploy targets the same stage; it otherwise default
 Sign in with `pnpm exec alchemy login`, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`, then:
 
 ```bash
-pnpm deploy
+pnpm run deploy
 ```
 
 This builds the web app and runs `alchemy deploy`, which shows the plan and asks for approval. In a non-interactive shell (CI, scripts), pass `--yes`: `pnpm build && pnpm exec alchemy deploy --yes`.
