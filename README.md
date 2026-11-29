@@ -53,13 +53,42 @@ Open `http://localhost:5173` while working on the dashboard. Create a check and 
 
 ### Deploy
 
-Sign in with `pnpm exec alchemy login`, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`. Configure alerts and auth (see below), then:
+Alchemy provisions the Worker, D1 database, migrations, static assets, email binding, cron trigger, and (when `PIGEON_DOMAIN` is set) the custom domain and its DNS record. A few things must exist in your Cloudflare account first:
+
+1. **A zone** (a domain on Cloudflare) if you want email alerts, a custom hostname, or Cloudflare Access. Without one, Pigeon deploys to `*.workers.dev` and you should use password auth and webhook alerts.
+2. **Email Routing** enabled on that zone, with each alert inbox verified as a destination address. See [Email](#email-cloudflare-email-sending).
+3. **Access applications** for the dashboard and a `/ping/*` bypass, if you use `PIGEON_AUTH_MODE=access`. See [Cloudflare Access](#cloudflare-access-recommended).
+
+Then fill in `.env`. A typical production setup:
+
+```bash
+PIGEON_DOMAIN=pigeon.example.com
+PIGEON_FROM_EMAIL=alerts@example.com
+PIGEON_ALERT_EMAIL=you@example.com
+
+PIGEON_AUTH_MODE=access
+PIGEON_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
+PIGEON_ACCESS_AUD=<application-aud-tag>
+PIGEON_ACCESS_ALLOWED_EMAILS=you@example.com
+
+ALCHEMY_STAGE=prod
+```
+
+Set `ALCHEMY_STAGE` so every deploy targets the same stage; it otherwise defaults to your local username. `alchemy.run.ts` loads `.env` before evaluating the stack, and variables already set in your shell take precedence.
+
+Sign in with `pnpm exec alchemy login`, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`, then:
 
 ```bash
 pnpm deploy
 ```
 
-This builds the web app and runs `alchemy deploy`, provisioning D1, migrations, assets, email binding, and the cron trigger.
+This builds the web app and runs `alchemy deploy`, which shows the plan and asks for approval. In a non-interactive shell (CI, scripts), pass `--yes`: `pnpm build && pnpm exec alchemy deploy --yes`.
+
+After deploying, check that:
+
+- The dashboard URL redirects to your Access login (or `/login` in password mode).
+- `curl https://pigeon.example.com/ping/<PING_KEY>` succeeds without authentication.
+- **Test** on an email or webhook channel delivers an alert.
 
 Teardown:
 
