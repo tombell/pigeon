@@ -2,6 +2,7 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
+import { BoardPanel } from "#components/BoardPanel.tsx";
 import { Button } from "#components/Button.tsx";
 import type { TestOutcome } from "#components/channels/ChannelCard.tsx";
 import { ChannelCard } from "#components/channels/ChannelCard.tsx";
@@ -129,7 +130,11 @@ export function ChannelsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <BoardPanel
+      aria-label="Notification channels"
+      padding="board"
+      className="font-board text-board-ink"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
@@ -150,27 +155,33 @@ export function ChannelsView() {
         </Button>
       </div>
 
-      {error && <ErrorBanner message={error} onRetry={handleRefresh} />}
+      {error && (
+        <div className="mt-5">
+          <ErrorBanner message={error} onRetry={handleRefresh} />
+        </div>
+      )}
 
       {formOpen && (
-        <ChannelForm
-          form={form}
-          setForm={setForm}
-          error={formError}
-          saving={saving}
-          onSubmit={(event) => {
-            void handleSave(event);
-          }}
-          onClose={() => setFormOpen(false)}
-        />
+        <div className="mt-5">
+          <ChannelForm
+            form={form}
+            setForm={setForm}
+            error={formError}
+            saving={saving}
+            onSubmit={(event) => {
+              void handleSave(event);
+            }}
+            onClose={() => setFormOpen(false)}
+          />
+        </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-board-edge bg-board p-12 text-center text-sm tracking-[0.16em] text-board-dim uppercase">
+        <p className="py-12 text-center text-sm tracking-[0.16em] text-board-dim uppercase">
           Loading channels…
-        </div>
+        </p>
       ) : channels.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-board-edge bg-board p-12 text-center">
+        <div className="mt-5 border-t border-board-edge py-12 text-center">
           <h2 className="text-base font-bold tracking-[0.18em] text-board-ink uppercase">
             No notification channels yet
           </h2>
@@ -183,7 +194,7 @@ export function ChannelsView() {
           </Button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="mt-5 divide-y divide-board-row border-t border-board-edge">
           {channels.map((channel) => (
             <ChannelCard
               key={channel.id}
@@ -218,6 +229,6 @@ export function ChannelsView() {
           void handleDelete();
         }}
       />
-    </div>
+    </BoardPanel>
   );
 }

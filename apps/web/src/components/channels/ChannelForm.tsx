@@ -1,7 +1,6 @@
 import type { TargetedSubmitEvent } from "preact";
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
-import { BOARD_PANEL_CLASS } from "#components/BoardPanel.tsx";
 import { Button } from "#components/Button.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { FIELD_INPUT_CLASS, FormField } from "#components/FormField.tsx";
@@ -35,7 +34,11 @@ export function ChannelForm({
   readonly onClose: () => void;
 }) {
   return (
-    <form onSubmit={onSubmit} noValidate className={`${BOARD_PANEL_CLASS} space-y-5 p-5 sm:p-6`}>
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="space-y-5 rounded-md border border-board-edge bg-board-deep/40 p-5"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">
           {form.editingId ? "Edit channel" : "New notification channel"}

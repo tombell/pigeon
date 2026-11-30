@@ -1,4 +1,3 @@
-import { BoardPanel } from "#components/BoardPanel.tsx";
 import { Button } from "#components/Button.tsx";
 import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
 import type { Channel } from "#lib/schemas.ts";
@@ -28,7 +27,7 @@ export function ChannelCard({
   readonly onDelete: () => void;
 }) {
   return (
-    <BoardPanel as="article">
+    <article className="rounded px-2 py-4 transition hover:bg-board-hover">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -86,6 +85,6 @@ export function ChannelCard({
           </Button>
         </div>
       </div>
-    </BoardPanel>
+    </article>
   );
 }
