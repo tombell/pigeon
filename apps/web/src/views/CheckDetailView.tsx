@@ -50,7 +50,7 @@ const NAME_TILES = 18;
 const DEFAULT_EMAIL_CHANNEL_ID = "chn_default_email";
 
 const BOARD_BUTTON =
-  "rounded border border-board-edge px-2.5 py-1 text-[10.5px] tracking-[0.16em] text-board-ink transition hover:border-board-faint disabled:opacity-50";
+  "rounded border border-board-edge px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-ink transition hover:border-board-faint disabled:opacity-50";
 
 const setKindFilter = (kind: PingKind | "all") => $pingKindFilter.set(kind);
 
@@ -166,7 +166,7 @@ export function CheckDetailView({
 
   if (loading && !check) {
     return (
-      <p className="py-10 text-center font-board text-xs tracking-[0.16em] text-board-dim">
+      <p className="py-12 text-center font-board text-sm tracking-[0.16em] text-board-dim">
         CONTACTING THE LOFT…
       </p>
     );
@@ -202,18 +202,20 @@ export function CheckDetailView({
   return (
     <section
       aria-label={`Flight log for ${check.name}`}
-      className="rounded-xl border border-board-edge bg-board p-4 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-5"
+      className="rounded-xl border border-board-edge bg-board p-5 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <a
             href={paths.overview()}
-            className="inline-block text-[10.5px] tracking-[0.2em] text-board-dim transition hover:text-board-amber"
+            className="inline-block text-xs tracking-[0.2em] text-board-dim transition hover:text-board-amber"
           >
             ← ARRIVALS
           </a>
-          <h1 className="mt-2 text-xs tracking-[0.26em] text-board-amber">FLIGHT LOG</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="mt-2.5 text-sm font-bold tracking-[0.26em] text-board-amber">
+            FLIGHT LOG
+          </h1>
+          <div className="mt-2.5 flex flex-wrap items-center gap-3.5">
             <SplitFlap
               text={check.name}
               width={Math.min(NAME_TILES, Math.max(8, check.name.length))}
@@ -225,18 +227,18 @@ export function CheckDetailView({
             />
           </div>
           {check.name.length > NAME_TILES && (
-            <p className="mt-1.5 text-xs text-board-ink">{check.name}</p>
+            <p className="mt-2 text-sm text-board-ink">{check.name}</p>
           )}
           {check.description && (
-            <p className="mt-2 text-xs leading-5 text-board-dim">{check.description}</p>
+            <p className="mt-2.5 text-sm leading-6 text-board-dim">{check.description}</p>
           )}
           {check.tags.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {check.tags.map((tag) => (
                 <a
                   key={tag}
                   href={paths.overview({ tag })}
-                  className="rounded border border-board-edge px-1.5 py-0.5 text-[10.5px] tracking-wide text-board-dim transition hover:border-board-amber/40 hover:text-board-amber"
+                  className="rounded border border-board-edge px-2 py-0.5 text-xs tracking-wide text-board-dim transition hover:border-board-amber/40 hover:text-board-amber"
                 >
                   #{tag}
                 </a>
@@ -245,7 +247,7 @@ export function CheckDetailView({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
           <button
             type="button"
             disabled={toggling}
@@ -276,12 +278,12 @@ export function CheckDetailView({
       </div>
 
       {error && (
-        <div className="mt-4">
+        <div className="mt-5">
           <ErrorBanner message={error} onRetry={triggerRefresh} />
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <GateCell
           label="SCHEDULE"
           detail={`grace ${formatSeconds(check.schedule.graceSeconds)}${
@@ -333,27 +335,27 @@ export function CheckDetailView({
         </GateCell>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2 rounded-md border border-board-edge px-3 py-1.5 text-[11.5px]">
-        <span className="text-board-dim">PING</span>
+      <div className="mt-3.5 flex items-center gap-3 rounded-md border border-board-edge px-4 py-2.5 text-sm">
+        <span className="text-xs tracking-[0.16em] text-board-dim">PING</span>
         <code className="min-w-0 flex-1 truncate text-board-ink">{pingUrls.success}</code>
         <CopyButton text={pingUrls.success} label="COPY" />
       </div>
 
-      <details className="group mt-2.5 rounded-md border border-board-edge">
-        <summary className="cursor-pointer list-none px-3 py-2 text-[10.5px] tracking-[0.2em] text-board-dim hover:text-board-ink">
+      <details className="group mt-3.5 rounded-md border border-board-edge">
+        <summary className="cursor-pointer list-none px-4 py-2.5 text-xs tracking-[0.2em] text-board-dim hover:text-board-ink">
           <span className="group-open:hidden">▸</span>
           <span className="hidden group-open:inline">▾</span> INTEGRATION SNIPPETS
         </summary>
-        <div className="border-t border-board-edge p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1">
+        <div className="border-t border-board-edge p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex gap-1.5">
               {(["curl", "crontab", "systemd"] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   aria-pressed={snippetTab === tab}
                   onClick={() => setSnippetTab(tab)}
-                  className={`rounded px-2 py-1 text-[10.5px] tracking-[0.16em] transition ${
+                  className={`rounded px-3 py-1.5 text-xs tracking-[0.16em] transition ${
                     snippetTab === tab
                       ? "bg-board-selected text-board-ink"
                       : "text-board-dim hover:text-board-ink"
@@ -365,22 +367,22 @@ export function CheckDetailView({
             </div>
             <CopyButton text={snippetContent} label="COPY SNIPPET" />
           </div>
-          <pre className="mt-2.5 overflow-x-auto rounded border border-board-edge p-3 text-[11px] leading-6 text-board-ink">
+          <pre className="mt-3 overflow-x-auto rounded border border-board-edge p-3.5 text-xs leading-6 text-board-ink sm:text-[13px]">
             {snippetContent}
           </pre>
         </div>
       </details>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-board-edge pt-4">
-        <h2 className="text-xs tracking-[0.26em] text-board-amber">PING HISTORY</h2>
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-board-edge pt-5">
+        <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber">PING HISTORY</h2>
+        <div className="flex flex-wrap items-center gap-1.5">
           {PING_KIND_FILTERS.map(([kind, label]) => (
             <button
               key={kind}
               type="button"
               aria-pressed={kindFilter === kind}
               onClick={() => setKindFilter(kind)}
-              className={`rounded px-2 py-1 text-[10.5px] tracking-[0.14em] transition ${
+              className={`rounded px-2.5 py-1.5 text-xs tracking-[0.14em] transition ${
                 kindFilter === kind
                   ? "bg-board-selected text-board-ink"
                   : "text-board-dim hover:text-board-ink"
@@ -392,7 +394,7 @@ export function CheckDetailView({
           <button
             type="button"
             onClick={triggerRefresh}
-            className="px-2 py-1 text-[10.5px] tracking-[0.16em] text-board-dim hover:text-board-ink"
+            className="px-2.5 py-1.5 text-xs tracking-[0.16em] text-board-dim hover:text-board-ink"
           >
             REFRESH
           </button>
@@ -401,7 +403,7 @@ export function CheckDetailView({
 
       <div
         aria-hidden="true"
-        className="mt-3 hidden grid-cols-[120px_88px_150px_minmax(0,1fr)] gap-x-3 border-b border-board-edge px-1 pb-1.5 text-[9.5px] tracking-[0.22em] text-board-dim sm:grid"
+        className="mt-4 hidden grid-cols-[144px_108px_176px_minmax(0,1fr)] gap-x-4 border-b border-board-edge px-1.5 pb-2 text-xs tracking-[0.22em] text-board-dim sm:grid"
       >
         <div>TIME</div>
         <div>EVENT</div>
@@ -410,7 +412,7 @@ export function CheckDetailView({
       </div>
 
       {pings.length === 0 ? (
-        <p className="py-8 text-center text-xs tracking-[0.12em] text-board-dim">
+        <p className="py-10 text-center text-sm tracking-[0.12em] text-board-dim">
           {kindFilter === "all"
             ? "NO WORD YET · RUN A SNIPPET ABOVE TO SEND THE FIRST PING"
             : "NO MATCHING PINGS"}
@@ -424,7 +426,7 @@ export function CheckDetailView({
       )}
 
       {nextCursor && (
-        <div className="flex justify-center pt-3">
+        <div className="flex justify-center pt-4">
           <button
             type="button"
             disabled={loadingMore}
