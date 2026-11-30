@@ -69,7 +69,7 @@ export function Shell({
 
             <a
               href={paths.checkNew()}
-              className="rounded-lg bg-board-amber px-4 py-2 text-sm font-semibold text-board transition hover:brightness-110"
+              className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
             >
               + New check
             </a>
@@ -80,7 +80,7 @@ export function Shell({
                 onClick={() => {
                   void logoutSession();
                 }}
-                className="rounded-lg border border-board-edge px-3.5 py-2 text-sm font-medium text-board-ink transition hover:border-board-faint"
+                className="btn-secondary rounded-lg px-3.5 py-2 text-sm font-medium"
               >
                 Sign out
               </button>

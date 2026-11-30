@@ -78,7 +78,7 @@ export function LoginView() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded bg-board-amber px-4 py-2.5 text-xs font-bold tracking-[0.2em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
+            className="btn-primary w-full rounded-md px-4 py-2.5 text-xs font-bold tracking-[0.2em] uppercase disabled:opacity-50"
           >
             {submitting ? "Signing in…" : "Sign in"}
           </button>

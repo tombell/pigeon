@@ -12,7 +12,7 @@ export function ErrorBanner({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-lg border border-board-red/40 px-3.5 py-1.5 text-xs font-medium tracking-[0.12em] text-board-red uppercase transition hover:bg-board-red/20"
+          className="btn-danger rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
         >
           Retry
         </button>

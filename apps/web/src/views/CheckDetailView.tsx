@@ -50,7 +50,7 @@ const NAME_TILES = 18;
 const DEFAULT_EMAIL_CHANNEL_ID = "chn_default_email";
 
 const BOARD_BUTTON =
-  "rounded border border-board-edge px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-ink transition hover:border-board-faint disabled:opacity-50";
+  "btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] disabled:opacity-50";
 
 const setKindFilter = (kind: PingKind | "all") => $pingKindFilter.set(kind);
 
@@ -270,7 +270,7 @@ export function CheckDetailView({
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(true)}
-            className={`${BOARD_BUTTON} border-board-red/40 text-board-red hover:border-board-red`}
+            className="btn-danger rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] disabled:opacity-50"
           >
             DELETE
           </button>

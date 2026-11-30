@@ -130,7 +130,7 @@ export function ScheduleSection({
                       periodUnit: preset.unit,
                     }))
                   }
-                  className="rounded border border-board-edge bg-board px-3 py-1.5 text-xs tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
+                  className="btn-secondary rounded-md px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
                   {preset.label}
                 </button>
@@ -164,7 +164,7 @@ export function ScheduleSection({
                   key={preset.label}
                   type="button"
                   onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
-                  className="rounded border border-board-edge bg-board px-3 py-1.5 text-xs tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
+                  className="btn-secondary rounded-md px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
                   {preset.label}
                 </button>
