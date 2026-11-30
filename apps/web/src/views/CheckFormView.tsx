@@ -214,14 +214,14 @@ function CheckForm({
         <div className="flex items-center justify-end gap-3">
           <a
             href={cancelHref}
-            className="rounded border border-board-edge px-4 py-2 text-xs tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint"
+            className="btn-secondary rounded-md px-4 py-2 text-xs font-semibold tracking-[0.16em] uppercase"
           >
             Cancel
           </a>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded bg-board-amber px-5 py-2 text-xs font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
+            className="btn-primary rounded-md px-5 py-2 text-xs font-bold tracking-[0.16em] uppercase disabled:opacity-50"
           >
             {submitting
               ? isEditing

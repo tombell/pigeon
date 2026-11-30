@@ -59,7 +59,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded border border-board-edge px-4 py-2 text-xs tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint disabled:opacity-50"
+            className="btn-secondary rounded-md px-4 py-2 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
           >
             Cancel
           </button>
@@ -67,7 +67,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="rounded bg-board-red px-4 py-2 text-xs font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
+            className="btn-danger-solid rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase disabled:opacity-50"
           >
             {busy ? "Deleting…" : confirmLabel}
           </button>

@@ -68,7 +68,7 @@ export function ChannelCard({
             type="button"
             disabled={toggling}
             onClick={onToggleEnabled}
-            className="rounded border border-board-edge px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint hover:bg-board-selected disabled:opacity-50"
+            className="btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
           >
             {toggling
               ? channel.enabled
@@ -82,21 +82,21 @@ export function ChannelCard({
             type="button"
             disabled={testOutcome.kind === "sending"}
             onClick={onTest}
-            className="rounded border border-board-amber/40 bg-board-amber/10 px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-amber uppercase transition hover:border-board-amber hover:bg-board-amber/20 disabled:opacity-50"
+            className="btn-accent rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
           >
             {testOutcome.kind === "sending" ? "Sending…" : "Send test"}
           </button>
           <button
             type="button"
             onClick={onEdit}
-            className="rounded border border-board-edge px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-ink uppercase transition hover:border-board-faint hover:bg-board-selected"
+            className="btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase"
           >
             Edit
           </button>
           <button
             type="button"
             onClick={onDelete}
-            className="rounded border border-board-red/40 px-3.5 py-1.5 text-xs tracking-[0.16em] text-board-red uppercase transition hover:border-board-red"
+            className="btn-danger rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase"
           >
             Delete
           </button>

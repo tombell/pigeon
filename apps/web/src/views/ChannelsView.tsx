@@ -142,7 +142,7 @@ export function ChannelsView() {
         <button
           type="button"
           onClick={openCreateForm}
-          className="self-start rounded bg-board-amber px-4 py-2 text-xs font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110 sm:self-auto"
+          className="btn-primary self-start rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase sm:self-auto"
         >
           + Add channel
         </button>
@@ -179,7 +179,7 @@ export function ChannelsView() {
           <button
             type="button"
             onClick={openCreateForm}
-            className="mt-6 rounded bg-board-amber px-4 py-2 text-xs font-bold tracking-[0.16em] text-board uppercase transition hover:brightness-110"
+            className="btn-primary mt-6 rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase"
           >
             Add your first channel
           </button>
