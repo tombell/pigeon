@@ -100,9 +100,8 @@
     0 1px 0 rgb(0 0 0 / 0.6);
 }
 
-/* Recessed housing around the DUE clock flaps so they read as a single timepiece. */
-.flap-clock-bezel {
-  display: inline-flex;
+/* Recessed housing around split-flap tile groups so each readout sits in a crisp bezel. */
+.flap-row {
   padding: 3px;
   border-radius: 6px;
   background: var(--color-board-deep);

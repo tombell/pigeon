@@ -81,7 +81,7 @@ export function SplitFlap({
 }) {
   const chars = toTileText(text, width).split("");
   return (
-    <span className={`flap-row flex gap-0.5 ${className}`} role="img" aria-label={text}>
+    <span className={`flap-row inline-flex gap-0.5 ${className}`} role="img" aria-label={text}>
       {chars.map((char, index) => (
         // Tiles are positional: the tile at each index flips in place.
         <FlapTile key={index} char={char} index={index} />
