@@ -50,15 +50,15 @@ export function ScheduleSection({
   readonly previewTimezone: string | undefined;
 }) {
   return (
-    <section className="space-y-4 rounded-xl border border-board-edge bg-board p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-5">
+    <section className="space-y-5 rounded-xl border border-board-edge bg-board p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs font-bold tracking-[0.26em] text-board-amber uppercase">Schedule</h2>
+        <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">Schedule</h2>
 
         <div className="inline-flex rounded-md border border-board-edge bg-board p-0.5">
           <button
             type="button"
             onClick={() => setValues((prev) => ({ ...prev, scheduleType: "period" }))}
-            className={`rounded px-2.5 py-1 text-[10.5px] tracking-[0.16em] uppercase transition ${
+            className={`rounded px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase transition ${
               values.scheduleType === "period"
                 ? "bg-board-amber font-bold text-board"
                 : "text-board-dim hover:text-board-ink"
@@ -69,7 +69,7 @@ export function ScheduleSection({
           <button
             type="button"
             onClick={() => setValues((prev) => ({ ...prev, scheduleType: "cron" }))}
-            className={`rounded px-2.5 py-1 text-[10.5px] tracking-[0.16em] uppercase transition ${
+            className={`rounded px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase transition ${
               values.scheduleType === "cron"
                 ? "bg-board-amber font-bold text-board"
                 : "text-board-dim hover:text-board-ink"
@@ -85,11 +85,11 @@ export function ScheduleSection({
           <div>
             <label
               htmlFor="check-period"
-              className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
             >
               Expected interval (period)
             </label>
-            <div className="mt-1.5 flex gap-2">
+            <div className="mt-2 flex gap-2.5">
               <input
                 id="check-period"
                 type="number"
@@ -99,7 +99,7 @@ export function ScheduleSection({
                 onInput={({ currentTarget: { value } }) =>
                   setValues((prev) => ({ ...prev, periodValue: value }))
                 }
-                className="w-28 rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+                className="w-32 rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
               />
               <select
                 aria-label="Period unit"
@@ -110,7 +110,7 @@ export function ScheduleSection({
                     periodUnit: parseDurationUnit(value),
                   }))
                 }
-                className="rounded-md border border-board-edge bg-board px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+                className="rounded-md border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
               >
                 <option value="seconds">seconds</option>
                 <option value="minutes">minutes</option>
@@ -118,7 +118,7 @@ export function ScheduleSection({
                 <option value="days">days</option>
               </select>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {PERIOD_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
@@ -130,21 +130,21 @@ export function ScheduleSection({
                       periodUnit: preset.unit,
                     }))
                   }
-                  className="rounded border border-board-edge bg-board px-2 py-1 text-[10.5px] tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
+                  className="rounded border border-board-edge bg-board px-3 py-1.5 text-xs tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
                 >
                   {preset.label}
                 </button>
               ))}
             </div>
-            {errors.period && <p className="mt-1.5 text-xs text-board-red">{errors.period}</p>}
+            {errors.period && <p className="mt-2 text-sm text-board-red">{errors.period}</p>}
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label
               htmlFor="check-cron"
-              className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
             >
               Cron expression (5 fields)
             </label>
@@ -156,27 +156,27 @@ export function ScheduleSection({
                 setValues((prev) => ({ ...prev, cronExpr: value }))
               }
               placeholder="0 3 * * *"
-              className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink outline-none focus:border-board-amber"
             />
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {CRON_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
-                  className="rounded border border-board-edge bg-board px-2 py-1 text-[10.5px] tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
+                  className="rounded border border-board-edge bg-board px-3 py-1.5 text-xs tracking-[0.14em] text-board-ink uppercase transition hover:border-board-faint"
                 >
                   {preset.label}
                 </button>
               ))}
             </div>
-            {cronExprError && <p className="mt-1.5 text-xs text-board-red">{cronExprError}</p>}
+            {cronExprError && <p className="mt-2 text-sm text-board-red">{cronExprError}</p>}
           </div>
 
           <div>
             <label
               htmlFor="check-timezone"
-              className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
             >
               IANA timezone
             </label>
@@ -189,17 +189,17 @@ export function ScheduleSection({
                 setValues((prev) => ({ ...prev, timezone: value }))
               }
               placeholder="UTC"
-              className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink outline-none focus:border-board-amber"
             />
             <datalist id="pigeon-timezones">
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz} />
               ))}
             </datalist>
-            <p className="mt-1.5 text-[11px] text-board-faint">
+            <p className="mt-2 text-xs text-board-faint">
               Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York).
             </p>
-            {timezoneError && <p className="mt-1 text-xs text-board-red">{timezoneError}</p>}
+            {timezoneError && <p className="mt-1.5 text-sm text-board-red">{timezoneError}</p>}
           </div>
         </div>
       )}
@@ -207,11 +207,11 @@ export function ScheduleSection({
       <div>
         <label
           htmlFor="check-grace"
-          className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+          className="block text-xs tracking-[0.2em] text-board-dim uppercase"
         >
           Grace period
         </label>
-        <div className="mt-1.5 flex gap-2">
+        <div className="mt-2 flex gap-2.5">
           <input
             id="check-grace"
             type="number"
@@ -221,7 +221,7 @@ export function ScheduleSection({
             onInput={({ currentTarget: { value } }) =>
               setValues((prev) => ({ ...prev, graceValue: value }))
             }
-            className="w-28 rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+            className="w-32 rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
           />
           <select
             aria-label="Grace unit"
@@ -232,7 +232,7 @@ export function ScheduleSection({
                 graceUnit: parseDurationUnit(value),
               }))
             }
-            className="rounded-md border border-board-edge bg-board px-3 py-1.5 text-xs text-board-ink outline-none focus:border-board-amber"
+            className="rounded-md border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
           >
             <option value="seconds">seconds</option>
             <option value="minutes">minutes</option>
@@ -240,10 +240,10 @@ export function ScheduleSection({
             <option value="days">days</option>
           </select>
         </div>
-        <p className="mt-1.5 text-[11px] text-board-faint">
+        <p className="mt-2 text-xs text-board-faint">
           Extra leeway after the expected ping before alerting as down.
         </p>
-        {errors.grace && <p className="mt-1 text-xs text-board-red">{errors.grace}</p>}
+        {errors.grace && <p className="mt-1.5 text-sm text-board-red">{errors.grace}</p>}
       </div>
 
       <SchedulePreviewPanel
