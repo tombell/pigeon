@@ -10,7 +10,7 @@ import { FlightLogRow } from "#components/flight-log/FlightLogRow.tsx";
 import { GateCell } from "#components/flight-log/GateCell.tsx";
 import { SplitFlap } from "#components/SplitFlap.tsx";
 import { formatApiError } from "#lib/api.ts";
-import { BOARD_STATUS_FLAP, BOARD_STATUS_LABELS } from "#lib/board.ts";
+import { BOARD_STATUS_FLAP, BOARD_STATUS_LABELS, buildDocumentTitle } from "#lib/board.ts";
 import {
   formatRelativeTime,
   formatSeconds,
@@ -37,6 +37,7 @@ import {
   PING_PAGE_SIZE,
   revalidateKeys,
 } from "#lib/stores.ts";
+import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 type SnippetTab = "curl" | "crontab" | "systemd";
 
@@ -91,6 +92,7 @@ export function CheckDetailView({
   }, []);
 
   const check = checkResult.data ?? null;
+  useDocumentTitle(buildDocumentTitle(check ? check.name : "Flight Log"));
   const channels = channelsResult.data?.channels ?? [];
   const pings = useMemo(() => {
     const seen = new Set<string>();

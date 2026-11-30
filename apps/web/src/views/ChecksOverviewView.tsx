@@ -28,6 +28,7 @@ import {
   revalidateKeys,
 } from "#lib/stores.ts";
 import { useDebouncedValue } from "#lib/useDebouncedValue.ts";
+import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -96,13 +97,7 @@ export function ChecksOverviewView() {
   const loading = !checksResult.data && checksResult.loading;
 
   const downCount = summary?.counts.down ?? 0;
-  useEffect(() => {
-    const previous = document.title;
-    document.title = buildDocumentTitle(downCount);
-    return () => {
-      document.title = previous;
-    };
-  }, [downCount]);
+  useDocumentTitle(buildDocumentTitle("Arrivals", downCount));
 
   const clearFilters = () => {
     setSearch("");

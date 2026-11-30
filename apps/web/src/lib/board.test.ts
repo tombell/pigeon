@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildBoardRemark, describePingEvent, sortChecksForBoard, toTileText } from "./board.ts";
+import {
+  buildBoardRemark,
+  buildDocumentTitle,
+  describePingEvent,
+  sortChecksForBoard,
+  toTileText,
+} from "./board.ts";
 import type { Check } from "./schemas.ts";
 
 const now = new Date("2026-11-27T12:00:00.000Z");
@@ -82,5 +88,12 @@ describe("departures board", () => {
     expect(describePingEvent({ kind: "success", exitCode: null, priorStatus: null }).label).toBe(
       "ARRIVED",
     );
+  });
+
+  it("formats page titles with optional down count prefix", () => {
+    expect(buildDocumentTitle()).toBe("Pigeon");
+    expect(buildDocumentTitle("Arrivals")).toBe("Arrivals · Pigeon");
+    expect(buildDocumentTitle("Arrivals", 2)).toBe("(2) Arrivals · Pigeon");
+    expect(buildDocumentTitle("Channels")).toBe("Channels · Pigeon");
   });
 });

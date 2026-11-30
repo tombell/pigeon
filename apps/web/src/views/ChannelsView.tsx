@@ -10,15 +10,18 @@ import { ChannelForm } from "#components/channels/ChannelForm.tsx";
 import { ConfirmDialog } from "#components/ConfirmDialog.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { formatApiError } from "#lib/api.ts";
+import { buildDocumentTitle } from "#lib/board.ts";
 import type { ChannelFormState } from "#lib/channel-form.ts";
 import { formFromChannel, makeEmptyForm, validateChannelForm } from "#lib/channel-form.ts";
 import { formatTimestamp } from "#lib/format.ts";
 import type { Channel } from "#lib/schemas.ts";
 import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "#lib/stores.ts";
+import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 const triggerRefresh = () => revalidateKeys(keyPrefixes.channels);
 
 export function ChannelsView() {
+  useDocumentTitle(buildDocumentTitle("Channels"));
   const channelsResult = useStore($channels);
   const deleteChannel = useStore($deleteChannel);
   const [formOpen, setFormOpen] = useState(false);

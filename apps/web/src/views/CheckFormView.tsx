@@ -8,11 +8,13 @@ import { ChannelsSection } from "#components/check-form/ChannelsSection.tsx";
 import { ScheduleSection } from "#components/check-form/ScheduleSection.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { formatApiError } from "#lib/api.ts";
+import { buildDocumentTitle } from "#lib/board.ts";
 import { navigate, paths } from "#lib/router.ts";
 import type { CheckFormValues } from "#lib/schedule.ts";
 import { detectLocalTimezone, splitDuration, validateCheckForm } from "#lib/schedule.ts";
 import type { Channel, Check } from "#lib/schemas.ts";
 import { $channels, $currentCheck, api, revalidateCheckData } from "#lib/stores.ts";
+import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 import { useSchedulePreview } from "#lib/useSchedulePreview.ts";
 
 const makeDefaultValues = (): CheckFormValues => ({
@@ -67,6 +69,12 @@ export function CheckFormView({ checkId }: { readonly checkId?: string }) {
   const channelsResult = useStore($channels);
   const checkResult = useStore($currentCheck);
   const existingCheck = checkId ? (checkResult.data ?? null) : null;
+
+  useDocumentTitle(
+    buildDocumentTitle(
+      checkId ? (existingCheck ? `Edit ${existingCheck.name}` : "Edit Check") : "New Check",
+    ),
+  );
 
   // Only wait on the first load: a background revalidation (e.g. on window focus) must not
   // unmount the form and discard what has been typed.

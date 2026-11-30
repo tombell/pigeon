@@ -5,8 +5,11 @@ import { BoardPanel } from "#components/BoardPanel.tsx";
 import { Button } from "#components/Button.tsx";
 import { FIELD_INPUT_CLASS, FormField } from "#components/FormField.tsx";
 import { getSafeNextPath, submitPasswordLogin } from "#lib/auth.ts";
+import { buildDocumentTitle } from "#lib/board.ts";
+import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 export function LoginView() {
+  useDocumentTitle(buildDocumentTitle("Sign In"));
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

@@ -126,10 +126,13 @@ export const buildBoardRemark = (check: Check, now: Date): BoardRemark => {
 };
 
 /**
- * Browser tab title that surfaces missing checks, e.g. `(2) Pigeon`.
+ * Browser tab title for a page, surfacing missing checks on the overview,
+ * e.g. `Arrivals · Pigeon` or `(2) Arrivals · Pigeon`.
  */
-export const buildDocumentTitle = (downCount: number): string =>
-  downCount > 0 ? `(${downCount}) Pigeon` : "Pigeon";
+export const buildDocumentTitle = (pageTitle?: string, downCount = 0): string => {
+  const base = pageTitle ? `${pageTitle} · Pigeon` : "Pigeon";
+  return downCount > 0 ? `(${downCount}) ${base}` : base;
+};
 
 const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
   ok: "On time",
