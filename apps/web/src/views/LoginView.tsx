@@ -24,32 +24,32 @@ export function LoginView() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 font-board text-board-ink">
-      <div className="rounded-xl border border-board-edge bg-board p-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7">
-        <div className="flex items-center gap-3">
+    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16 font-board text-board-ink">
+      <div className="rounded-xl border border-board-edge bg-board p-7 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-8">
+        <div className="flex items-center gap-3.5">
           <img
             src="/pigeon-icon.png"
             alt=""
-            width={40}
-            height={40}
-            className="h-10 w-10 rounded-lg"
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-lg"
           />
           <div>
-            <h1 className="text-lg font-bold tracking-[0.26em] text-board-amber uppercase">
+            <h1 className="text-xl font-bold tracking-[0.26em] text-board-amber uppercase sm:text-2xl">
               Sign in
             </h1>
-            <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim uppercase">
+            <p className="mt-1 text-xs tracking-[0.22em] text-board-dim uppercase">
               Dead-man&apos;s-switch monitoring
             </p>
           </div>
         </div>
 
-        <p className="mt-4 text-xs leading-5 text-board-dim">
+        <p className="mt-5 text-sm leading-6 text-board-dim">
           Enter your configured operator secret to access the dashboard.
         </p>
 
         <form
-          className="mt-5 space-y-4"
+          className="mt-6 space-y-5"
           onSubmit={(event) => {
             void handleLogin(event);
           }}
@@ -57,7 +57,7 @@ export function LoginView() {
           <div>
             <label
               htmlFor="pigeon-password"
-              className="block text-[10px] tracking-[0.2em] text-board-dim uppercase"
+              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
             >
               Password / Secret
             </label>
@@ -68,17 +68,17 @@ export function LoginView() {
               required
               value={password}
               onInput={({ currentTarget: { value } }) => setPassword(value)}
-              className="mt-1.5 w-full rounded-md border border-board-edge bg-transparent px-3 py-2 text-xs text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
               placeholder="Enter PIGEON_AUTH_SECRET"
             />
           </div>
 
-          {loginError && <p className="text-xs text-board-red">{loginError}</p>}
+          {loginError && <p className="text-sm text-board-red">{loginError}</p>}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded bg-board-amber px-4 py-2 text-[11px] font-bold tracking-[0.2em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
+            className="w-full rounded bg-board-amber px-4 py-2.5 text-xs font-bold tracking-[0.2em] text-board uppercase transition hover:brightness-110 disabled:opacity-50"
           >
             {submitting ? "Signing in…" : "Sign in"}
           </button>
