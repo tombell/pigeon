@@ -117,14 +117,9 @@ export function ChecksOverviewView() {
   return (
     <BoardPanel aria-label="Arrivals board" padding="board" className="font-board text-board-ink">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber sm:text-[28px]">
-            ARRIVALS
-          </h1>
-          <p className="mt-1 text-xs tracking-[0.22em] text-board-dim">
-            CRON JOBS, BACKUPS AND TIMERS
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber sm:text-[28px]">
+          ARRIVALS
+        </h1>
         <BoardClock />
       </div>
 
