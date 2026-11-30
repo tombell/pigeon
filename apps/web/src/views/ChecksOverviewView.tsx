@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { BoardClock } from "#components/board/BoardClock.tsx";
 import { BOARD_ROW_GRID, BoardRow } from "#components/board/BoardRow.tsx";
 import { RunLegend } from "#components/board/RunLegend.tsx";
+import { BoardPanel } from "#components/BoardPanel.tsx";
+import { Button } from "#components/Button.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { formatApiError } from "#lib/api.ts";
 import {
@@ -113,10 +115,7 @@ export function ChecksOverviewView() {
   const rows = sortChecksForBoard(checks);
 
   return (
-    <section
-      aria-label="Arrivals board"
-      className="rounded-xl border border-board-edge bg-board p-5 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7"
-    >
+    <BoardPanel aria-label="Arrivals board" padding="board" className="font-board text-board-ink">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber sm:text-[28px]">
@@ -232,13 +231,14 @@ export function ChecksOverviewView() {
               ? "Try a different status, tag, or name."
               : "Create a check to get a ping URL for a cron job, backup or systemd timer."}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            className="mt-6"
             onClick={hasActiveFilters ? clearFilters : () => navigate(paths.checkNew())}
-            className="btn-primary mt-6 rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em]"
           >
             {hasActiveFilters ? "RESET FILTERS" : "CREATE FIRST CHECK"}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="divide-y divide-board-row">
@@ -256,6 +256,6 @@ export function ChecksOverviewView() {
       )}
 
       {rows.length > 0 && <RunLegend />}
-    </section>
+    </BoardPanel>
   );
 }

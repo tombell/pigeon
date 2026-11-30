@@ -1,12 +1,22 @@
 import type { TargetedSubmitEvent } from "preact";
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
+import { BOARD_PANEL_CLASS } from "#components/BoardPanel.tsx";
+import { Button } from "#components/Button.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { FIELD_INPUT_CLASS, FormField } from "#components/FormField.tsx";
+import type { SegmentedOption } from "#components/SegmentedControl.tsx";
+import { SegmentedControl } from "#components/SegmentedControl.tsx";
 import type { ChannelFormState } from "#lib/channel-form.ts";
 import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
 import type { WebhookPreset } from "#lib/schemas.ts";
 
 const WEBHOOK_PRESETS: ReadonlyArray<WebhookPreset> = ["discord", "slack", "ntfy", "generic"];
+
+const CHANNEL_TYPE_OPTIONS: ReadonlyArray<SegmentedOption<ChannelFormState["type"]>> = [
+  { value: "webhook", label: "Webhook" },
+  { value: "email", label: "Email" },
+];
 
 /** Create or edit a notification channel (email, or a webhook with optional headers). */
 export function ChannelForm({
@@ -25,11 +35,7 @@ export function ChannelForm({
   readonly onClose: () => void;
 }) {
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="space-y-5 rounded-xl border border-board-edge bg-board p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-6"
-    >
+    <form onSubmit={onSubmit} noValidate className={`${BOARD_PANEL_CLASS} space-y-5 p-5 sm:p-6`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">
           {form.editingId ? "Edit channel" : "New notification channel"}
@@ -46,13 +52,7 @@ export function ChannelForm({
       {error && <ErrorBanner message={error} />}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="channel-name"
-            className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-          >
-            Channel name <span className="text-board-red">*</span>
-          </label>
+        <FormField label="Channel name" htmlFor="channel-name" required>
           <input
             id="channel-name"
             type="text"
@@ -61,49 +61,26 @@ export function ChannelForm({
               setForm((prev) => ({ ...prev, name: value }))
             }
             placeholder="Ops Discord #alerts"
-            className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+            className={FIELD_INPUT_CLASS}
           />
-        </div>
+        </FormField>
 
-        <div>
-          <span className="block text-xs tracking-[0.2em] text-board-dim uppercase">
-            Channel type
-          </span>
-          <div className="mt-2 inline-flex rounded-md border border-board-edge bg-board p-0.5">
-            <button
-              type="button"
-              onClick={() => setForm((prev) => ({ ...prev, type: "webhook" }))}
-              className={`rounded px-3.5 py-2 text-xs tracking-[0.16em] uppercase transition ${
-                form.type === "webhook"
-                  ? "bg-board-amber font-bold text-board"
-                  : "text-board-dim hover:text-board-ink"
-              }`}
-            >
-              Webhook
-            </button>
-            <button
-              type="button"
-              onClick={() => setForm((prev) => ({ ...prev, type: "email" }))}
-              className={`rounded px-3.5 py-2 text-xs tracking-[0.16em] uppercase transition ${
-                form.type === "email"
-                  ? "bg-board-amber font-bold text-board"
-                  : "text-board-dim hover:text-board-ink"
-              }`}
-            >
-              Email
-            </button>
-          </div>
-        </div>
+        <FormField label="Channel type">
+          <SegmentedControl
+            options={CHANNEL_TYPE_OPTIONS}
+            value={form.type}
+            onChange={(type) => setForm((prev) => ({ ...prev, type }))}
+          />
+        </FormField>
       </div>
 
       {form.type === "email" ? (
-        <div>
-          <label
-            htmlFor="channel-email"
-            className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-          >
-            Destination email address <span className="text-board-red">*</span>
-          </label>
+        <FormField
+          label="Destination email address"
+          htmlFor="channel-email"
+          required
+          helpText="Must be a verified destination address in Cloudflare Email Routing (simulated locally during alchemy dev)."
+        >
           <input
             id="channel-email"
             type="email"
@@ -112,20 +89,13 @@ export function ChannelForm({
               setForm((prev) => ({ ...prev, emailAddress: value }))
             }
             placeholder="ops@example.com"
-            className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+            className={FIELD_INPUT_CLASS}
           />
-          <p className="mt-2 text-xs text-board-faint">
-            Must be a verified destination address in Cloudflare Email Routing (simulated locally
-            during alchemy dev).
-          </p>
-        </div>
+        </FormField>
       ) : (
         <div className="space-y-5">
-          <div>
-            <span className="block text-xs tracking-[0.2em] text-board-dim uppercase">
-              Webhook preset
-            </span>
-            <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <FormField label="Webhook preset">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {WEBHOOK_PRESETS.map((preset) => (
                 <button
                   key={preset}
@@ -141,15 +111,9 @@ export function ChannelForm({
                 </button>
               ))}
             </div>
-          </div>
+          </FormField>
 
-          <div>
-            <label
-              htmlFor="channel-url"
-              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-            >
-              Webhook URL <span className="text-board-red">*</span>
-            </label>
+          <FormField label="Webhook URL" htmlFor="channel-url" required>
             <input
               id="channel-url"
               type="url"
@@ -166,9 +130,9 @@ export function ChannelForm({
                       ? "https://ntfy.sh/my-pigeon-alerts"
                       : "https://example.com/webhooks/pigeon"
               }
-              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+              className={FIELD_INPUT_CLASS}
             />
-          </div>
+          </FormField>
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -221,18 +185,19 @@ export function ChannelForm({
                   aria-label="Header value"
                   className="flex-1 rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="px-3 tracking-[0.14em]"
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
                       headers: prev.headers.filter((_, idx) => idx !== index),
                     }))
                   }
-                  className="btn-danger rounded-md px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -252,20 +217,12 @@ export function ChannelForm({
       </label>
 
       <div className="flex items-center justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn-secondary rounded-md px-4 py-2 text-xs font-semibold tracking-[0.16em] uppercase"
-        >
+        <Button variant="secondary" size="md" onClick={onClose}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="btn-primary rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" size="md" disabled={saving}>
           {saving ? "Saving…" : form.editingId ? "Save changes" : "Create channel"}
-        </button>
+        </Button>
       </div>
     </form>
   );

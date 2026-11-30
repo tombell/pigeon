@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { Button } from "#components/Button.tsx";
 import { copyTextToClipboard } from "#lib/format.ts";
 
 /** Amber copy-to-clipboard button that briefly confirms with COPIED. */
@@ -20,8 +21,10 @@ export function CopyButton({ text, label }: { readonly text: string; readonly la
   }, []);
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="primary"
+      size="sm"
+      className="flex-none px-3"
       onClick={() => {
         void copyTextToClipboard(text).then((ok) => {
           if (!ok || !mountedRef.current) {
@@ -37,9 +40,8 @@ export function CopyButton({ text, label }: { readonly text: string; readonly la
           }, 1500);
         });
       }}
-      className="btn-primary flex-none rounded-md px-3 py-1.5 text-xs font-bold tracking-[0.16em]"
     >
       {copied ? "COPIED" : label}
-    </button>
+    </Button>
   );
 }

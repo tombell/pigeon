@@ -1,6 +1,9 @@
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
+import { BoardPanel } from "#components/BoardPanel.tsx";
+import { Button } from "#components/Button.tsx";
+import { FIELD_INPUT_CLASS, FormField } from "#components/FormField.tsx";
 import { getSafeNextPath, submitPasswordLogin } from "#lib/auth.ts";
 
 export function LoginView() {
@@ -25,7 +28,7 @@ export function LoginView() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16 font-board text-board-ink">
-      <div className="rounded-xl border border-board-edge bg-board p-7 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-8">
+      <BoardPanel as="div" padding="dialog">
         <div className="flex items-center gap-3.5">
           <img
             src="/pigeon-icon.png"
@@ -54,13 +57,11 @@ export function LoginView() {
             void handleLogin(event);
           }}
         >
-          <div>
-            <label
-              htmlFor="pigeon-password"
-              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-            >
-              Password / Secret
-            </label>
+          <FormField
+            label="Password / Secret"
+            htmlFor="pigeon-password"
+            error={loginError ?? undefined}
+          >
             <input
               id="pigeon-password"
               type="password"
@@ -68,22 +69,22 @@ export function LoginView() {
               required
               value={password}
               onInput={({ currentTarget: { value } }) => setPassword(value)}
-              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber"
+              className={FIELD_INPUT_CLASS}
               placeholder="Enter PIGEON_AUTH_SECRET"
             />
-          </div>
+          </FormField>
 
-          {loginError && <p className="text-sm text-board-red">{loginError}</p>}
-
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            className="w-full py-2.5 tracking-[0.2em]"
             disabled={submitting}
-            className="btn-primary w-full rounded-md px-4 py-2.5 text-xs font-bold tracking-[0.2em] uppercase disabled:opacity-50"
           >
             {submitting ? "Signing in…" : "Sign in"}
-          </button>
+          </Button>
         </form>
-      </div>
+      </BoardPanel>
     </main>
   );
 }

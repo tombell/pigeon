@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 
+import { Button, ButtonLink } from "#components/Button.tsx";
 import type { SessionResponse } from "#lib/auth.ts";
 import { logoutSession } from "#lib/auth.ts";
 import type { AppPage } from "#lib/router.ts";
@@ -67,23 +68,21 @@ export function Shell({
               </span>
             )}
 
-            <a
-              href={paths.checkNew()}
-              className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
-            >
+            <ButtonLink href={paths.checkNew()} variant="primary" size="nav">
               + New check
-            </a>
+            </ButtonLink>
 
             {session?.authenticated && session.mode === "password" && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="nav"
+                className="px-3.5 font-medium"
                 onClick={() => {
                   void logoutSession();
                 }}
-                className="btn-secondary rounded-lg px-3.5 py-2 text-sm font-medium"
               >
                 Sign out
-              </button>
+              </Button>
             )}
           </div>
         </div>
