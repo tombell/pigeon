@@ -15,7 +15,7 @@ const NAME_TILES = 18;
 
 /** Column layout shared by board rows and the board header. */
 export const BOARD_ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[146px_minmax(0,1fr)_100px_minmax(170px,0.8fr)] sm:items-center sm:gap-x-5 lg:grid-cols-[146px_minmax(0,1fr)_100px_142px_minmax(180px,0.85fr)]";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[146px_minmax(0,1fr)_100px_minmax(170px,0.8fr)] sm:items-start sm:gap-x-5 lg:grid-cols-[146px_minmax(0,1fr)_100px_142px_minmax(180px,0.85fr)]";
 
 /** One check on the arrivals board; links to its flight log. */
 export function BoardRow({
@@ -82,7 +82,7 @@ export function BoardRow({
         />
       </div>
 
-      <div className="col-start-2 row-start-2 justify-self-end sm:col-start-3 sm:row-start-1 sm:justify-self-start">
+      <div className="-mt-1 col-start-2 row-start-2 justify-self-end sm:col-start-3 sm:row-start-1 sm:justify-self-start">
         <span className="flap-clock-bezel">
           <SplitFlap
             text={dueClock}
@@ -92,11 +92,11 @@ export function BoardRow({
         </span>
       </div>
 
-      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1">
+      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1 lg:mt-1 lg:self-start">
         <RunStrip runs={runs} />
       </div>
 
-      <div className="col-start-1 row-start-3 min-w-0 text-sm leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 lg:col-start-5">
+      <div className="col-start-1 row-start-3 min-w-0 text-sm leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 sm:pt-1 lg:col-start-5">
         <div className="truncate">{remark.text}</div>
         {remark.detail && (
           <div className="mt-0.5 truncate text-xs text-board-dim">{remark.detail}</div>
