@@ -15,7 +15,7 @@ const NAME_TILES = 18;
 
 /** Column layout shared by board rows and the board header. */
 export const BOARD_ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)_68px_minmax(160px,0.8fr)] sm:items-center sm:gap-x-4 lg:grid-cols-[110px_minmax(0,1fr)_68px_112px_minmax(160px,0.8fr)]";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[146px_minmax(0,1fr)_92px_minmax(170px,0.8fr)] sm:items-center sm:gap-x-5 lg:grid-cols-[146px_minmax(0,1fr)_92px_142px_minmax(180px,0.85fr)]";
 
 /** One check on the arrivals board; links to its flight log. */
 export function BoardRow({
@@ -37,11 +37,11 @@ export function BoardRow({
   return (
     <a
       href={detailPath}
-      className={`${BOARD_ROW_GRID} rounded px-2 py-2.5 transition hover:bg-board-hover focus-visible:bg-board-selected focus-visible:outline-none`}
+      className={`${BOARD_ROW_GRID} rounded px-3 py-3.5 transition hover:bg-board-hover focus-visible:bg-board-selected focus-visible:outline-none`}
     >
       <div className="col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2">
         <SplitFlap text={check.name} width={NAME_TILES} className="text-board-ink" />
-        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10.5px] tracking-wide text-board-dim">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tracking-wide text-board-dim">
           <span className="truncate">{formatScheduleSummary(check.schedule)}</span>
           {check.tags.length > 0 && (
             <>
@@ -58,7 +58,7 @@ export function BoardRow({
                       event.stopPropagation();
                       onSelectTag?.(tag);
                     }}
-                    className={`rounded border px-1.5 py-px text-[10px] tracking-wide transition ${
+                    className={`rounded border px-2 py-0.5 text-xs tracking-wide transition ${
                       isActive
                         ? "border-board-amber/50 bg-board-amber/15 text-board-amber"
                         : "border-board-edge/80 text-board-dim hover:border-board-amber/40 hover:text-board-amber"
@@ -89,10 +89,10 @@ export function BoardRow({
         <RunStrip runs={runs} />
       </div>
 
-      <div className="col-start-1 row-start-3 min-w-0 text-[11.5px] leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 lg:col-start-5">
+      <div className="col-start-1 row-start-3 min-w-0 text-sm leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 lg:col-start-5">
         <div className="truncate">{remark.text}</div>
         {remark.detail && (
-          <div className="truncate text-[10.5px] text-board-dim">{remark.detail}</div>
+          <div className="mt-0.5 truncate text-xs text-board-dim">{remark.detail}</div>
         )}
       </div>
     </a>

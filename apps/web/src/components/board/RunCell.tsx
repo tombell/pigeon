@@ -12,7 +12,7 @@ const CELL_STYLES: Record<RunOutcome | "empty", string> = {
 export function RunCell({
   outcome,
   title,
-  className = "h-4",
+  className = "h-5",
 }: {
   readonly outcome: RunOutcome | "empty";
   readonly title?: string;
@@ -22,7 +22,7 @@ export function RunCell({
   return (
     <span
       title={title}
-      className={`block w-1.5 flex-none rounded-[1px] ${className} ${CELL_STYLES[outcome]}`}
+      className={`block w-2 flex-none rounded-[1.5px] ${className} ${CELL_STYLES[outcome]}`}
     />
   );
 }
