@@ -39,12 +39,12 @@ export function FlightLogRow({
   const note = [ping.remoteIp, ping.userAgent].filter(Boolean).join(" · ");
   const barWidth =
     ping.durationMs !== null && maxDurationMs > 0
-      ? Math.max(2, Math.round((ping.durationMs / maxDurationMs) * 96))
+      ? Math.max(2, Math.round((ping.durationMs / maxDurationMs) * 108))
       : 0;
 
   return (
-    <li className="border-b border-board-row py-2 text-[11.5px]">
-      <div className="grid grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-1 sm:grid-cols-[120px_88px_150px_minmax(0,1fr)]">
+    <li className="border-b border-board-row py-3 text-sm">
+      <div className="grid grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 px-1.5 sm:grid-cols-[144px_108px_176px_minmax(0,1fr)]">
         <time
           dateTime={ping.receivedAt}
           title={`${formatTimestamp(ping.receivedAt)} (${formatRelativeTime(ping.receivedAt, now)})`}
@@ -55,13 +55,13 @@ export function FlightLogRow({
         <span className={`font-bold tracking-[0.12em] ${EVENT_TEXT[event.tone]}`}>
           {event.label}
         </span>
-        <span className="hidden items-center gap-2 whitespace-nowrap sm:flex">
+        <span className="hidden items-center gap-2.5 whitespace-nowrap sm:flex">
           {ping.durationMs === null ? (
             <span className="text-board-dim">—</span>
           ) : (
             <>
               <span
-                className="block h-1.5 rounded-[1px] bg-board-amber/80"
+                className="block h-2 rounded-[1.5px] bg-board-amber/80"
                 style={{ width: `${barWidth}px` }}
               />
               {formatDurationMs(ping.durationMs)}
@@ -77,8 +77,8 @@ export function FlightLogRow({
       </div>
 
       {body && (
-        <div className="mt-1.5 px-1">
-          <pre className="max-h-64 overflow-auto rounded border border-board-edge p-2.5 text-[11px] leading-5 whitespace-pre-wrap break-words text-board-ink/90">
+        <div className="mt-2 px-1.5">
+          <pre className="max-h-72 overflow-auto rounded border border-board-edge p-3 text-xs leading-6 whitespace-pre-wrap break-words text-board-ink/90 sm:text-[13px]">
             {expanded || body.length <= BODY_PREVIEW_CHARS
               ? body
               : `${body.slice(0, BODY_PREVIEW_CHARS)}…`}
@@ -87,7 +87,7 @@ export function FlightLogRow({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="mt-1 text-[10.5px] tracking-[0.14em] text-board-amber hover:text-board-ink"
+              className="mt-1.5 text-xs tracking-[0.14em] text-board-amber hover:text-board-ink"
             >
               {expanded ? "COLLAPSE" : `SHOW FULL PAYLOAD (${body.length} CHARS)`}
             </button>
