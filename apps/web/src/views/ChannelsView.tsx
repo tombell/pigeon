@@ -138,22 +138,12 @@ export function ChannelsView() {
       padding="board"
       className="font-board text-board-ink"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
-            Notification channels
-          </h1>
-          <p className="mt-1 text-xs tracking-[0.22em] text-board-dim uppercase">
-            Cloudflare Email Sending and HTTP webhooks
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 sm:min-h-13">
+        <h1 className="text-2xl leading-tight font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
+          Notification channels
+        </h1>
 
-        <Button
-          variant="primary"
-          size="md"
-          className="self-start sm:self-auto"
-          onClick={openCreateForm}
-        >
+        <Button variant="primary" size="md" onClick={openCreateForm}>
           + Add channel
         </Button>
       </div>
