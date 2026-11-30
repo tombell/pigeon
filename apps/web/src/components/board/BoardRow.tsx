@@ -42,36 +42,35 @@ export function BoardRow({
     >
       <div className="col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2">
         <SplitFlap text={check.name} width={NAME_TILES} className="text-board-ink" />
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tracking-wide text-board-dim">
-          <span className="truncate">{formatScheduleSummary(check.schedule)}</span>
-          {check.tags.length > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              {check.tags.map((tag) => {
-                const isActive = activeTag === tag;
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      onSelectTag?.(tag);
-                    }}
-                    className={`rounded border px-2 py-0.5 text-xs tracking-wide transition ${
-                      isActive
-                        ? "border-board-amber/50 bg-board-amber/15 text-board-amber"
-                        : "border-board-edge/80 text-board-dim hover:border-board-amber/40 hover:text-board-amber"
-                    }`}
-                  >
-                    #{tag}
-                  </button>
-                );
-              })}
-            </>
-          )}
+        <div className="mt-1.5 truncate text-xs tracking-wide text-board-dim">
+          {formatScheduleSummary(check.schedule)}
         </div>
+        {check.tags.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {check.tags.map((tag) => {
+              const isActive = activeTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onSelectTag?.(tag);
+                  }}
+                  className={`rounded border px-2 py-0.5 text-xs tracking-wide transition ${
+                    isActive
+                      ? "border-board-amber/50 bg-board-amber/15 text-board-amber"
+                      : "border-board-edge/80 text-board-dim hover:border-board-amber/40 hover:text-board-amber"
+                  }`}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="col-start-1 row-start-2 sm:row-start-1">
