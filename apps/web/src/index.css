@@ -49,6 +49,67 @@
   animation: flap-flip 70ms linear;
 }
 
+/* Tinted status flap tiles: colour lives on the tile surface while glyphs stay crisp ivory. */
+.flap-status-up .flap-tile {
+  --tile: #152a1e;
+  --tile-hi: #1b3626;
+  --seam: #08120c;
+  color: #eef5ef;
+  box-shadow:
+    inset 0 0 0 1px rgb(94 224 138 / 0.16),
+    0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+.flap-status-grace .flap-tile {
+  --tile: #2b210d;
+  --tile-hi: #362910;
+  --seam: #120d05;
+  color: #f6eedb;
+  box-shadow:
+    inset 0 0 0 1px rgb(245 179 1 / 0.2),
+    0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+.flap-status-down .flap-tile {
+  --tile: #2e1515;
+  --tile-hi: #3a1a1a;
+  --seam: #140808;
+  color: #f8eceb;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 90 79 / 0.22),
+    0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+.flap-status-new .flap-tile {
+  --tile: #142230;
+  --tile-hi: #1a2c3e;
+  --seam: #080e14;
+  color: #eaf2fa;
+  box-shadow:
+    inset 0 0 0 1px rgb(124 196 255 / 0.18),
+    0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+.flap-status-paused .flap-tile {
+  --tile: #1c1c20;
+  --tile-hi: #232328;
+  --seam: #08080a;
+  color: #c2beb3;
+  box-shadow:
+    inset 0 0 0 1px rgb(161 157 147 / 0.16),
+    0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+/* Recessed housing around the DUE clock flaps so they read as a single timepiece. */
+.flap-clock-bezel {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--color-board-deep);
+  border: 1px solid #242429;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
 @keyframes flap-flip {
   50% {
     transform: scaleY(0.15);

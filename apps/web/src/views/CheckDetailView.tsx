@@ -10,7 +10,7 @@ import { FlightLogRow } from "#components/flight-log/FlightLogRow.tsx";
 import { GateCell } from "#components/flight-log/GateCell.tsx";
 import { SplitFlap } from "#components/SplitFlap.tsx";
 import { formatApiError } from "#lib/api.ts";
-import { BOARD_STATUS_LABELS, BOARD_STATUS_TEXT } from "#lib/board.ts";
+import { BOARD_STATUS_FLAP, BOARD_STATUS_LABELS } from "#lib/board.ts";
 import {
   formatRelativeTime,
   formatSeconds,
@@ -223,7 +223,7 @@ export function CheckDetailView({
             <SplitFlap
               text={BOARD_STATUS_LABELS[check.status]}
               width={8}
-              className={BOARD_STATUS_TEXT[check.status]}
+              className={BOARD_STATUS_FLAP[check.status]}
             />
           </div>
           {check.name.length > NAME_TILES && (

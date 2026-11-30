@@ -1,7 +1,7 @@
 import { SplitFlap } from "#components/SplitFlap.tsx";
 import {
+  BOARD_STATUS_FLAP,
   BOARD_STATUS_LABELS,
-  BOARD_STATUS_TEXT,
   buildBoardRemark,
   formatDueClock,
 } from "#lib/board.ts";
@@ -15,7 +15,7 @@ const NAME_TILES = 18;
 
 /** Column layout shared by board rows and the board header. */
 export const BOARD_ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[146px_minmax(0,1fr)_92px_minmax(170px,0.8fr)] sm:items-center sm:gap-x-5 lg:grid-cols-[146px_minmax(0,1fr)_92px_142px_minmax(180px,0.85fr)]";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[146px_minmax(0,1fr)_100px_minmax(170px,0.8fr)] sm:items-center sm:gap-x-5 lg:grid-cols-[146px_minmax(0,1fr)_100px_142px_minmax(180px,0.85fr)]";
 
 /** One check on the arrivals board; links to its flight log. */
 export function BoardRow({
@@ -33,6 +33,7 @@ export function BoardRow({
 }) {
   const detailPath = paths.checkDetail(check.id);
   const remark = buildBoardRemark(check, now);
+  const dueClock = formatDueClock(check);
 
   return (
     <a
@@ -77,12 +78,18 @@ export function BoardRow({
         <SplitFlap
           text={BOARD_STATUS_LABELS[check.status]}
           width={8}
-          className={BOARD_STATUS_TEXT[check.status]}
+          className={BOARD_STATUS_FLAP[check.status]}
         />
       </div>
 
       <div className="col-start-2 row-start-2 justify-self-end sm:col-start-3 sm:row-start-1 sm:justify-self-start">
-        <SplitFlap text={formatDueClock(check)} width={5} className="text-board-amber" />
+        <span className="flap-clock-bezel">
+          <SplitFlap
+            text={dueClock}
+            width={5}
+            className={dueClock === "--:--" ? "text-[#5b5851]" : "text-board-ink"}
+          />
+        </span>
       </div>
 
       <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1">

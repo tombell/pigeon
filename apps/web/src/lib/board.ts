@@ -21,6 +21,15 @@ export const BOARD_STATUS_TEXT: Record<CheckStatus, string> = {
   paused: "text-board-grey",
 };
 
+/** Tinted split-flap tile classes for each status (keeps glyphs crisp ivory). */
+export const BOARD_STATUS_FLAP: Record<CheckStatus, string> = {
+  up: "flap-status-up",
+  grace: "flap-status-grace",
+  down: "flap-status-down",
+  new: "flap-status-new",
+  paused: "flap-status-paused",
+};
+
 /** Most urgent first, matching how a board lists problems at the top. */
 export const BOARD_STATUS_ORDER: ReadonlyArray<CheckStatus> = [
   "down",
