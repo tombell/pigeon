@@ -24,13 +24,13 @@
   --tile: #18181b;
   --tile-hi: #202024;
   --seam: #050506;
-  width: var(--flap-w, 12px);
-  height: var(--flap-h, 22px);
+  width: var(--flap-w, 16px);
+  height: var(--flap-h, 28px);
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 2px;
+  border-radius: 3px;
   background: linear-gradient(
     var(--tile-hi),
     var(--tile) 49%,
@@ -40,7 +40,7 @@
   );
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
   font-family: var(--font-board);
-  font-size: var(--flap-font, 13px);
+  font-size: var(--flap-font, 16px);
   font-weight: 700;
   line-height: 1;
 }
@@ -57,9 +57,9 @@
 
 @media (max-width: 639px) {
   .flap-row {
-    --flap-w: 11px;
-    --flap-h: 18px;
-    --flap-font: 11px;
+    --flap-w: 12px;
+    --flap-h: 22px;
+    --flap-font: 13px;
   }
 }
 

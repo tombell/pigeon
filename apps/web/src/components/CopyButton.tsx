@@ -37,7 +37,7 @@ export function CopyButton({ text, label }: { readonly text: string; readonly la
           }, 1500);
         });
       }}
-      className="flex-none rounded bg-board-amber px-2.5 py-1 text-[10.5px] font-bold tracking-[0.16em] text-board"
+      className="flex-none rounded bg-board-amber px-3 py-1.5 text-xs font-bold tracking-[0.16em] text-board transition hover:brightness-110"
     >
       {copied ? "COPIED" : label}
     </button>
