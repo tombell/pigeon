@@ -115,12 +115,14 @@ export function ChecksOverviewView() {
   return (
     <section
       aria-label="Arrivals board"
-      className="rounded-xl border border-board-edge bg-board p-4 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-5"
+      className="rounded-xl border border-board-edge bg-board p-5 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-[0.28em] text-board-amber">ARRIVALS</h1>
-          <p className="mt-0.5 text-[10px] tracking-[0.22em] text-board-dim">
+          <h1 className="text-2xl font-bold tracking-[0.28em] text-board-amber sm:text-[28px]">
+            ARRIVALS
+          </h1>
+          <p className="mt-1 text-xs tracking-[0.22em] text-board-dim">
             CRON JOBS, BACKUPS AND TIMERS
           </p>
         </div>
@@ -130,7 +132,7 @@ export function ChecksOverviewView() {
       {counts && (
         <nav
           aria-label="Filter by status"
-          className="mt-4 flex flex-wrap gap-x-1 gap-y-1 rounded-md border border-board-edge px-1.5 py-1 text-xs tracking-[0.14em]"
+          className="mt-5 flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-md border border-board-edge px-2 py-1.5 text-sm tracking-[0.14em]"
         >
           {BOARD_STATUS_ORDER.map((status) => {
             const count = counts[status];
@@ -144,7 +146,7 @@ export function ChecksOverviewView() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(active ? "all" : status)}
-                className={`rounded px-2 py-1 transition ${
+                className={`rounded px-2.5 py-1 transition ${
                   active
                     ? "bg-board-selected text-board-ink"
                     : "text-board-dim hover:text-board-ink"
@@ -155,27 +157,27 @@ export function ChecksOverviewView() {
               </button>
             );
           })}
-          {counts.total === 0 && <span className="px-2 py-1 text-board-dim">NO CHECKS</span>}
+          {counts.total === 0 && <span className="px-2.5 py-1 text-board-dim">NO CHECKS</span>}
         </nav>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={search}
           onInput={({ currentTarget: { value } }) => setSearch(value)}
           placeholder="FILTER BY NAME"
           aria-label="Filter checks"
-          className="w-full rounded-md border border-board-edge bg-transparent px-3 py-1.5 text-xs tracking-[0.12em] text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-xs"
+          className="w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm tracking-[0.12em] text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-sm"
         />
         {activeTag && (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-board-amber/40 bg-board-amber/10 px-2.5 py-1 text-[10.5px] tracking-[0.14em] text-board-amber">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-board-amber/40 bg-board-amber/10 px-3 py-1.5 text-xs tracking-[0.14em] text-board-amber">
             <span>#{activeTag}</span>
             <button
               type="button"
               onClick={() => setTagFilter(undefined)}
               aria-label={`Remove tag filter ${activeTag}`}
-              className="rounded px-0.5 text-board-amber/80 transition hover:bg-board-amber/20 hover:text-board-ink"
+              className="rounded px-1 text-board-amber/80 transition hover:bg-board-amber/20 hover:text-board-ink"
             >
               ×
             </button>
@@ -185,7 +187,7 @@ export function ChecksOverviewView() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-[10.5px] tracking-[0.16em] text-board-amber hover:text-board-ink"
+            className="text-xs tracking-[0.16em] text-board-amber hover:text-board-ink"
           >
             CLEAR FILTERS
           </button>
@@ -193,21 +195,21 @@ export function ChecksOverviewView() {
         <button
           type="button"
           onClick={triggerRefresh}
-          className="ml-auto text-[10.5px] tracking-[0.16em] text-board-dim hover:text-board-ink"
+          className="ml-auto text-xs tracking-[0.16em] text-board-dim hover:text-board-ink"
         >
           REFRESH
         </button>
       </div>
 
       {error && (
-        <div className="mt-4">
+        <div className="mt-5">
           <ErrorBanner message={error} onRetry={triggerRefresh} />
         </div>
       )}
 
       <div
         aria-hidden="true"
-        className={`${BOARD_ROW_GRID} mt-4 hidden border-b border-board-edge px-2 pb-1.5 text-[10px] tracking-[0.22em] text-board-dim sm:grid`}
+        className={`${BOARD_ROW_GRID} mt-5 hidden border-b border-board-edge px-3 pb-2 text-xs tracking-[0.22em] text-board-dim sm:grid`}
       >
         <div>STATUS</div>
         <div>CHECK</div>
@@ -217,15 +219,15 @@ export function ChecksOverviewView() {
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-xs tracking-[0.16em] text-board-dim">
+        <p className="py-12 text-center text-sm tracking-[0.16em] text-board-dim">
           CONTACTING THE LOFT…
         </p>
       ) : rows.length === 0 ? (
-        <div className="py-10 text-center">
-          <p className="text-sm tracking-[0.16em] text-board-ink">
+        <div className="py-12 text-center">
+          <p className="text-base tracking-[0.16em] text-board-ink">
             {hasActiveFilters ? "NO MATCHING CHECKS" : "NO CHECKS SCHEDULED"}
           </p>
-          <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-board-dim">
+          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-6 text-board-dim">
             {hasActiveFilters
               ? "Try a different status, tag, or name."
               : "Create a check to get a ping URL for a cron job, backup or systemd timer."}
@@ -233,7 +235,7 @@ export function ChecksOverviewView() {
           <button
             type="button"
             onClick={hasActiveFilters ? clearFilters : () => navigate(paths.checkNew())}
-            className="mt-5 rounded bg-board-amber px-3 py-1.5 text-[11px] font-bold tracking-[0.16em] text-board"
+            className="mt-6 rounded bg-board-amber px-4 py-2 text-xs font-bold tracking-[0.16em] text-board transition hover:brightness-110"
           >
             {hasActiveFilters ? "RESET FILTERS" : "CREATE FIRST CHECK"}
           </button>
