@@ -2,6 +2,7 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useMemo, useState } from "preact/hooks";
 
+import { Button, ButtonLink } from "#components/Button.tsx";
 import { BasicsSection } from "#components/check-form/BasicsSection.tsx";
 import { ChannelsSection } from "#components/check-form/ChannelsSection.tsx";
 import { ScheduleSection } from "#components/check-form/ScheduleSection.tsx";
@@ -212,17 +213,10 @@ function CheckForm({
         />
 
         <div className="flex items-center justify-end gap-3">
-          <a
-            href={cancelHref}
-            className="btn-secondary rounded-md px-4 py-2 text-xs font-semibold tracking-[0.16em] uppercase"
-          >
+          <ButtonLink href={cancelHref} variant="secondary" size="md">
             Cancel
-          </a>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary rounded-md px-5 py-2 text-xs font-bold tracking-[0.16em] uppercase disabled:opacity-50"
-          >
+          </ButtonLink>
+          <Button type="submit" variant="primary" size="md" className="px-5" disabled={submitting}>
             {submitting
               ? isEditing
                 ? "Saving…"
@@ -230,7 +224,7 @@ function CheckForm({
               : isEditing
                 ? "Save changes"
                 : "Create check"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

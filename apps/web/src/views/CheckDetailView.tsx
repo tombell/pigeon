@@ -1,6 +1,8 @@
 import { useStore } from "@nanostores/preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
+import { BoardPanel } from "#components/BoardPanel.tsx";
+import { Button, ButtonLink } from "#components/Button.tsx";
 import { ConfirmDialog } from "#components/ConfirmDialog.tsx";
 import { CopyButton } from "#components/CopyButton.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
@@ -48,9 +50,6 @@ const PING_KIND_FILTERS: ReadonlyArray<readonly [PingKind | "all", string]> = [
 
 const NAME_TILES = 18;
 const DEFAULT_EMAIL_CHANNEL_ID = "chn_default_email";
-
-const BOARD_BUTTON =
-  "btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] disabled:opacity-50";
 
 const setKindFilter = (kind: PingKind | "all") => $pingKindFilter.set(kind);
 
@@ -176,9 +175,9 @@ export function CheckDetailView({
     return (
       <div className="space-y-4 font-board">
         {error && <ErrorBanner message={error} onRetry={triggerRefresh} />}
-        <a href={paths.overview()} className={`inline-block ${BOARD_BUTTON}`}>
+        <ButtonLink href={paths.overview()} variant="secondary" className="inline-block">
           ← ARRIVALS
-        </a>
+        </ButtonLink>
       </div>
     );
   }
@@ -200,9 +199,10 @@ export function CheckDetailView({
   const maxDurationMs = Math.max(0, ...pings.map((ping) => ping.durationMs ?? 0));
 
   return (
-    <section
+    <BoardPanel
       aria-label={`Flight log for ${check.name}`}
-      className="rounded-xl border border-board-edge bg-board p-5 font-board text-board-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-7"
+      padding="board"
+      className="font-board text-board-ink"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -248,13 +248,12 @@ export function CheckDetailView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             disabled={toggling}
             onClick={() => {
               void handleTogglePause();
             }}
-            className={BOARD_BUTTON}
           >
             {toggling
               ? check.status === "paused"
@@ -263,17 +262,13 @@ export function CheckDetailView({
               : check.status === "paused"
                 ? "RESUME"
                 : "PAUSE"}
-          </button>
-          <a href={paths.checkEdit(check.id)} className={BOARD_BUTTON}>
+          </Button>
+          <ButtonLink href={paths.checkEdit(check.id)} variant="secondary">
             EDIT
-          </a>
-          <button
-            type="button"
-            onClick={() => setConfirmDeleteOpen(true)}
-            className="btn-danger rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] disabled:opacity-50"
-          >
+          </ButtonLink>
+          <Button variant="danger" onClick={() => setConfirmDeleteOpen(true)}>
             DELETE
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -427,16 +422,15 @@ export function CheckDetailView({
 
       {nextCursor && (
         <div className="flex justify-center pt-4">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             disabled={loadingMore}
             onClick={() => {
               void handleLoadMore();
             }}
-            className={BOARD_BUTTON}
           >
             {loadingMore ? "LOADING…" : "LOAD OLDER PINGS"}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -451,6 +445,6 @@ export function CheckDetailView({
           void handleDelete();
         }}
       />
-    </section>
+    </BoardPanel>
   );
 }

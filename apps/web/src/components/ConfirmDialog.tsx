@@ -1,5 +1,7 @@
 import { useEffect } from "preact/hooks";
 
+import { Button } from "#components/Button.tsx";
+
 export function ConfirmDialog({
   open,
   title,
@@ -55,22 +57,12 @@ export function ConfirmDialog({
         </h2>
         <p className="mt-3 text-sm leading-6 text-board-ink">{description}</p>
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onCancel}
-            className="btn-secondary rounded-md px-4 py-2 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
-          >
+          <Button variant="secondary" size="md" disabled={busy} onClick={onCancel}>
             Cancel
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onConfirm}
-            className="btn-danger-solid rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="danger-solid" size="md" disabled={busy} onClick={onConfirm}>
             {busy ? "Deleting…" : confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { BoardPanel } from "#components/BoardPanel.tsx";
+import { Button } from "#components/Button.tsx";
 import { WEBHOOK_PRESET_LABELS } from "#lib/format.ts";
 import type { Channel } from "#lib/schemas.ts";
 
@@ -26,7 +28,7 @@ export function ChannelCard({
   readonly onDelete: () => void;
 }) {
   return (
-    <article className="rounded-xl border border-board-edge bg-board p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-6">
+    <BoardPanel as="article">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -64,12 +66,7 @@ export function ChannelCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
-          <button
-            type="button"
-            disabled={toggling}
-            onClick={onToggleEnabled}
-            className="btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
-          >
+          <Button variant="secondary" disabled={toggling} onClick={onToggleEnabled}>
             {toggling
               ? channel.enabled
                 ? "Disabling…"
@@ -77,31 +74,18 @@ export function ChannelCard({
               : channel.enabled
                 ? "Disable"
                 : "Enable"}
-          </button>
-          <button
-            type="button"
-            disabled={testOutcome.kind === "sending"}
-            onClick={onTest}
-            className="btn-accent rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="accent" disabled={testOutcome.kind === "sending"} onClick={onTest}>
             {testOutcome.kind === "sending" ? "Sending…" : "Send test"}
-          </button>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="btn-secondary rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onEdit}>
             Edit
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="btn-danger rounded-md px-3.5 py-1.5 text-xs font-semibold tracking-[0.16em] uppercase"
-          >
+          </Button>
+          <Button variant="danger" onClick={onDelete}>
             Delete
-          </button>
+          </Button>
         </div>
       </div>
-    </article>
+    </BoardPanel>
   );
 }

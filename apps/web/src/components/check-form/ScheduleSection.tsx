@@ -1,11 +1,21 @@
 import type { Dispatch, StateUpdater } from "preact/hooks";
 
+import { BoardPanel } from "#components/BoardPanel.tsx";
+import { Button } from "#components/Button.tsx";
+import { FIELD_INPUT_CLASS, FIELD_SELECT_CLASS, FormField } from "#components/FormField.tsx";
+import type { SegmentedOption } from "#components/SegmentedControl.tsx";
+import { SegmentedControl } from "#components/SegmentedControl.tsx";
 import type { ApiCallError } from "#lib/api.ts";
 import type { CheckFormValidation, CheckFormValues, DurationUnit } from "#lib/schedule.ts";
 import { COMMON_TIMEZONES, parseDurationUnit } from "#lib/schedule.ts";
 import type { SchedulePreviewState } from "#lib/useSchedulePreview.ts";
 
 import { SchedulePreviewPanel } from "./SchedulePreviewPanel.tsx";
+
+const SCHEDULE_TYPE_OPTIONS: ReadonlyArray<SegmentedOption<CheckFormValues["scheduleType"]>> = [
+  { value: "period", label: "Simple Period" },
+  { value: "cron", label: "Cron + Timezone" },
+];
 
 const PERIOD_PRESETS: ReadonlyArray<{
   readonly label: string;
@@ -50,104 +60,71 @@ export function ScheduleSection({
   readonly previewTimezone: string | undefined;
 }) {
   return (
-    <section className="space-y-5 rounded-xl border border-board-edge bg-board p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-6">
+    <BoardPanel className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">Schedule</h2>
 
-        <div className="inline-flex rounded-md border border-board-edge bg-board p-0.5">
-          <button
-            type="button"
-            onClick={() => setValues((prev) => ({ ...prev, scheduleType: "period" }))}
-            className={`rounded px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase transition ${
-              values.scheduleType === "period"
-                ? "bg-board-amber font-bold text-board"
-                : "text-board-dim hover:text-board-ink"
-            }`}
-          >
-            Simple Period
-          </button>
-          <button
-            type="button"
-            onClick={() => setValues((prev) => ({ ...prev, scheduleType: "cron" }))}
-            className={`rounded px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase transition ${
-              values.scheduleType === "cron"
-                ? "bg-board-amber font-bold text-board"
-                : "text-board-dim hover:text-board-ink"
-            }`}
-          >
-            Cron + Timezone
-          </button>
-        </div>
+        <SegmentedControl
+          options={SCHEDULE_TYPE_OPTIONS}
+          value={values.scheduleType}
+          onChange={(scheduleType) => setValues((prev) => ({ ...prev, scheduleType }))}
+        />
       </div>
 
       {values.scheduleType === "period" ? (
-        <div className="space-y-3">
-          <div>
-            <label
-              htmlFor="check-period"
-              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
+        <FormField label="Expected interval (period)" htmlFor="check-period" error={errors.period}>
+          <div className="flex gap-2.5">
+            <input
+              id="check-period"
+              type="number"
+              min={1}
+              step={1}
+              value={values.periodValue}
+              onInput={({ currentTarget: { value } }) =>
+                setValues((prev) => ({ ...prev, periodValue: value }))
+              }
+              className="w-32 rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
+            />
+            <select
+              aria-label="Period unit"
+              value={values.periodUnit}
+              onChange={({ currentTarget: { value } }) =>
+                setValues((prev) => ({
+                  ...prev,
+                  periodUnit: parseDurationUnit(value),
+                }))
+              }
+              className={FIELD_SELECT_CLASS}
             >
-              Expected interval (period)
-            </label>
-            <div className="mt-2 flex gap-2.5">
-              <input
-                id="check-period"
-                type="number"
-                min={1}
-                step={1}
-                value={values.periodValue}
-                onInput={({ currentTarget: { value } }) =>
-                  setValues((prev) => ({ ...prev, periodValue: value }))
-                }
-                className="w-32 rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
-              />
-              <select
-                aria-label="Period unit"
-                value={values.periodUnit}
-                onChange={({ currentTarget: { value } }) =>
+              <option value="seconds">seconds</option>
+              <option value="minutes">minutes</option>
+              <option value="hours">hours</option>
+              <option value="days">days</option>
+            </select>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {PERIOD_PRESETS.map((preset) => (
+              <Button
+                key={preset.label}
+                variant="secondary"
+                size="sm"
+                className="px-3 tracking-[0.14em]"
+                onClick={() =>
                   setValues((prev) => ({
                     ...prev,
-                    periodUnit: parseDurationUnit(value),
+                    periodValue: preset.value,
+                    periodUnit: preset.unit,
                   }))
                 }
-                className="rounded-md border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
               >
-                <option value="seconds">seconds</option>
-                <option value="minutes">minutes</option>
-                <option value="hours">hours</option>
-                <option value="days">days</option>
-              </select>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {PERIOD_PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() =>
-                    setValues((prev) => ({
-                      ...prev,
-                      periodValue: preset.value,
-                      periodUnit: preset.unit,
-                    }))
-                  }
-                  className="btn-secondary rounded-md px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            {errors.period && <p className="mt-2 text-sm text-board-red">{errors.period}</p>}
+                {preset.label}
+              </Button>
+            ))}
           </div>
-        </div>
+        </FormField>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="check-cron"
-              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-            >
-              Cron expression (5 fields)
-            </label>
+          <FormField label="Cron expression (5 fields)" htmlFor="check-cron" error={cronExprError}>
             <input
               id="check-cron"
               type="text"
@@ -156,30 +133,29 @@ export function ScheduleSection({
                 setValues((prev) => ({ ...prev, cronExpr: value }))
               }
               placeholder="0 3 * * *"
-              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink outline-none focus:border-board-amber"
+              className={FIELD_INPUT_CLASS}
             />
             <div className="mt-2.5 flex flex-wrap gap-2">
               {CRON_PRESETS.map((preset) => (
-                <button
+                <Button
                   key={preset.label}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="px-3 tracking-[0.14em]"
                   onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
-                  className="btn-secondary rounded-md px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
                   {preset.label}
-                </button>
+                </Button>
               ))}
             </div>
-            {cronExprError && <p className="mt-2 text-sm text-board-red">{cronExprError}</p>}
-          </div>
+          </FormField>
 
-          <div>
-            <label
-              htmlFor="check-timezone"
-              className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-            >
-              IANA timezone
-            </label>
+          <FormField
+            label="IANA timezone"
+            htmlFor="check-timezone"
+            helpText="Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York)."
+            error={timezoneError}
+          >
             <input
               id="check-timezone"
               type="text"
@@ -189,29 +165,24 @@ export function ScheduleSection({
                 setValues((prev) => ({ ...prev, timezone: value }))
               }
               placeholder="UTC"
-              className="mt-2 w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink outline-none focus:border-board-amber"
+              className={FIELD_INPUT_CLASS}
             />
             <datalist id="pigeon-timezones">
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz} />
               ))}
             </datalist>
-            <p className="mt-2 text-xs text-board-faint">
-              Evaluated with DST awareness (e.g. UTC, Europe/London, America/New_York).
-            </p>
-            {timezoneError && <p className="mt-1.5 text-sm text-board-red">{timezoneError}</p>}
-          </div>
+          </FormField>
         </div>
       )}
 
-      <div>
-        <label
-          htmlFor="check-grace"
-          className="block text-xs tracking-[0.2em] text-board-dim uppercase"
-        >
-          Grace period
-        </label>
-        <div className="mt-2 flex gap-2.5">
+      <FormField
+        label="Grace period"
+        htmlFor="check-grace"
+        helpText="Extra leeway after the expected ping before alerting as down."
+        error={errors.grace}
+      >
+        <div className="flex gap-2.5">
           <input
             id="check-grace"
             type="number"
@@ -232,7 +203,7 @@ export function ScheduleSection({
                 graceUnit: parseDurationUnit(value),
               }))
             }
-            className="rounded-md border border-board-edge bg-board px-3.5 py-2 text-sm text-board-ink outline-none focus:border-board-amber"
+            className={FIELD_SELECT_CLASS}
           >
             <option value="seconds">seconds</option>
             <option value="minutes">minutes</option>
@@ -240,17 +211,13 @@ export function ScheduleSection({
             <option value="days">days</option>
           </select>
         </div>
-        <p className="mt-2 text-xs text-board-faint">
-          Extra leeway after the expected ping before alerting as down.
-        </p>
-        {errors.grace && <p className="mt-1.5 text-sm text-board-red">{errors.grace}</p>}
-      </div>
+      </FormField>
 
       <SchedulePreviewPanel
         preview={preview}
         scheduleError={scheduleError}
         timezone={previewTimezone}
       />
-    </section>
+    </BoardPanel>
   );
 }

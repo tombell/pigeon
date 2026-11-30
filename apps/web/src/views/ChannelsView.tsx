@@ -2,6 +2,7 @@ import { useStore } from "@nanostores/preact";
 import type { TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
 
+import { Button } from "#components/Button.tsx";
 import type { TestOutcome } from "#components/channels/ChannelCard.tsx";
 import { ChannelCard } from "#components/channels/ChannelCard.tsx";
 import { ChannelForm } from "#components/channels/ChannelForm.tsx";
@@ -139,13 +140,14 @@ export function ChannelsView() {
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
+          className="self-start sm:self-auto"
           onClick={openCreateForm}
-          className="btn-primary self-start rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase sm:self-auto"
         >
           + Add channel
-        </button>
+        </Button>
       </div>
 
       {error && <ErrorBanner message={error} onRetry={handleRefresh} />}
@@ -176,13 +178,9 @@ export function ChannelsView() {
             Add an email address or a Discord, Slack, ntfy, or custom JSON webhook to receive alerts
             when checks go down or recover.
           </p>
-          <button
-            type="button"
-            onClick={openCreateForm}
-            className="btn-primary mt-6 rounded-md px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase"
-          >
+          <Button variant="primary" size="md" className="mt-6" onClick={openCreateForm}>
             Add your first channel
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-4">

@@ -1,3 +1,4 @@
+import { BoardPanel } from "#components/BoardPanel.tsx";
 import { paths } from "#lib/router.ts";
 import type { Channel } from "#lib/schemas.ts";
 
@@ -14,7 +15,7 @@ export function ChannelsSection({
   readonly onToggle: (channelId: string) => void;
 }) {
   return (
-    <section className="space-y-4 rounded-xl border border-board-edge bg-board p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:p-6">
+    <BoardPanel className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">
@@ -33,6 +34,6 @@ export function ChannelsSection({
       </div>
 
       <ChannelPicker channels={channels} selectedIds={selectedIds} onToggle={onToggle} />
-    </section>
+    </BoardPanel>
   );
 }
