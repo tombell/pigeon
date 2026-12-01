@@ -258,25 +258,27 @@ export function ChannelForm({
         </div>
       )}
 
-      <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-board-ink">
-        <input
-          type="checkbox"
-          checked={form.enabled}
-          onChange={({ currentTarget: { checked } }) =>
-            setForm((prev) => ({ ...prev, enabled: checked }))
-          }
-          className="h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
-        />
-        Channel enabled
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-board-ink">
+          <input
+            type="checkbox"
+            checked={form.enabled}
+            onChange={({ currentTarget: { checked } }) =>
+              setForm((prev) => ({ ...prev, enabled: checked }))
+            }
+            className="h-4 w-4 rounded border-board-faint bg-board accent-board-amber"
+          />
+          Channel enabled
+        </label>
 
-      <div className="flex items-center justify-end gap-3 pt-2">
-        <Button variant="secondary" size="md" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="primary" size="md" disabled={saving}>
-          {saving ? "Saving…" : form.editingId ? "Save changes" : "Create channel"}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button variant="secondary" size="md" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="md" disabled={saving}>
+            {saving ? "Saving…" : form.editingId ? "Save changes" : "Create channel"}
+          </Button>
+        </div>
       </div>
     </form>
   );
