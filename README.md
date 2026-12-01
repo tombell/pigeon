@@ -36,7 +36,6 @@ cp .env.example .env
 ### Local development
 
 ```bash
-pnpm build   # so the Worker has SPA assets when you are not on the Vite port
 pnpm dev
 ```
 
@@ -82,7 +81,7 @@ Sign in with `pnpm exec alchemy login`, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOU
 pnpm run deploy
 ```
 
-This builds the web app and runs `alchemy deploy`, which shows the plan and asks for approval. In a non-interactive shell (CI, scripts), pass `--yes`: `pnpm build && pnpm exec alchemy deploy --yes`.
+This builds the web app and runs `alchemy deploy`, which shows the plan and asks for approval. In a non-interactive shell (CI, scripts), pass `--yes`: `pnpm run deploy -- --yes`.
 
 After deploying, check that:
 

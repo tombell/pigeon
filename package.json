@@ -5,17 +5,15 @@
   "scripts": {
     "dev": "pnpm run \"/^dev:/\"",
     "dev:api": "alchemy dev",
-    "dev:web": "pnpm --filter @pigeon/web dev",
+    "dev:web": "vite apps/web",
+    "build": "vite build apps/web",
     "deploy": "pnpm build && alchemy deploy",
     "destroy": "alchemy destroy",
-    "build": "pnpm --filter @pigeon/web build",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit && pnpm --filter @pigeon/web typecheck",
+    "check": "pnpm format --check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "test": "vitest run"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",

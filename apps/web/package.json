@@ -8,12 +8,6 @@
     "#lib/*": "./src/lib/*",
     "#views/*": "./src/views/*"
   },
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@nanostores/preact": "^1.1.1",
     "@nanostores/query": "^0.3.4",

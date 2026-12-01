@@ -21,7 +21,7 @@ The operator UI is a Preact SPA built with Vite and Tailwind CSS. Client-side ro
 
 ## Workspace commands & tooling
 
-- **Linter**: [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) with [`@cloudflare/oxlint-config`](https://www.npmjs.com/package/@cloudflare/oxlint-config) and `tsrs` type-aware linting (`oxlint.config.ts`, run via `pnpm lint` / `pnpm lint:fix`).
-- **Formatter**: [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) (`.oxfmtrc.json`, run via `pnpm format` / `pnpm format:check`).
+- **Linter**: [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) with [`@cloudflare/oxlint-config`](https://www.npmjs.com/package/@cloudflare/oxlint-config) and `tsrs` type-aware linting (`oxlint.config.ts`, run via `pnpm lint` / `pnpm lint --fix`).
+- **Formatter**: [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) (`oxfmt.config.ts`, run via `pnpm format` / `pnpm format --check`).
 - **TypeScript**: Shared strict config in `tsconfig.base.json`, checked across all packages via `pnpm typecheck`.
-- **Testing**: Workspace-level [Vitest](https://vitest.dev/) (`vitest.config.ts`), run from the root with `pnpm test` or `pnpm test:watch`.
+- **Testing**: Workspace-level [Vitest](https://vitest.dev/) (`vitest.config.ts`), run from the root with `pnpm test` or `pnpm exec vitest`.
