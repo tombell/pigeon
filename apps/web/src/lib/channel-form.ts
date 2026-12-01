@@ -24,7 +24,7 @@ export interface ChannelFormValidation {
 export const makeEmptyForm = (): ChannelFormState => ({
   editingId: null,
   name: "",
-  type: "webhook",
+  type: "email",
   emailAddress: "",
   webhookUrl: "",
   preset: "discord",

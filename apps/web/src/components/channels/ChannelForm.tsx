@@ -13,8 +13,8 @@ import type { WebhookPreset } from "#lib/schemas.ts";
 const WEBHOOK_PRESETS: ReadonlyArray<WebhookPreset> = ["discord", "slack", "ntfy", "generic"];
 
 const CHANNEL_TYPE_OPTIONS: ReadonlyArray<SegmentedOption<ChannelFormState["type"]>> = [
-  { value: "webhook", label: "Webhook" },
   { value: "email", label: "Email" },
+  { value: "webhook", label: "Webhook" },
 ];
 
 /** Create or edit a notification channel (email, or a webhook with optional headers). */
@@ -63,7 +63,7 @@ export function ChannelForm({
             onInput={({ currentTarget: { value } }) =>
               setForm((prev) => ({ ...prev, name: value }))
             }
-            placeholder="Ops Discord #alerts"
+            placeholder={form.type === "email" ? "Ops email" : "Ops Discord #alerts"}
             className={FIELD_INPUT_CLASS}
           />
         </FormField>
