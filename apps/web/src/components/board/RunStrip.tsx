@@ -12,7 +12,7 @@ export function RunStrip({ runs }: { readonly runs: ReadonlyArray<RunHistoryEntr
   const padding = RUN_HISTORY_LENGTH - recent.length;
 
   return (
-    <span className="flex gap-0.5" role="img" aria-label={summarizeRuns(recent)}>
+    <span className="run-meter-bezel" role="img" aria-label={summarizeRuns(recent)}>
       {Array.from({ length: padding }, (_, index) => (
         <RunCell key={`empty-${index}`} outcome="empty" />
       ))}

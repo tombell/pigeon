@@ -1,18 +1,18 @@
 import type { RunOutcome } from "#lib/schemas.ts";
 
 const CELL_STYLES: Record<RunOutcome | "empty", string> = {
-  ok: "bg-board-green/85",
-  late: "bg-board-amber",
-  fail: "bg-board-red",
-  missed: "shadow-[inset_0_0_0_1px_var(--color-board-red)]",
-  empty: "bg-[#1b1b1e]",
+  ok: "run-cell-ok",
+  late: "run-cell-late",
+  fail: "run-cell-fail",
+  missed: "run-cell-missed",
+  empty: "run-cell-empty",
 };
 
 /** One run in a history strip, coloured by outcome; `empty` pads short histories. */
 export function RunCell({
   outcome,
   title,
-  className = "h-5",
+  className = "h-[22px]",
 }: {
   readonly outcome: RunOutcome | "empty";
   readonly title?: string;
@@ -22,7 +22,7 @@ export function RunCell({
   return (
     <span
       title={title}
-      className={`block w-2 flex-none rounded-[1.5px] ${className} ${CELL_STYLES[outcome]}`}
+      className={`run-cell block w-[7px] flex-none ${className} ${CELL_STYLES[outcome]}`}
     />
   );
 }

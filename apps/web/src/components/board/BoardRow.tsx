@@ -15,7 +15,7 @@ const NAME_TILES = 18;
 
 /** Column layout shared by board rows and the board header. */
 export const BOARD_ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[154px_minmax(0,1fr)_100px_minmax(170px,0.8fr)] sm:items-start sm:gap-x-5 lg:grid-cols-[154px_minmax(0,1fr)_100px_142px_minmax(180px,0.85fr)]";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 sm:grid-cols-[154px_minmax(0,1fr)_100px_minmax(170px,0.8fr)] sm:items-start sm:gap-x-5 lg:grid-cols-[154px_minmax(0,1fr)_100px_156px_minmax(180px,0.85fr)]";
 
 /** One check on the arrivals board; links to its flight log. */
 export function BoardRow({
@@ -89,7 +89,7 @@ export function BoardRow({
         />
       </div>
 
-      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:mt-2 lg:row-start-1 lg:self-start">
+      <div className="col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1 lg:self-start">
         <RunStrip runs={runs} />
       </div>
 

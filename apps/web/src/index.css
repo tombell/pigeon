@@ -109,6 +109,75 @@
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.7);
 }
 
+/* Recessed LED meter housing for the Last 14 Runs strip, matching the 36px flap-row height. */
+.run-meter-bezel {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: var(--color-board-deep);
+  border: 1px solid #242429;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+.run-cell {
+  border-radius: 2px;
+  transition:
+    transform 100ms ease,
+    filter 100ms ease;
+}
+
+.run-meter-bezel .run-cell:hover {
+  transform: scaleY(1.08);
+  filter: brightness(1.15);
+}
+
+.run-cell-empty {
+  background: #141417;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.65);
+}
+
+.run-cell-ok {
+  background: linear-gradient(180deg, #6ee898 0%, #44c973 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 0 6px rgb(94 224 138 / 0.22);
+}
+
+.run-cell-late {
+  background: linear-gradient(180deg, #ffd046 0%, #dfa000 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 0 6px rgb(245 179 1 / 0.24);
+}
+
+.run-cell-fail {
+  background: linear-gradient(180deg, #ff786e 0%, #e0453b 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 6px rgb(255 90 79 / 0.25);
+}
+
+.run-cell-missed {
+  background: rgb(255 90 79 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 90 79 / 0.85);
+}
+
+@media (max-width: 639px) {
+  .run-meter-bezel {
+    height: 30px;
+    padding: 4px 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-meter-bezel .run-cell:hover {
+    transform: none;
+  }
+}
+
 @keyframes flap-flip {
   50% {
     transform: scaleY(0.15);
