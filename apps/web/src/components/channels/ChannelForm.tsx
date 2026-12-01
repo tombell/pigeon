@@ -17,6 +17,28 @@ const CHANNEL_TYPE_OPTIONS: ReadonlyArray<SegmentedOption<ChannelFormState["type
   { value: "webhook", label: "Webhook" },
 ];
 
+const GENERIC_WEBHOOK_EXAMPLE = JSON.stringify(
+  {
+    service: "pigeon",
+    event: "down",
+    occurredAt: "2026-12-01T03:15:00.000Z",
+    message: 'Check "Nightly Postgres backup" missed its expected deadline and is now DOWN.',
+    check: {
+      id: "chk_01j9...",
+      name: "Nightly Postgres backup",
+      status: "down",
+      lastPingAt: "2026-11-30T03:00:12.000Z",
+      nextDeadlineAt: "2026-12-01T03:15:00.000Z",
+      url: "https://pigeon.example.com/checks/chk_01j9...",
+    },
+    incidentId: "inc_01j9...",
+    exitCode: null,
+    pingSnippet: null,
+  },
+  null,
+  2,
+);
+
 /** Create or edit a notification channel (email, or a webhook with optional headers). */
 export function ChannelForm({
   form,
@@ -149,6 +171,22 @@ export function ChannelForm({
               className={FIELD_INPUT_CLASS}
             />
           </FormField>
+
+          {form.preset === "generic" && (
+            <div className="rounded-md border border-board-edge bg-board p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-xs font-bold tracking-[0.2em] text-board-amber uppercase">
+                  Example JSON payload
+                </span>
+                <span className="text-xs text-board-dim">
+                  POST · application/json · event: down | fail | recovery | test
+                </span>
+              </div>
+              <pre className="mt-2.5 overflow-x-auto rounded border border-board-edge bg-board-deep/60 p-3 text-xs leading-6 text-board-ink">
+                {GENERIC_WEBHOOK_EXAMPLE}
+              </pre>
+            </div>
+          )}
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
