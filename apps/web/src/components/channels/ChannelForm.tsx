@@ -82,7 +82,7 @@ export function ChannelForm({
           label="Destination email address"
           htmlFor="channel-email"
           required
-          helpText="Must be a verified destination address in Cloudflare Email Routing (simulated locally during alchemy dev)."
+          helpText="Must be a verified destination address in Cloudflare Email Routing."
         >
           <input
             id="channel-email"
