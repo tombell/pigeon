@@ -82,7 +82,20 @@ export function ChannelForm({
           label="Destination email address"
           htmlFor="channel-email"
           required
-          helpText="Must be a verified destination address in Cloudflare Email Routing."
+          helpText={
+            <>
+              Must be a verified destination address in{" "}
+              <a
+                href="https://developers.cloudflare.com/email-service/get-started/route-emails/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-board-dim underline decoration-board-edge underline-offset-2 transition hover:text-board-amber hover:decoration-board-amber"
+              >
+                Cloudflare Email Routing
+              </a>
+              .
+            </>
+          }
         >
           <input
             id="channel-email"

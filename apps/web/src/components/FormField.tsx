@@ -22,7 +22,7 @@ export function FormField({
   readonly htmlFor?: string;
   readonly required?: boolean;
   readonly hint?: string;
-  readonly helpText?: string;
+  readonly helpText?: ComponentChildren;
   readonly error?: string;
   readonly children: ComponentChildren;
 }) {
