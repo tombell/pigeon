@@ -8,6 +8,7 @@ import { CopyButton } from "#components/CopyButton.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { FlightLogRow } from "#components/flight-log/FlightLogRow.tsx";
 import { GateCell } from "#components/flight-log/GateCell.tsx";
+import { CheckDetailSkeleton, FlightLogRowsSkeleton, SkeletonBar } from "#components/Skeleton.tsx";
 import { SplitFlap } from "#components/SplitFlap.tsx";
 import { formatApiError } from "#lib/api.ts";
 import { BOARD_STATUS_FLAP, BOARD_STATUS_LABELS, buildDocumentTitle } from "#lib/board.ts";
@@ -33,10 +34,12 @@ import {
   $pingKindFilter,
   $togglePause,
   api,
+  isQueryPending,
   keyPrefixes,
   PING_PAGE_SIZE,
   revalidateKeys,
 } from "#lib/stores.ts";
+import { useDelayedLoading } from "#lib/useDelayedLoading.ts";
 import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 type SnippetTab = "curl" | "crontab" | "systemd";
@@ -91,7 +94,7 @@ export function CheckDetailView({
     return () => window.clearInterval(interval);
   }, []);
 
-  const check = checkResult.data ?? null;
+  const check = checkResult.data?.id === checkId ? checkResult.data : null;
   useDocumentTitle(buildDocumentTitle(check ? check.name : "Flight Log"));
   const channels = channelsResult.data?.channels ?? [];
   const pings = useMemo(() => {
@@ -106,7 +109,16 @@ export function CheckDetailView({
     return merged;
   }, [latestPings.data?.pings, older?.pings]);
   const nextCursor = older ? older.nextCursor : (latestPings.data?.nextCursor ?? null);
-  const loading = checkResult.loading;
+  const checkPending =
+    isQueryPending(checkResult) ||
+    (checkResult.data !== undefined && checkResult.data.id !== checkId);
+  const pingsLoading = isQueryPending(latestPings);
+  const channelsLoading = isQueryPending(channelsResult);
+  const initialLoading =
+    checkPending ||
+    (check !== null && kindFilter === "all" && older === null && (channelsLoading || pingsLoading));
+  const showInitialSkeleton = useDelayedLoading(initialLoading);
+  const showPingsSkeleton = useDelayedLoading(!initialLoading && pingsLoading);
   const toggling = togglePause.loading === true;
   const deleting = deleteCheck.loading === true;
   const loadError =
@@ -165,10 +177,8 @@ export function CheckDetailView({
     }
   };
 
-  if (loading && !check) {
-    return (
-      <p className="py-12 text-center font-board text-sm text-board-dim">CONTACTING THE LOFT…</p>
-    );
+  if (initialLoading) {
+    return showInitialSkeleton ? <CheckDetailSkeleton /> : null;
   }
 
   if (!check) {
@@ -301,17 +311,21 @@ export function CheckDetailView({
         <GateCell
           label="SEND WORD TO"
           detail={
-            assignedChannels.length > 1
-              ? assignedChannels
-                  .slice(1)
-                  .map((channel) => channel.name)
-                  .join(", ")
-              : assignedChannels.length === 0 && defaultEmailChannel?.config.type === "email"
-                ? defaultEmailChannel.config.address
-                : undefined
+            channelsLoading ? (
+              <SkeletonBar className="h-3.5 w-24" />
+            ) : assignedChannels.length > 1 ? (
+              assignedChannels
+                .slice(1)
+                .map((channel) => channel.name)
+                .join(", ")
+            ) : assignedChannels.length === 0 && defaultEmailChannel?.config.type === "email" ? (
+              defaultEmailChannel.config.address
+            ) : undefined
           }
         >
-          {assignedChannels[0] ? (
+          {channelsLoading ? (
+            <SkeletonBar className="my-0.5 h-5 w-28" />
+          ) : assignedChannels[0] ? (
             <>
               {assignedChannels[0].name}{" "}
               <span className="text-board-dim">
@@ -408,7 +422,13 @@ export function CheckDetailView({
         <div>NOTE</div>
       </div>
 
-      {pings.length === 0 ? (
+      {pingsLoading ? (
+        showPingsSkeleton ? (
+          <FlightLogRowsSkeleton />
+        ) : (
+          <div className="min-h-24" aria-hidden="true" />
+        )
+      ) : pings.length === 0 ? (
         <p className="py-10 text-center text-sm text-board-dim">
           {kindFilter === "all"
             ? "NO WORD YET · RUN A SNIPPET ABOVE TO SEND THE FIRST PING"

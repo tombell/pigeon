@@ -9,13 +9,22 @@ import { ChannelCard } from "#components/channels/ChannelCard.tsx";
 import { ChannelForm } from "#components/channels/ChannelForm.tsx";
 import { ConfirmDialog } from "#components/ConfirmDialog.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { ChannelsViewSkeleton } from "#components/Skeleton.tsx";
 import { formatApiError } from "#lib/api.ts";
 import { buildDocumentTitle } from "#lib/board.ts";
 import type { ChannelFormState } from "#lib/channel-form.ts";
 import { formFromChannel, makeEmptyForm, validateChannelForm } from "#lib/channel-form.ts";
 import { formatTimestamp } from "#lib/format.ts";
 import type { Channel } from "#lib/schemas.ts";
-import { $channels, $deleteChannel, api, keyPrefixes, revalidateKeys } from "#lib/stores.ts";
+import {
+  $channels,
+  $deleteChannel,
+  api,
+  isQueryPending,
+  keyPrefixes,
+  revalidateKeys,
+} from "#lib/stores.ts";
+import { useDelayedLoading } from "#lib/useDelayedLoading.ts";
 import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 const triggerRefresh = () => revalidateKeys(keyPrefixes.channels);
@@ -34,7 +43,8 @@ export function ChannelsView() {
   const [toggleError, setToggleError] = useState<string | null>(null);
 
   const channels = channelsResult.data?.channels ?? [];
-  const loading = !channelsResult.data && channelsResult.loading;
+  const loading = isQueryPending(channelsResult);
+  const showSkeleton = useDelayedLoading(loading);
   const deleting = deleteChannel.loading === true;
   const loadError = channelsResult.error ?? deleteChannel.error;
   const error = toggleError ?? (loadError ? formatApiError(loadError) : null);
@@ -132,6 +142,10 @@ export function ChannelsView() {
     }
   };
 
+  if (loading) {
+    return showSkeleton ? <ChannelsViewSkeleton /> : null;
+  }
+
   return (
     <BoardPanel
       aria-label="Notification channels"
@@ -169,9 +183,7 @@ export function ChannelsView() {
         </div>
       )}
 
-      {loading ? (
-        <p className="py-12 text-center text-sm text-board-dim uppercase">Loading channels…</p>
-      ) : channels.length === 0 ? (
+      {channels.length === 0 ? (
         <div className="mt-5 border-t border-board-edge py-12 text-center">
           <h2 className="text-base font-bold text-board-ink uppercase">
             No notification channels yet

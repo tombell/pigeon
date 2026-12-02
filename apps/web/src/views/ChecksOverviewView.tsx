@@ -7,6 +7,11 @@ import { RunLegend } from "#components/board/RunLegend.tsx";
 import { BoardPanel } from "#components/BoardPanel.tsx";
 import { Button } from "#components/Button.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import {
+  BoardRowsSkeleton,
+  ChecksOverviewSkeleton,
+  StatusBarSkeleton,
+} from "#components/Skeleton.tsx";
 import { formatApiError } from "#lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
@@ -23,11 +28,13 @@ import {
   $dashboardSummary,
   $runHistory,
   RUN_HISTORY_LENGTH,
+  isQueryPending,
   keyPrefixes,
   overviewSearch,
   revalidateKeys,
 } from "#lib/stores.ts";
 import { useDebouncedValue } from "#lib/useDebouncedValue.ts";
+import { useDelayedLoading } from "#lib/useDelayedLoading.ts";
 import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -94,10 +101,24 @@ export function ChecksOverviewView() {
   );
   const loadError = checksResult.error ?? summaryResult.error;
   const error = loadError ? formatApiError(loadError) : null;
-  const loading = !checksResult.data && checksResult.loading;
+  const loading = isQueryPending(checksResult);
+  const summaryPending = isQueryPending(summaryResult);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(() => !loading && !summaryPending);
+  const initialLoading = !hasLoadedOnce && (loading || summaryPending);
+  const showInitialSkeleton = useDelayedLoading(initialLoading);
+
+  useEffect(() => {
+    if (!loading && !summaryPending) {
+      setHasLoadedOnce(true);
+    }
+  }, [loading, summaryPending]);
 
   const downCount = summary?.counts.down ?? 0;
   useDocumentTitle(buildDocumentTitle("Arrivals", downCount));
+
+  if (initialLoading) {
+    return showInitialSkeleton ? <ChecksOverviewSkeleton /> : null;
+  }
 
   const clearFilters = () => {
     setSearch("");
@@ -118,10 +139,10 @@ export function ChecksOverviewView() {
         <BoardClock />
       </div>
 
-      {counts && (
+      {counts ? (
         <nav
           aria-label="Filter by status"
-          className="mt-5 flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-md border border-board-edge px-2 py-1.5 text-sm"
+          className="mt-5 flex min-h-10.5 flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-md border border-board-edge px-2 py-1.5 text-sm"
         >
           {BOARD_STATUS_ORDER.map((status) => {
             const count = counts[status];
@@ -148,7 +169,9 @@ export function ChecksOverviewView() {
           })}
           {counts.total === 0 && <span className="px-2.5 py-1 text-board-dim">NO CHECKS</span>}
         </nav>
-      )}
+      ) : summaryPending ? (
+        <StatusBarSkeleton />
+      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <input
@@ -208,7 +231,7 @@ export function ChecksOverviewView() {
       </div>
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-board-dim">CONTACTING THE LOFT…</p>
+        <BoardRowsSkeleton />
       ) : rows.length === 0 ? (
         <div className="py-12 text-center">
           <p className="text-base text-board-ink">

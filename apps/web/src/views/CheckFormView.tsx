@@ -8,13 +8,15 @@ import { ChannelsSection } from "#components/check-form/ChannelsSection.tsx";
 import { NewChannelDialog } from "#components/check-form/NewChannelDialog.tsx";
 import { ScheduleSection } from "#components/check-form/ScheduleSection.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
+import { CheckFormSkeleton } from "#components/Skeleton.tsx";
 import { formatApiError } from "#lib/api.ts";
 import { buildDocumentTitle } from "#lib/board.ts";
 import { navigate, paths } from "#lib/router.ts";
 import type { CheckFormValues } from "#lib/schedule.ts";
 import { detectLocalTimezone, splitDuration, validateCheckForm } from "#lib/schedule.ts";
 import type { Channel, Check } from "#lib/schemas.ts";
-import { $channels, $currentCheck, api, revalidateCheckData } from "#lib/stores.ts";
+import { $channels, $currentCheck, api, isQueryPending, revalidateCheckData } from "#lib/stores.ts";
+import { useDelayedLoading } from "#lib/useDelayedLoading.ts";
 import { useDocumentTitle } from "#lib/useDocumentTitle.ts";
 import { useSchedulePreview } from "#lib/useSchedulePreview.ts";
 
@@ -79,14 +81,12 @@ export function CheckFormView({ checkId }: { readonly checkId?: string }) {
 
   // Only wait on the first load: a background revalidation (e.g. on window focus) must not
   // unmount the form and discard what has been typed.
-  const waitingForChannels = !channelsResult.data && channelsResult.loading;
-  const waitingForCheck = checkId !== undefined && !existingCheck && checkResult.loading;
-  if (waitingForChannels || waitingForCheck) {
-    return (
-      <div className="rounded-xl border border-board-edge bg-board p-12 text-center text-sm text-board-dim uppercase">
-        {checkId ? "Loading check…" : "Loading form…"}
-      </div>
-    );
+  const waitingForChannels = isQueryPending(channelsResult);
+  const waitingForCheck = checkId !== undefined && isQueryPending(checkResult);
+  const waiting = waitingForChannels || waitingForCheck;
+  const showSkeleton = useDelayedLoading(waiting);
+  if (waiting) {
+    return showSkeleton ? <CheckFormSkeleton isEditing={checkId !== undefined} /> : null;
   }
 
   const loadError = channelsResult.error ?? (checkId ? checkResult.error : undefined);

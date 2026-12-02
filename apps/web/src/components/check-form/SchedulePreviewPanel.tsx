@@ -1,3 +1,4 @@
+import { SkeletonBar } from "#components/Skeleton.tsx";
 import type { ApiCallError } from "#lib/api.ts";
 import { formatTimestamp } from "#lib/format.ts";
 import type { SchedulePreviewState } from "#lib/useSchedulePreview.ts";
@@ -21,7 +22,7 @@ export function SchedulePreviewPanel({
       <h3 className="text-xs font-bold text-board-amber uppercase">
         Next-run &amp; deadline preview
       </h3>
-      {preview.occurrences ? (
+      {preview.occurrences || preview.loading ? (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -36,17 +37,29 @@ export function SchedulePreviewPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-board-row text-sm text-board-ink tabular-nums">
-              {preview.occurrences.map((item, idx) => (
-                <tr key={item.expectedAt}>
-                  <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>
-                  <td className="py-2 pr-4" title={item.expectedAt}>
-                    {formatTimestamp(item.expectedAt, timezone)}
-                  </td>
-                  <td className="py-2 text-board-amber" title={item.graceEndsAt}>
-                    {formatTimestamp(item.graceEndsAt, timezone)}
-                  </td>
-                </tr>
-              ))}
+              {preview.occurrences
+                ? preview.occurrences.map((item, idx) => (
+                    <tr key={item.expectedAt}>
+                      <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>
+                      <td className="py-2 pr-4" title={item.expectedAt}>
+                        {formatTimestamp(item.expectedAt, timezone)}
+                      </td>
+                      <td className="py-2 text-board-amber" title={item.graceEndsAt}>
+                        {formatTimestamp(item.graceEndsAt, timezone)}
+                      </td>
+                    </tr>
+                  ))
+                : [1, 2, 3].map((row) => (
+                    <tr key={row} aria-hidden="true">
+                      <td className="py-2 pr-4 text-board-faint">{row}</td>
+                      <td className="py-2 pr-4">
+                        <SkeletonBar className="h-5 w-40" />
+                      </td>
+                      <td className="py-2">
+                        <SkeletonBar className="h-5 w-40" />
+                      </td>
+                    </tr>
+                  ))}
             </tbody>
           </table>
         </div>
@@ -54,9 +67,7 @@ export function SchedulePreviewPanel({
         <p className="mt-2.5 text-sm text-board-dim">
           {scheduleError && scheduleError.field !== "cronExpr" && scheduleError.field !== "timezone"
             ? scheduleError.message
-            : preview.loading
-              ? "Calculating upcoming deadlines…"
-              : "Enter a valid schedule and positive grace duration to preview upcoming deadlines."}
+            : "Enter a valid schedule and positive grace duration to preview upcoming deadlines."}
         </p>
       )}
     </div>

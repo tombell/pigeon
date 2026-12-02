@@ -53,7 +53,7 @@ export const useSchedulePreview = (
   const [state, setState] = useState<SchedulePreviewState>({
     occurrences: null,
     invalid: null,
-    loading: false,
+    loading: scheduleKey !== null,
   });
 
   useEffect(() => {
