@@ -11,12 +11,7 @@ export function ChannelPicker({
   readonly selectedIds: ReadonlyArray<string>;
   readonly onToggle: (channelId: string) => void;
 }) {
-  return channels.length === 0 ? (
-    <p className="rounded-md border border-dashed border-board-edge bg-board p-5 text-sm text-board-dim">
-      No notification channels configured yet. You can create email or webhook channels on the
-      Channels page.
-    </p>
-  ) : (
+  return (
     <div className="grid gap-3 sm:grid-cols-2">
       {channels.map((channel) => {
         const checked = selectedIds.includes(channel.id);

@@ -5,6 +5,7 @@ import { useMemo, useState } from "preact/hooks";
 import { Button, ButtonLink } from "#components/Button.tsx";
 import { BasicsSection } from "#components/check-form/BasicsSection.tsx";
 import { ChannelsSection } from "#components/check-form/ChannelsSection.tsx";
+import { NewChannelDialog } from "#components/check-form/NewChannelDialog.tsx";
 import { ScheduleSection } from "#components/check-form/ScheduleSection.tsx";
 import { ErrorBanner } from "#components/ErrorBanner.tsx";
 import { formatApiError } from "#lib/api.ts";
@@ -118,6 +119,17 @@ function CheckForm({
   const [submitting, setSubmitting] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [newChannelOpen, setNewChannelOpen] = useState(false);
+  // Channels created from this form, shown straight away rather than after the list refetches.
+  const [createdChannels, setCreatedChannels] = useState<ReadonlyArray<Channel>>([]);
+
+  const allChannels = useMemo(
+    () => [
+      ...channels,
+      ...createdChannels.filter((created) => !channels.some((c) => c.id === created.id)),
+    ],
+    [channels, createdChannels],
+  );
 
   const validation = useMemo(() => validateCheckForm(values), [values]);
 
@@ -140,6 +152,12 @@ function CheckForm({
           : [...prev.channelIds, channelId],
       };
     });
+  };
+
+  const handleChannelCreated = (channel: Channel) => {
+    setCreatedChannels((prev) => [...prev, channel]);
+    setValues((prev) => ({ ...prev, channelIds: [...prev.channelIds, channel.id] }));
+    setNewChannelOpen(false);
   };
 
   const handleSubmit = async (event: TargetedSubmitEvent<HTMLFormElement>) => {
@@ -215,9 +233,10 @@ function CheckForm({
         />
 
         <ChannelsSection
-          channels={channels}
+          channels={allChannels}
           selectedIds={values.channelIds}
           onToggle={toggleChannel}
+          onAddChannel={() => setNewChannelOpen(true)}
         />
 
         <div className="flex items-center justify-end gap-3">
@@ -235,6 +254,12 @@ function CheckForm({
           </Button>
         </div>
       </form>
+
+      <NewChannelDialog
+        open={newChannelOpen}
+        onClose={() => setNewChannelOpen(false)}
+        onCreated={handleChannelCreated}
+      />
     </div>
   );
 }
