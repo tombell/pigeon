@@ -1,3 +1,4 @@
+@import "@fontsource-variable/golos-text";
 @import "tailwindcss";
 
 @theme {
@@ -16,7 +17,10 @@
   --color-board-blue: #7cc4ff;
   --color-board-grey: #a19d93;
 
-  --font-board: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: "Golos Text Variable", "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-board: "Golos Text Variable", "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-flap: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 /* Split-flap tiles: a dark tile with a seam across the middle. */
@@ -39,7 +43,7 @@
     var(--tile) 52%
   );
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
-  font-family: var(--font-board);
+  font-family: var(--font-flap);
   font-size: var(--flap-font, 16px);
   font-weight: 700;
   line-height: 1;
