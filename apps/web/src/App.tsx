@@ -3,11 +3,18 @@ import { useMemo } from "preact/hooks";
 
 import { ErrorBanner } from "./components/ErrorBanner.tsx";
 import { Shell } from "./components/Shell.tsx";
+import {
+  ChannelsViewSkeleton,
+  CheckDetailSkeleton,
+  CheckFormSkeleton,
+  ChecksOverviewSkeleton,
+} from "./components/Skeleton.tsx";
 import { formatApiError } from "./lib/api.ts";
 import type { SessionState } from "./lib/auth.ts";
 import { getPublicBaseUrl } from "./lib/config.ts";
 import { $router } from "./lib/router.ts";
 import { $session } from "./lib/stores.ts";
+import { useDelayedLoading } from "./lib/useDelayedLoading.ts";
 import { ChannelsView } from "./views/ChannelsView.tsx";
 import { CheckDetailView } from "./views/CheckDetailView.tsx";
 import { CheckFormView } from "./views/CheckFormView.tsx";
@@ -24,22 +31,15 @@ export function App() {
     : sessionResult.error
       ? { kind: "error", message: formatApiError(sessionResult.error) }
       : { kind: "loading" };
+  const showSessionSkeleton = useDelayedLoading(session.kind === "loading");
 
   const showPasswordLogin =
     session.kind === "ready" &&
     session.data.mode === "password" &&
     (!session.data.authenticated || page?.route === "login");
 
-  if (showPasswordLogin) {
+  if (showPasswordLogin || (session.kind === "loading" && page?.route === "login")) {
     return <LoginView />;
-  }
-
-  if (session.kind === "loading") {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 text-center text-sm text-board-dim">
-        Loading Pigeon...
-      </main>
-    );
   }
 
   const readySession = session.kind === "ready" ? session.data : null;
@@ -52,7 +52,21 @@ export function App() {
         </div>
       )}
 
-      {readySession && !readySession.authenticated ? (
+      {session.kind === "loading" ? (
+        showSessionSkeleton ? (
+          page?.route === "checkNew" ? (
+            <CheckFormSkeleton isEditing={false} />
+          ) : page?.route === "checkEdit" ? (
+            <CheckFormSkeleton isEditing={true} />
+          ) : page?.route === "checkDetail" ? (
+            <CheckDetailSkeleton />
+          ) : page?.route === "channels" ? (
+            <ChannelsViewSkeleton />
+          ) : (
+            <ChecksOverviewSkeleton />
+          )
+        ) : null
+      ) : readySession && !readySession.authenticated ? (
         <section className="mx-auto max-w-lg rounded-2xl border border-board-amber/30 bg-board-amber/10 p-6 text-sm text-board-amber">
           <h1 className="text-base font-semibold text-board-amber">Authentication required</h1>
           <p className="mt-2 leading-6">

@@ -68,10 +68,6 @@ export function Shell({
               </span>
             )}
 
-            <ButtonLink href={paths.checkNew()} variant="primary" size="nav">
-              + New check
-            </ButtonLink>
-
             {session?.authenticated && session.mode === "password" && (
               <Button
                 variant="secondary"
@@ -84,6 +80,10 @@ export function Shell({
                 Sign out
               </Button>
             )}
+
+            <ButtonLink href={paths.checkNew()} variant="primary" size="nav">
+              + New check
+            </ButtonLink>
           </div>
         </div>
       </header>
