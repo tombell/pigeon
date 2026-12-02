@@ -47,6 +47,7 @@ export function ChannelForm({
   saving,
   onSubmit,
   onClose,
+  className = "rounded-md border border-board-edge bg-board-deep/40 p-5",
 }: {
   readonly form: ChannelFormState;
   readonly setForm: Dispatch<StateUpdater<ChannelFormState>>;
@@ -54,15 +55,18 @@ export function ChannelForm({
   readonly saving: boolean;
   readonly onSubmit: (event: TargetedSubmitEvent<HTMLFormElement>) => void;
   readonly onClose: () => void;
+  /** Surface classes; defaults to an inset panel for use inline on the Channels page. */
+  readonly className?: string;
 }) {
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className="space-y-5 rounded-md border border-board-edge bg-board-deep/40 p-5"
+      aria-labelledby="channel-form-title"
+      className={`space-y-5 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-board-amber uppercase">
+        <h2 id="channel-form-title" className="text-sm font-bold text-board-amber uppercase">
           {form.editingId ? "Edit channel" : "New notification channel"}
         </h2>
         <button
