@@ -29,6 +29,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check generated dashboard schemas
+        run: |
+          pnpm generate:schemas
+          git diff --exit-code -- apps/web/src/lib/schemas.generated.ts
+
       - name: Check formatting
         run: pnpm format --check
 
