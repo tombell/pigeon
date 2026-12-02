@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm run \"/^dev:/\"",
-    "dev:api": "alchemy dev",
+    "dev:api": "alchemy dev --env-file .env.local",
     "dev:web": "vite apps/web",
     "build": "vite build apps/web",
     "deploy": "pnpm build && alchemy deploy",
