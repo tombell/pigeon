@@ -26,14 +26,16 @@ export const HealthResponse = Schema.Struct({
   database: Schema.Literals(["ok", "error"]),
   schemaVersion: Schema.NullOr(Schema.String),
   timestamp: IsoTimestamp,
-});
+}).annotate({ identifier: "HealthResponse" });
 export type HealthResponse = typeof HealthResponse.Type;
 
 // ---------------------------------------------------------------------------
 // Checks & Schedules
 // ---------------------------------------------------------------------------
 
-export const CheckStatus = Schema.Literals(["new", "up", "grace", "down", "paused"]);
+export const CheckStatus = Schema.Literals(["new", "up", "grace", "down", "paused"]).annotate({
+  identifier: "CheckStatus",
+});
 export type CheckStatus = typeof CheckStatus.Type;
 
 export const ScheduleType = Schema.Literals(["period", "cron"]);
@@ -65,7 +67,9 @@ export type CronSchedule = typeof CronSchedule.Type;
 /**
  * Discriminated union of the two supported check schedule styles.
  */
-export const CheckSchedule = Schema.Union([PeriodSchedule, CronSchedule]);
+export const CheckSchedule = Schema.Union([PeriodSchedule, CronSchedule]).annotate({
+  identifier: "CheckSchedule",
+});
 export type CheckSchedule = typeof CheckSchedule.Type;
 
 export const CheckTag = Schema.String.check(
@@ -108,7 +112,7 @@ export const Check = Schema.Struct({
   channelIds: Schema.Array(ChannelId),
   createdAt: IsoTimestamp,
   updatedAt: IsoTimestamp,
-});
+}).annotate({ identifier: "Check" });
 export type Check = typeof Check.Type;
 
 /**
@@ -149,12 +153,12 @@ export type ScheduleOccurrence = typeof ScheduleOccurrence.Type;
 
 export const SchedulePreviewResponse = Schema.Struct({
   occurrences: Schema.Array(ScheduleOccurrence),
-});
+}).annotate({ identifier: "SchedulePreviewResponse" });
 export type SchedulePreviewResponse = typeof SchedulePreviewResponse.Type;
 
 export const CheckListResponse = Schema.Struct({
   checks: Schema.Array(Check),
-});
+}).annotate({ identifier: "CheckListResponse" });
 export type CheckListResponse = typeof CheckListResponse.Type;
 
 /**
@@ -186,7 +190,9 @@ export type UpdateCheckPayload = typeof UpdateCheckPayload.Type;
 // Pings
 // ---------------------------------------------------------------------------
 
-export const PingKind = Schema.Literals(["success", "start", "fail", "exit_code"]);
+export const PingKind = Schema.Literals(["success", "start", "fail", "exit_code"]).annotate({
+  identifier: "PingKind",
+});
 export type PingKind = typeof PingKind.Type;
 
 /**
@@ -206,13 +212,13 @@ export const Ping = Schema.Struct({
   durationMs: Schema.NullOr(NonNegativeInt),
   /** Check status when the ping arrived (`grace` means it arrived late); `null` for older pings. */
   priorStatus: Schema.NullOr(CheckStatus),
-});
+}).annotate({ identifier: "Ping" });
 export type Ping = typeof Ping.Type;
 
 export const PingListResponse = Schema.Struct({
   pings: Schema.Array(Ping),
   nextCursor: Schema.NullOr(Schema.String),
-});
+}).annotate({ identifier: "PingListResponse" });
 export type PingListResponse = typeof PingListResponse.Type;
 
 /**
@@ -250,7 +256,7 @@ export const RunHistoryEntry = Schema.Struct({
   at: Schema.NullOr(IsoTimestamp),
   exitCode: Schema.NullOr(Schema.Int),
   durationMs: Schema.NullOr(NonNegativeInt),
-});
+}).annotate({ identifier: "RunHistoryEntry" });
 export type RunHistoryEntry = typeof RunHistoryEntry.Type;
 
 export const CheckRunHistory = Schema.Struct({
@@ -262,7 +268,7 @@ export type CheckRunHistory = typeof CheckRunHistory.Type;
 
 export const RunHistoryResponse = Schema.Struct({
   histories: Schema.Array(CheckRunHistory),
-});
+}).annotate({ identifier: "RunHistoryResponse" });
 export type RunHistoryResponse = typeof RunHistoryResponse.Type;
 
 // ---------------------------------------------------------------------------
@@ -272,7 +278,9 @@ export type RunHistoryResponse = typeof RunHistoryResponse.Type;
 export const ChannelType = Schema.Literals(["email", "webhook"]);
 export type ChannelType = typeof ChannelType.Type;
 
-export const WebhookPreset = Schema.Literals(["generic", "discord", "slack", "ntfy"]);
+export const WebhookPreset = Schema.Literals(["generic", "discord", "slack", "ntfy"]).annotate({
+  identifier: "WebhookPreset",
+});
 export type WebhookPreset = typeof WebhookPreset.Type;
 
 export const EmailChannelConfig = Schema.Struct({
@@ -289,7 +297,9 @@ export const WebhookChannelConfig = Schema.Struct({
 });
 export type WebhookChannelConfig = typeof WebhookChannelConfig.Type;
 
-export const ChannelConfig = Schema.Union([EmailChannelConfig, WebhookChannelConfig]);
+export const ChannelConfig = Schema.Union([EmailChannelConfig, WebhookChannelConfig]).annotate({
+  identifier: "ChannelConfig",
+});
 export type ChannelConfig = typeof ChannelConfig.Type;
 
 export const ChannelName = NonEmptyString.check(
@@ -306,12 +316,12 @@ export const Channel = Schema.Struct({
   enabled: Schema.Boolean,
   createdAt: IsoTimestamp,
   updatedAt: IsoTimestamp,
-});
+}).annotate({ identifier: "Channel" });
 export type Channel = typeof Channel.Type;
 
 export const ChannelListResponse = Schema.Struct({
   channels: Schema.Array(Channel),
-});
+}).annotate({ identifier: "ChannelListResponse" });
 export type ChannelListResponse = typeof ChannelListResponse.Type;
 
 export const CreateChannelPayload = Schema.Struct({
@@ -347,7 +357,7 @@ export const Notification = Schema.Struct({
   attemptedAt: IsoTimestamp,
   deliveredAt: Schema.NullOr(IsoTimestamp),
   error: Schema.NullOr(Schema.String),
-});
+}).annotate({ identifier: "Notification" });
 export type Notification = typeof Notification.Type;
 
 export const TestChannelPayload = Schema.Struct({
@@ -363,7 +373,7 @@ export type TestChannelPayload = typeof TestChannelPayload.Type;
 
 export const TestChannelResponse = Schema.Struct({
   notification: Notification,
-});
+}).annotate({ identifier: "TestChannelResponse" });
 export type TestChannelResponse = typeof TestChannelResponse.Type;
 
 // ---------------------------------------------------------------------------
@@ -386,5 +396,5 @@ export const DashboardSummary = Schema.Struct({
   upcomingDeadlines: Schema.Array(Check),
   recentNotifications: Schema.Array(Notification),
   generatedAt: IsoTimestamp,
-});
+}).annotate({ identifier: "DashboardSummary" });
 export type DashboardSummary = typeof DashboardSummary.Type;

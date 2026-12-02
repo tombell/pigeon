@@ -1,6 +1,23 @@
 import * as z from "zod/mini";
 
 import { getApiBaseUrl } from "./config.ts";
+import {
+  HealthCheckResponse,
+  ChecksListResponse,
+  ChecksGetResponse,
+  ChecksCreateResponse,
+  ChecksUpdateResponse,
+  ChecksPauseResponse,
+  ChecksResumeResponse,
+  ChecksPreviewScheduleResponse,
+  PingsListResponse,
+  ChannelsListResponse,
+  ChannelsCreateResponse,
+  ChannelsUpdateResponse,
+  ChannelsTestResponse,
+  DashboardSummaryResponse,
+  DashboardRunsResponse,
+} from "./schemas.generated.ts";
 import type {
   CheckListFilters,
   CreateChannelPayload,
@@ -11,19 +28,7 @@ import type {
   UpdateChannelPayload,
   UpdateCheckPayload,
 } from "./schemas.ts";
-import {
-  ApiErrorBody,
-  Channel,
-  ChannelListResponse,
-  Check,
-  CheckListResponse,
-  DashboardSummary,
-  HealthResponse,
-  PingListResponse,
-  RunHistoryResponse,
-  SchedulePreviewResponse,
-  TestChannelResponse,
-} from "./schemas.ts";
+import { ApiErrorBody } from "./schemas.ts";
 
 export type UnauthorizedHandler = () => void;
 
@@ -179,43 +184,45 @@ export const createPigeonApi = (options?: {
   const segment = encodeURIComponent;
 
   return {
-    health: () => request("GET", "/api/health", HealthResponse),
+    health: () => request("GET", "/api/health", HealthCheckResponse),
     checks: {
       list: (filters: CheckListFilters) =>
-        request("GET", "/api/checks", CheckListResponse, { query: { ...filters } }),
-      get: (id: string) => request("GET", `/api/checks/${segment(id)}`, Check),
+        request("GET", "/api/checks", ChecksListResponse, { query: { ...filters } }),
+      get: (id: string) => request("GET", `/api/checks/${segment(id)}`, ChecksGetResponse),
       create: (payload: CreateCheckPayload) =>
-        request("POST", "/api/checks", Check, { body: payload }),
+        request("POST", "/api/checks", ChecksCreateResponse, { body: payload }),
       update: (id: string, payload: UpdateCheckPayload) =>
-        request("PATCH", `/api/checks/${segment(id)}`, Check, { body: payload }),
-      pause: (id: string) => request("POST", `/api/checks/${segment(id)}/pause`, Check),
-      resume: (id: string) => request("POST", `/api/checks/${segment(id)}/resume`, Check),
+        request("PATCH", `/api/checks/${segment(id)}`, ChecksUpdateResponse, { body: payload }),
+      pause: (id: string) =>
+        request("POST", `/api/checks/${segment(id)}/pause`, ChecksPauseResponse),
+      resume: (id: string) =>
+        request("POST", `/api/checks/${segment(id)}/resume`, ChecksResumeResponse),
       delete: (id: string) => requestNoContent("DELETE", `/api/checks/${segment(id)}`),
       previewSchedule: (payload: SchedulePreviewPayload) =>
-        request("POST", "/api/schedule/preview", SchedulePreviewResponse, { body: payload }),
+        request("POST", "/api/schedule/preview", ChecksPreviewScheduleResponse, { body: payload }),
     },
     pings: {
       list: (
         id: string,
         query: { readonly limit?: number; readonly cursor?: string; readonly kind?: PingKind },
-      ) => request("GET", `/api/checks/${segment(id)}/pings`, PingListResponse, { query }),
+      ) => request("GET", `/api/checks/${segment(id)}/pings`, PingsListResponse, { query }),
     },
     channels: {
-      list: () => request("GET", "/api/channels", ChannelListResponse),
+      list: () => request("GET", "/api/channels", ChannelsListResponse),
       create: (payload: CreateChannelPayload) =>
-        request("POST", "/api/channels", Channel, { body: payload }),
+        request("POST", "/api/channels", ChannelsCreateResponse, { body: payload }),
       update: (id: string, payload: UpdateChannelPayload) =>
-        request("PATCH", `/api/channels/${segment(id)}`, Channel, { body: payload }),
+        request("PATCH", `/api/channels/${segment(id)}`, ChannelsUpdateResponse, { body: payload }),
       delete: (id: string) => requestNoContent("DELETE", `/api/channels/${segment(id)}`),
       test: (id: string, payload: TestChannelPayload) =>
-        request("POST", `/api/channels/${segment(id)}/test`, TestChannelResponse, {
+        request("POST", `/api/channels/${segment(id)}/test`, ChannelsTestResponse, {
           body: payload,
         }),
     },
     dashboard: {
-      summary: () => request("GET", "/api/dashboard", DashboardSummary),
+      summary: () => request("GET", "/api/dashboard", DashboardSummaryResponse),
       runs: (limit: number) =>
-        request("GET", "/api/dashboard/runs", RunHistoryResponse, { query: { limit } }),
+        request("GET", "/api/dashboard/runs", DashboardRunsResponse, { query: { limit } }),
     },
   };
 };
