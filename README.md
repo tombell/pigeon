@@ -95,7 +95,7 @@ Instead of keeping production values in `.env`, you can store them in 1Password 
 pnpm run deploy:prod
 ```
 
-This runs `op run --env-file .env.op -- pnpm run deploy`, which injects the resolved values into the deploy process only. To use an API token instead of `alchemy login`, add `account-id` and `api-token` fields and uncomment the `CLOUDFLARE_*` lines in `.env.op`.
+This runs `op run --no-masking --env-file .env.op -- pnpm run deploy`, which injects the resolved values into the deploy process only. `--no-masking` keeps the terminal interactive so Alchemy can ask for plan approval; with masking on, `op run` pipes the output and the deploy refuses to prompt. To use an API token instead of `alchemy login`, add `account-id` and `api-token` fields and uncomment the `CLOUDFLARE_*` lines in `.env.op`.
 
 After deploying, check that:
 

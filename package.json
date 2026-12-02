@@ -8,7 +8,7 @@
     "dev:web": "vite apps/web",
     "build": "vite build apps/web",
     "deploy": "pnpm build && alchemy deploy",
-    "deploy:prod": "op run --env-file .env.op -- pnpm run deploy",
+    "deploy:prod": "op run --no-masking --env-file .env.op -- pnpm run deploy",
     "destroy": "alchemy destroy",
     "check": "pnpm format --check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
