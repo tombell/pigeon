@@ -60,6 +60,18 @@ const startsWith =
   (key: string): boolean =>
     key.startsWith(prefix);
 
+/**
+ * True while a fetcher store has neither data nor an error yet.
+ *
+ * `@nanostores/query` initializes stores with `{ loading: false }` and only flips `loading` to
+ * `true` once `useStore`'s `useEffect` subscribes, so checking `result.loading` alone briefly
+ * renders empty states on the first frame.
+ */
+export const isQueryPending = (result: {
+  readonly data?: unknown;
+  readonly error?: unknown;
+}): boolean => result.data === undefined && result.error === undefined;
+
 /** Refreshes everything derived from checks after a check is created, changed, or deleted. */
 export const revalidateCheckData = (): void => {
   revalidateKeys(startsWith(keyPrefixes.checks));

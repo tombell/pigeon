@@ -330,3 +330,48 @@
     transform: none;
   }
 }
+
+/* Subtle dark-board loading placeholders that reserve layout without bright flashes. */
+.skeleton-enter {
+  animation: skeleton-fade-in 150ms ease-out both;
+}
+
+.skeleton-bar {
+  background: #17171b;
+  border-radius: 4px;
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.skeleton-flap .flap-tile {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-enter {
+    animation: none;
+  }
+  .skeleton-bar,
+  .skeleton-flap .flap-tile {
+    animation: none;
+    opacity: 0.65;
+  }
+}
