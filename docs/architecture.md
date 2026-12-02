@@ -15,6 +15,20 @@ migrations/     # Forward-only D1 SQL migrations applied automatically by Alchem
 alchemy.run.ts  # Alchemy stack entrypoint (single command dev & deploy)
 ```
 
+## Local development
+
+`pnpm dev` runs two processes in parallel, with configuration loaded from `.env.local` and no Cloudflare credentials required:
+
+- `dev:api` (`alchemy dev`) boots the Effect Worker locally on `workerd` at `http://localhost:1337`:
+  - Creates a local D1 SQLite database and applies migrations from `./migrations`
+  - Serves the built SPA from `apps/web/dist` with `/api/*` and `/ping/*` routed Worker-first
+  - Registers the `* * * * *` Cron Trigger listener
+  - Simulates outbound emails from `Cloudflare.Email.Send` as `.eml` files under `.alchemy/local/email`
+  - Uses local Alchemy state instead of the Cloudflare state store
+- `dev:web` runs the Vite dev server at `http://localhost:5173` with hot module reloading, proxying `/api/*` and `/ping/*` to the Worker. Set `PIGEON_DEV_WORKER_URL` if the Worker runs on another port.
+
+[`load-env.ts`](../load-env.ts) loads `.env.local` during `alchemy dev` and `.env` otherwise, before the stack modules are evaluated, because `apps/api/src/index.ts` reads some variables at import time to shape resources. Variables already set in the shell take precedence.
+
 ## Web dashboard (`apps/web`)
 
 The operator UI is a Preact SPA built with Vite and Tailwind CSS. Client-side routing and cached API loading use [nanostores](https://github.com/nanostores/nanostores) ([@nanostores/router](https://github.com/nanostores/router), [@nanostores/query](https://github.com/nanostores/query), [@nanostores/preact](https://github.com/nanostores/preact)). Shared request/response types come from `@pigeon/contract`; the web app does not import Effect at runtime.
@@ -25,3 +39,4 @@ The operator UI is a Preact SPA built with Vite and Tailwind CSS. Client-side ro
 - **Formatter**: [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) (`oxfmt.config.ts`, run via `pnpm format` / `pnpm format --check`).
 - **TypeScript**: Shared strict config in `tsconfig.base.json`, checked across all packages via `pnpm typecheck`.
 - **Testing**: Workspace-level [Vitest](https://vitest.dev/) (`vitest.config.ts`), run from the root with `pnpm test` or `pnpm exec vitest`.
+- **All checks**: `pnpm check` runs format check, lint, typecheck, tests, and build (the same steps as CI).

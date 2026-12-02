@@ -30,7 +30,7 @@ Implementation detail (schema, state machine, security headers, monorepo layout)
 git clone https://github.com/tombell/pigeon.git
 cd pigeon
 pnpm install
-cp .env.example .env
+cp .env.example .env.local
 ```
 
 ### Local development
@@ -39,16 +39,9 @@ cp .env.example .env
 pnpm dev
 ```
 
-`pnpm dev` runs two processes in parallel with **no Cloudflare credentials**:
+This runs the Worker and dashboard locally with **no Cloudflare credentials**, reading configuration from `.env.local`. Open `http://localhost:5173`, create a check, and copy its ping URL into a script. Alert emails are written as `.eml` files under `.alchemy/local/email` instead of being sent.
 
-- `dev:api` (`alchemy dev`) boots the Effect Worker locally on `workerd` at `http://localhost:1337`
-  - Creates a local D1 SQLite database and applies migrations from `./migrations`
-  - Serves the built SPA from `apps/web/dist` with `/api/*` and `/ping/*` routed Worker-first
-  - Registers the `* * * * *` Cron Trigger listener
-  - Simulates outbound emails from `Cloudflare.Email.Send` as `.eml` files under `.alchemy/local/email`
-- `dev:web` runs the Vite dev server at `http://localhost:5173` with hot module reloading, proxying `/api/*` and `/ping/*` to the Worker. Set `PIGEON_DEV_WORKER_URL` if the Worker runs on another port.
-
-Open `http://localhost:5173` while working on the dashboard. Create a check and copy its ping URL into a script.
+How the local stack fits together: [docs/architecture.md](./docs/architecture.md#local-development).
 
 ### Deploy
 
@@ -58,7 +51,7 @@ Alchemy provisions the Worker, D1 database, migrations, static assets, email bin
 2. **Email Routing** enabled on that zone, with each alert inbox verified as a destination address. See [Email](#email-cloudflare-email-sending).
 3. **Access applications** for the dashboard and a `/ping/*` bypass, if you use `PIGEON_AUTH_MODE=access`. See [Cloudflare Access](#cloudflare-access-recommended).
 
-Then fill in `.env`. A typical production setup:
+Then copy `.env.example` to `.env` and fill it in. A typical production setup:
 
 ```bash
 PIGEON_DOMAIN=pigeon.example.com
@@ -73,7 +66,7 @@ PIGEON_ACCESS_ALLOWED_EMAILS=you@example.com
 ALCHEMY_STAGE=prod
 ```
 
-Set `ALCHEMY_STAGE` so every deploy targets the same stage; it otherwise defaults to your local username. `alchemy.run.ts` loads `.env` before evaluating the stack, and variables already set in your shell take precedence.
+Set `ALCHEMY_STAGE` so every deploy targets the same stage; it otherwise defaults to your local username. Variables already set in your shell take precedence over `.env`.
 
 Sign in with `pnpm exec alchemy login`, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.env`, then:
 
@@ -95,7 +88,7 @@ Instead of keeping production values in `.env`, you can store them in 1Password 
 pnpm run deploy:prod
 ```
 
-This runs `op run --no-masking --env-file .env.op -- pnpm run deploy`, which injects the resolved values into the deploy process only. `--no-masking` keeps the terminal interactive so Alchemy can ask for plan approval; with masking on, `op run` pipes the output and the deploy refuses to prompt. To use an API token instead of `alchemy login`, add `account-id` and `api-token` fields and uncomment the `CLOUDFLARE_*` lines in `.env.op`.
+This resolves the references and runs `pnpm run deploy` with them. To use an API token instead of `alchemy login`, add `account-id` and `api-token` fields and uncomment the `CLOUDFLARE_*` lines in `.env.op`.
 
 After deploying, check that:
 
@@ -201,7 +194,7 @@ No third-party SMTP or API keys. Before production:
 2. **Email → Destination addresses** — verify each inbox that should receive alerts.
 3. Set `PIGEON_ALERT_EMAIL` (or manage destinations via **Channels** in the UI).
 
-Unset `PIGEON_ALERT_EMAIL` at deploy time if you want the Worker send binding to allow multiple verified destinations configured only through channels.
+If `PIGEON_ALERT_EMAIL` is set, email alerts can only go to that address. Leave it unset to send to several verified addresses set up as channels.
 
 ### Webhooks
 
@@ -213,10 +206,4 @@ Presets and generic payload shape: [docs/notifications.md](./docs/notifications.
 
 ## Contributing
 
-Monorepo layout, migrations, and developer commands: [docs/architecture.md](./docs/architecture.md) and [docs/database.md](./docs/database.md).
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm test
-```
+Monorepo layout, local development, migrations, and developer commands: [docs/architecture.md](./docs/architecture.md) and [docs/database.md](./docs/database.md). Run `pnpm check` before opening a pull request.
