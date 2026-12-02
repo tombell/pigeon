@@ -112,7 +112,7 @@ export function ChecksOverviewView() {
   return (
     <BoardPanel aria-label="Arrivals board" padding="board" className="font-board text-board-ink">
       <div className="flex flex-wrap items-center justify-between gap-4 sm:min-h-13">
-        <h1 className="text-2xl leading-tight font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
+        <h1 className="text-2xl leading-tight font-bold text-board-amber uppercase sm:text-[28px]">
           ARRIVALS
         </h1>
         <BoardClock />
@@ -121,7 +121,7 @@ export function ChecksOverviewView() {
       {counts && (
         <nav
           aria-label="Filter by status"
-          className="mt-5 flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-md border border-board-edge px-2 py-1.5 text-sm tracking-[0.14em]"
+          className="mt-5 flex flex-wrap gap-x-1.5 gap-y-1.5 rounded-md border border-board-edge px-2 py-1.5 text-sm"
         >
           {BOARD_STATUS_ORDER.map((status) => {
             const count = counts[status];
@@ -157,10 +157,10 @@ export function ChecksOverviewView() {
           onInput={({ currentTarget: { value } }) => setSearch(value)}
           placeholder="FILTER BY NAME"
           aria-label="Filter checks"
-          className="w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm tracking-[0.12em] text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-sm"
+          className="w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber sm:max-w-sm"
         />
         {activeTag && (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-board-amber/40 bg-board-amber/10 px-3 py-1.5 text-xs tracking-[0.14em] text-board-amber">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-board-amber/40 bg-board-amber/10 px-3 py-1.5 text-xs text-board-amber">
             <span>#{activeTag}</span>
             <button
               type="button"
@@ -176,7 +176,7 @@ export function ChecksOverviewView() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs tracking-[0.16em] text-board-amber hover:text-board-ink"
+            className="text-xs text-board-amber hover:text-board-ink"
           >
             CLEAR FILTERS
           </button>
@@ -184,7 +184,7 @@ export function ChecksOverviewView() {
         <button
           type="button"
           onClick={triggerRefresh}
-          className="ml-auto text-xs tracking-[0.16em] text-board-dim hover:text-board-ink"
+          className="ml-auto text-xs text-board-dim hover:text-board-ink"
         >
           REFRESH
         </button>
@@ -198,7 +198,7 @@ export function ChecksOverviewView() {
 
       <div
         aria-hidden="true"
-        className={`${BOARD_ROW_GRID} mt-5 hidden border-b border-board-edge px-3 pb-2 text-xs tracking-[0.22em] text-board-dim sm:grid`}
+        className={`${BOARD_ROW_GRID} mt-5 hidden border-b border-board-edge px-3 pb-2 text-xs font-medium text-board-dim sm:grid`}
       >
         <div>STATUS</div>
         <div>CHECK</div>
@@ -208,12 +208,10 @@ export function ChecksOverviewView() {
       </div>
 
       {loading ? (
-        <p className="py-12 text-center text-sm tracking-[0.16em] text-board-dim">
-          CONTACTING THE LOFT…
-        </p>
+        <p className="py-12 text-center text-sm text-board-dim">CONTACTING THE LOFT…</p>
       ) : rows.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-base tracking-[0.16em] text-board-ink">
+          <p className="text-base text-board-ink">
             {hasActiveFilters ? "NO MATCHING CHECKS" : "NO CHECKS SCHEDULED"}
           </p>
           <p className="mx-auto mt-2.5 max-w-lg text-sm leading-6 text-board-dim">

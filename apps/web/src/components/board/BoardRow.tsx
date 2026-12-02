@@ -42,7 +42,7 @@ export function BoardRow({
     >
       <div className="col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2">
         <SplitFlap text={check.name} width={NAME_TILES} className="text-board-ink" />
-        <div className="mt-1.5 truncate text-xs tracking-wide text-board-dim">
+        <div className="mt-1.5 truncate text-xs text-board-dim">
           {formatScheduleSummary(check.schedule)}
         </div>
         {check.tags.length > 0 && (
@@ -59,7 +59,7 @@ export function BoardRow({
                     event.stopPropagation();
                     onSelectTag?.(tag);
                   }}
-                  className={`rounded border px-2 py-0.5 text-xs tracking-wide transition ${
+                  className={`rounded border px-2 py-0.5 text-xs transition ${
                     isActive
                       ? "border-board-amber/50 bg-board-amber/15 text-board-amber"
                       : "border-board-edge/80 text-board-dim hover:border-board-amber/40 hover:text-board-amber"
@@ -93,7 +93,7 @@ export function BoardRow({
         <RunStrip runs={runs} />
       </div>
 
-      <div className="col-start-1 row-start-3 min-w-0 text-sm leading-snug tracking-wide text-board-ink sm:col-start-4 sm:row-start-1 sm:pt-2 lg:col-start-5">
+      <div className="col-start-1 row-start-3 min-w-0 text-[13px] leading-snug text-board-ink sm:col-start-4 sm:row-start-1 sm:pt-2 lg:col-start-5">
         <div className="truncate">{remark.text}</div>
         {remark.detail && (
           <div className="mt-0.5 truncate text-xs text-board-dim">{remark.detail}</div>

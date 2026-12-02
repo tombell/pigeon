@@ -18,14 +18,14 @@ export function SchedulePreviewPanel({
 }) {
   return (
     <div className="rounded-md border border-board-edge bg-board p-4">
-      <h3 className="text-xs font-bold tracking-[0.22em] text-board-amber uppercase">
+      <h3 className="text-xs font-bold text-board-amber uppercase">
         Next-run &amp; deadline preview
       </h3>
       {preview.occurrences ? (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-board-edge text-xs tracking-[0.18em] text-board-dim uppercase">
+              <tr className="border-b border-board-edge text-xs font-medium text-board-dim uppercase">
                 <th className="pb-2 pr-4 font-normal">#</th>
                 <th className="pb-2 pr-4 font-normal">
                   Expected ping{timezone ? ` (${timezone})` : ""}
@@ -35,7 +35,7 @@ export function SchedulePreviewPanel({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-board-row text-sm text-board-ink">
+            <tbody className="divide-y divide-board-row text-sm text-board-ink tabular-nums">
               {preview.occurrences.map((item, idx) => (
                 <tr key={item.expectedAt}>
                   <td className="py-2 pr-4 text-board-faint">{idx + 1}</td>

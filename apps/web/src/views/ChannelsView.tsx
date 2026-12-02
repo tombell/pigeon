@@ -139,7 +139,7 @@ export function ChannelsView() {
       className="font-board text-board-ink"
     >
       <div className="flex flex-wrap items-center justify-between gap-4 sm:min-h-13">
-        <h1 className="text-2xl leading-tight font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
+        <h1 className="text-2xl leading-tight font-bold text-board-amber uppercase sm:text-[28px]">
           Notification channels
         </h1>
 
@@ -170,12 +170,10 @@ export function ChannelsView() {
       )}
 
       {loading ? (
-        <p className="py-12 text-center text-sm tracking-[0.16em] text-board-dim uppercase">
-          Loading channels…
-        </p>
+        <p className="py-12 text-center text-sm text-board-dim uppercase">Loading channels…</p>
       ) : channels.length === 0 ? (
         <div className="mt-5 border-t border-board-edge py-12 text-center">
-          <h2 className="text-base font-bold tracking-[0.18em] text-board-ink uppercase">
+          <h2 className="text-base font-bold text-board-ink uppercase">
             No notification channels yet
           </h2>
           <p className="mx-auto mt-2.5 max-w-lg text-sm leading-6 text-board-dim">

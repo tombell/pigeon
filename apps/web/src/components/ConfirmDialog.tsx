@@ -49,10 +49,7 @@ export function ConfirmDialog({
       }}
     >
       <div className="w-full max-w-lg rounded-xl border border-board-edge bg-board p-6 font-board shadow-2xl">
-        <h2
-          id="confirm-dialog-title"
-          className="text-sm font-bold tracking-[0.22em] text-board-amber uppercase"
-        >
+        <h2 id="confirm-dialog-title" className="text-sm font-bold text-board-amber uppercase">
           {title}
         </h2>
         <p className="mt-3 text-sm leading-6 text-board-ink">{description}</p>

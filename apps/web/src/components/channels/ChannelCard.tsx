@@ -31,14 +31,14 @@ export function ChannelCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-base font-bold tracking-[0.06em] text-board-ink">{channel.name}</h3>
-            <span className="rounded border border-board-edge bg-board-selected px-2.5 py-0.5 text-xs tracking-[0.16em] text-board-ink uppercase">
+            <h3 className="text-base font-bold text-board-ink">{channel.name}</h3>
+            <span className="rounded border border-board-edge bg-board-selected px-2.5 py-0.5 text-xs text-board-ink uppercase">
               {channel.config.type === "email"
                 ? "Email"
                 : WEBHOOK_PRESET_LABELS[channel.config.preset]}
             </span>
             <span
-              className={`rounded border px-2.5 py-0.5 text-xs tracking-[0.16em] uppercase ${
+              className={`rounded border px-2.5 py-0.5 text-xs uppercase ${
                 channel.enabled
                   ? "border-board-green/30 bg-board-green/10 text-board-green"
                   : "border-board-edge bg-board text-board-dim"

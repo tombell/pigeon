@@ -41,10 +41,8 @@ export function LoginView() {
             className="h-11 w-11 rounded-lg"
           />
           <div>
-            <h1 className="text-xl font-bold tracking-[0.26em] text-board-amber uppercase sm:text-2xl">
-              Sign in
-            </h1>
-            <p className="mt-1 text-xs tracking-[0.22em] text-board-dim uppercase">
+            <h1 className="text-xl font-bold text-board-amber uppercase sm:text-2xl">Sign in</h1>
+            <p className="mt-1 text-xs text-board-dim uppercase">
               Dead-man&apos;s-switch monitoring
             </p>
           </div>
@@ -81,7 +79,7 @@ export function LoginView() {
             type="submit"
             variant="primary"
             size="md"
-            className="w-full py-2.5 tracking-[0.2em]"
+            className="w-full py-2.5"
             disabled={submitting}
           >
             {submitting ? "Signing in…" : "Sign in"}

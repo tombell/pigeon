@@ -52,9 +52,7 @@ export function FlightLogRow({
         >
           {formatLogTime(ping.receivedAt)}
         </time>
-        <span className={`font-bold tracking-[0.12em] ${EVENT_TEXT[event.tone]}`}>
-          {event.label}
-        </span>
+        <span className={`font-bold ${EVENT_TEXT[event.tone]}`}>{event.label}</span>
         <span className="hidden items-center gap-2.5 whitespace-nowrap sm:flex">
           {ping.durationMs === null ? (
             <span className="text-board-dim">—</span>
@@ -78,7 +76,7 @@ export function FlightLogRow({
 
       {body && (
         <div className="mt-2 px-1.5">
-          <pre className="max-h-72 overflow-auto rounded border border-board-edge p-3 text-xs leading-6 whitespace-pre-wrap break-words text-board-ink/90 sm:text-[13px]">
+          <pre className="max-h-72 overflow-auto rounded border border-board-edge p-3 font-mono text-xs leading-6 whitespace-pre-wrap break-words text-board-ink/90 sm:text-[13px]">
             {expanded || body.length <= BODY_PREVIEW_CHARS
               ? body
               : `${body.slice(0, BODY_PREVIEW_CHARS)}…`}
@@ -87,7 +85,7 @@ export function FlightLogRow({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="mt-1.5 text-xs tracking-[0.14em] text-board-amber hover:text-board-ink"
+              className="mt-1.5 text-xs text-board-amber hover:text-board-ink"
             >
               {expanded ? "COLLAPSE" : `SHOW FULL PAYLOAD (${body.length} CHARS)`}
             </button>

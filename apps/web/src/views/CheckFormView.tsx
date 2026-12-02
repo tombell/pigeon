@@ -82,7 +82,7 @@ export function CheckFormView({ checkId }: { readonly checkId?: string }) {
   const waitingForCheck = checkId !== undefined && !existingCheck && checkResult.loading;
   if (waitingForChannels || waitingForCheck) {
     return (
-      <div className="rounded-xl border border-board-edge bg-board p-12 text-center text-sm tracking-[0.16em] text-board-dim uppercase">
+      <div className="rounded-xl border border-board-edge bg-board p-12 text-center text-sm text-board-dim uppercase">
         {checkId ? "Loading check…" : "Loading form…"}
       </div>
     );
@@ -174,14 +174,14 @@ function CheckForm({
       <div>
         <a
           href={cancelHref}
-          className="inline-block text-xs tracking-[0.2em] text-board-dim transition hover:text-board-amber"
+          className="inline-block text-xs text-board-dim transition hover:text-board-amber"
         >
           {isEditing ? "← FLIGHT LOG" : "← ARRIVALS"}
         </a>
-        <h1 className="mt-2.5 text-2xl font-bold tracking-[0.28em] text-board-amber uppercase sm:text-[28px]">
+        <h1 className="mt-2.5 text-2xl font-bold text-board-amber uppercase sm:text-[28px]">
           {isEditing ? "Edit check" : "Create check"}
         </h1>
-        <p className="mt-1 text-xs tracking-[0.22em] text-board-dim uppercase">
+        <p className="mt-1 text-xs text-board-dim uppercase">
           Schedule, grace window and alert channels
         </p>
       </div>

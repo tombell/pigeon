@@ -12,8 +12,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "rounded-md px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase",
-  md: "rounded-md px-4 py-2 text-xs tracking-[0.16em] uppercase",
+  sm: "rounded-md px-3.5 py-1.5 text-xs uppercase",
+  md: "rounded-md px-4 py-2 text-xs uppercase",
   nav: "rounded-lg px-4 py-2 text-sm font-semibold",
 };
 

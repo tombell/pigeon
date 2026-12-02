@@ -41,7 +41,7 @@ export function ChannelPicker({
                   {channel.name}
                 </span>
                 {!channel.enabled && (
-                  <span className="rounded border border-board-edge bg-board-selected px-2 py-0.5 text-xs tracking-[0.16em] text-board-dim uppercase">
+                  <span className="rounded border border-board-edge bg-board-selected px-2 py-0.5 text-xs text-board-dim uppercase">
                     Disabled
                   </span>
                 )}

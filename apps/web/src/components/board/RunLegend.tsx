@@ -11,7 +11,7 @@ export function RunLegend() {
     ["missed", "NEVER ARRIVED"],
   ];
   return (
-    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 px-3 text-xs tracking-[0.14em] text-board-dim">
+    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 px-3 text-xs text-board-dim">
       {items.map(([outcome, label]) => (
         <span key={outcome} className="inline-flex items-center gap-2">
           <RunCell outcome={outcome} className="h-3" />

@@ -62,7 +62,7 @@ export function ScheduleSection({
   return (
     <BoardPanel className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">Schedule</h2>
+        <h2 className="text-sm font-bold text-board-amber uppercase">Schedule</h2>
 
         <SegmentedControl
           options={SCHEDULE_TYPE_OPTIONS}
@@ -108,7 +108,7 @@ export function ScheduleSection({
                 key={preset.label}
                 variant="secondary"
                 size="sm"
-                className="px-3 tracking-[0.14em]"
+                className="px-3"
                 onClick={() =>
                   setValues((prev) => ({
                     ...prev,
@@ -133,7 +133,7 @@ export function ScheduleSection({
                 setValues((prev) => ({ ...prev, cronExpr: value }))
               }
               placeholder="0 3 * * *"
-              className={FIELD_INPUT_CLASS}
+              className={`${FIELD_INPUT_CLASS} font-mono`}
             />
             <div className="mt-2.5 flex flex-wrap gap-2">
               {CRON_PRESETS.map((preset) => (
@@ -141,7 +141,7 @@ export function ScheduleSection({
                   key={preset.label}
                   variant="secondary"
                   size="sm"
-                  className="px-3 tracking-[0.14em]"
+                  className="px-3"
                   onClick={() => setValues((prev) => ({ ...prev, cronExpr: preset.expr }))}
                 >
                   {preset.label}

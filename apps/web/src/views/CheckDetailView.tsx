@@ -167,9 +167,7 @@ export function CheckDetailView({
 
   if (loading && !check) {
     return (
-      <p className="py-12 text-center font-board text-sm tracking-[0.16em] text-board-dim">
-        CONTACTING THE LOFT…
-      </p>
+      <p className="py-12 text-center font-board text-sm text-board-dim">CONTACTING THE LOFT…</p>
     );
   }
 
@@ -210,13 +208,11 @@ export function CheckDetailView({
         <div className="min-w-0">
           <a
             href={paths.overview()}
-            className="inline-block text-xs tracking-[0.2em] text-board-dim transition hover:text-board-amber"
+            className="inline-block text-xs text-board-dim transition hover:text-board-amber"
           >
             ← ARRIVALS
           </a>
-          <h1 className="mt-2.5 text-sm font-bold tracking-[0.26em] text-board-amber">
-            FLIGHT LOG
-          </h1>
+          <h1 className="mt-2.5 text-sm font-bold text-board-amber">FLIGHT LOG</h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-3.5">
             <SplitFlap
               text={check.name}
@@ -240,7 +236,7 @@ export function CheckDetailView({
                 <a
                   key={tag}
                   href={paths.overview({ tag })}
-                  className="rounded border border-board-edge px-2 py-0.5 text-xs tracking-wide text-board-dim transition hover:border-board-amber/40 hover:text-board-amber"
+                  className="rounded border border-board-edge px-2 py-0.5 text-xs text-board-dim transition hover:border-board-amber/40 hover:text-board-amber"
                 >
                   #{tag}
                 </a>
@@ -287,9 +283,11 @@ export function CheckDetailView({
             checkTimezone ? ` · ${checkTimezone}` : ""
           }`}
         >
-          {check.schedule.scheduleType === "period"
-            ? `every ${formatSeconds(check.schedule.periodSeconds)}`
-            : check.schedule.cronExpr}
+          {check.schedule.scheduleType === "period" ? (
+            `every ${formatSeconds(check.schedule.periodSeconds)}`
+          ) : (
+            <span className="font-mono">{check.schedule.cronExpr}</span>
+          )}
         </GateCell>
         <GateCell label="LAST WORD" detail={formatTimestamp(check.lastPingAt, checkTimezone)}>
           {formatRelativeTime(check.lastPingAt, now)}
@@ -333,13 +331,15 @@ export function CheckDetailView({
       </div>
 
       <div className="mt-3.5 flex items-center gap-3 rounded-md border border-board-edge px-4 py-2.5 text-sm">
-        <span className="text-xs tracking-[0.16em] text-board-dim">PING</span>
-        <code className="min-w-0 flex-1 truncate text-board-ink">{pingUrls.success}</code>
+        <span className="text-xs font-medium text-board-dim">PING</span>
+        <code className="min-w-0 flex-1 truncate font-mono text-xs text-board-ink sm:text-[13px]">
+          {pingUrls.success}
+        </code>
         <CopyButton text={pingUrls.success} label="COPY" />
       </div>
 
       <details className="group mt-3.5 rounded-md border border-board-edge">
-        <summary className="cursor-pointer list-none px-4 py-2.5 text-xs tracking-[0.2em] text-board-dim hover:text-board-ink">
+        <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-board-dim hover:text-board-ink">
           <span className="group-open:hidden">▸</span>
           <span className="hidden group-open:inline">▾</span> INTEGRATION SNIPPETS
         </summary>
@@ -352,7 +352,7 @@ export function CheckDetailView({
                   type="button"
                   aria-pressed={snippetTab === tab}
                   onClick={() => setSnippetTab(tab)}
-                  className={`rounded px-3 py-1.5 text-xs tracking-[0.16em] transition ${
+                  className={`rounded px-3 py-1.5 text-xs transition ${
                     snippetTab === tab
                       ? "bg-board-selected text-board-ink"
                       : "text-board-dim hover:text-board-ink"
@@ -364,14 +364,14 @@ export function CheckDetailView({
             </div>
             <CopyButton text={snippetContent} label="COPY SNIPPET" />
           </div>
-          <pre className="mt-3 overflow-x-auto rounded border border-board-edge p-3.5 text-xs leading-6 text-board-ink sm:text-[13px]">
+          <pre className="mt-3 overflow-x-auto rounded border border-board-edge p-3.5 font-mono text-xs leading-6 text-board-ink sm:text-[13px]">
             {snippetContent}
           </pre>
         </div>
       </details>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-board-edge pt-5">
-        <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber">PING HISTORY</h2>
+        <h2 className="text-sm font-bold text-board-amber">PING HISTORY</h2>
         <div className="flex flex-wrap items-center gap-1.5">
           {PING_KIND_FILTERS.map(([kind, label]) => (
             <button
@@ -379,7 +379,7 @@ export function CheckDetailView({
               type="button"
               aria-pressed={kindFilter === kind}
               onClick={() => setKindFilter(kind)}
-              className={`rounded px-2.5 py-1.5 text-xs tracking-[0.14em] transition ${
+              className={`rounded px-2.5 py-1.5 text-xs transition ${
                 kindFilter === kind
                   ? "bg-board-selected text-board-ink"
                   : "text-board-dim hover:text-board-ink"
@@ -391,7 +391,7 @@ export function CheckDetailView({
           <button
             type="button"
             onClick={triggerRefresh}
-            className="px-2.5 py-1.5 text-xs tracking-[0.16em] text-board-dim hover:text-board-ink"
+            className="px-2.5 py-1.5 text-xs text-board-dim hover:text-board-ink"
           >
             REFRESH
           </button>
@@ -400,7 +400,7 @@ export function CheckDetailView({
 
       <div
         aria-hidden="true"
-        className="mt-4 hidden grid-cols-[144px_108px_176px_minmax(0,1fr)] gap-x-4 border-b border-board-edge px-1.5 pb-2 text-xs tracking-[0.22em] text-board-dim sm:grid"
+        className="mt-4 hidden grid-cols-[144px_108px_176px_minmax(0,1fr)] gap-x-4 border-b border-board-edge px-1.5 pb-2 text-xs font-medium text-board-dim sm:grid"
       >
         <div>TIME</div>
         <div>EVENT</div>
@@ -409,7 +409,7 @@ export function CheckDetailView({
       </div>
 
       {pings.length === 0 ? (
-        <p className="py-10 text-center text-sm tracking-[0.12em] text-board-dim">
+        <p className="py-10 text-center text-sm text-board-dim">
           {kindFilter === "all"
             ? "NO WORD YET · RUN A SNIPPET ABOVE TO SEND THE FIRST PING"
             : "NO MATCHING PINGS"}

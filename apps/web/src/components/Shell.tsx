@@ -34,13 +34,13 @@ export function Shell({
                 height={36}
                 className="h-9 w-9 rounded-lg"
               />
-              <span className="text-base font-bold tracking-[0.28em]">PIGEON</span>
+              <span className="text-base font-bold">PIGEON</span>
             </a>
 
             <nav aria-label="Primary" className="flex items-center gap-1.5">
               <a
                 href={paths.overview()}
-                className={`rounded-lg px-3.5 py-2 text-sm font-medium tracking-[0.16em] uppercase transition ${
+                className={`rounded-lg px-3.5 py-2 text-sm font-medium uppercase transition ${
                   isChecksActive
                     ? "bg-board-selected text-board-ink"
                     : "text-board-dim hover:bg-board-hover hover:text-board-ink"
@@ -50,7 +50,7 @@ export function Shell({
               </a>
               <a
                 href={paths.channels()}
-                className={`rounded-lg px-3.5 py-2 text-sm font-medium tracking-[0.16em] uppercase transition ${
+                className={`rounded-lg px-3.5 py-2 text-sm font-medium uppercase transition ${
                   isChannelsActive
                     ? "bg-board-selected text-board-ink"
                     : "text-board-dim hover:bg-board-hover hover:text-board-ink"

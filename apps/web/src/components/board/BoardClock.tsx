@@ -13,8 +13,8 @@ export function BoardClock() {
 
   return (
     <div className="text-right">
-      <div className="text-xs tracking-[0.2em] text-board-dim">LOCAL TIME</div>
-      <time className="text-2xl font-bold tracking-wider text-board-ink tabular-nums sm:text-3xl">
+      <div className="text-xs font-medium text-board-dim">LOCAL TIME</div>
+      <time className="text-2xl font-bold text-board-ink tabular-nums sm:text-3xl">
         {pad2(now.getHours())}:{pad2(now.getMinutes())}:{pad2(now.getSeconds())}
       </time>
     </div>

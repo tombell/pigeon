@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`rounded px-3.5 py-1.5 text-xs tracking-[0.16em] uppercase transition ${
+            className={`rounded px-3.5 py-1.5 text-xs uppercase transition ${
               active ? "bg-board-amber font-bold text-board" : "text-board-dim hover:text-board-ink"
             }`}
           >

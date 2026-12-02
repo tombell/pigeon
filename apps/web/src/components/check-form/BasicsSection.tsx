@@ -19,7 +19,7 @@ export function BasicsSection({
 }) {
   return (
     <BoardPanel className="space-y-5">
-      <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">Details</h2>
+      <h2 className="text-sm font-bold text-board-amber uppercase">Details</h2>
 
       <FormField
         label="Name"

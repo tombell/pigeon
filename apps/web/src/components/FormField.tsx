@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 
-export const FIELD_LABEL_CLASS = "block text-xs tracking-[0.2em] text-board-dim uppercase";
+export const FIELD_LABEL_CLASS = "block text-xs font-medium text-board-dim uppercase";
 
 export const FIELD_INPUT_CLASS =
   "w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber";

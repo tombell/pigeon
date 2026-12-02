@@ -62,13 +62,13 @@ export function ChannelForm({
       className="space-y-5 rounded-md border border-board-edge bg-board-deep/40 p-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold tracking-[0.26em] text-board-amber uppercase">
+        <h2 className="text-sm font-bold text-board-amber uppercase">
           {form.editingId ? "Edit channel" : "New notification channel"}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="text-xs tracking-[0.16em] text-board-dim uppercase transition hover:text-board-ink"
+          className="text-xs text-board-dim uppercase transition hover:text-board-ink"
         >
           Close
         </button>
@@ -139,7 +139,7 @@ export function ChannelForm({
                   key={preset}
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, preset }))}
-                  className={`rounded-md border px-3.5 py-2 text-xs tracking-[0.14em] uppercase transition ${
+                  className={`rounded-md border px-3.5 py-2 text-xs uppercase transition ${
                     form.preset === preset
                       ? "border-board-amber/50 bg-board-amber/10 text-board-amber"
                       : "border-board-edge bg-board text-board-ink hover:border-board-faint"
@@ -175,14 +175,14 @@ export function ChannelForm({
           {form.preset === "generic" && (
             <div className="rounded-md border border-board-edge bg-board p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-xs font-bold tracking-[0.2em] text-board-amber uppercase">
+                <span className="text-xs font-bold text-board-amber uppercase">
                   Example JSON payload
                 </span>
                 <span className="text-xs text-board-dim">
                   POST · application/json · event: down | fail | recovery | test
                 </span>
               </div>
-              <pre className="mt-2.5 overflow-x-auto rounded border border-board-edge bg-board-deep/60 p-3 text-xs leading-6 text-board-ink">
+              <pre className="mt-2.5 overflow-x-auto rounded border border-board-edge bg-board-deep/60 p-3 font-mono text-xs leading-6 text-board-ink">
                 {GENERIC_WEBHOOK_EXAMPLE}
               </pre>
             </div>
@@ -190,7 +190,7 @@ export function ChannelForm({
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs tracking-[0.2em] text-board-dim uppercase">
+              <span className="text-xs font-medium text-board-dim uppercase">
                 Custom headers (optional)
               </span>
               <button
@@ -201,7 +201,7 @@ export function ChannelForm({
                     headers: [...prev.headers, { key: "", value: "" }],
                   }))
                 }
-                className="text-xs tracking-[0.16em] text-board-amber uppercase transition hover:text-board-ink"
+                className="text-xs text-board-amber uppercase transition hover:text-board-ink"
               >
                 + Add header
               </button>
@@ -242,7 +242,7 @@ export function ChannelForm({
                 <Button
                   variant="danger"
                   size="sm"
-                  className="px-3 tracking-[0.14em]"
+                  className="px-3"
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
