@@ -83,6 +83,20 @@ pnpm run deploy
 
 This builds the web app and runs `alchemy deploy`, which shows the plan and asks for approval. In a non-interactive shell (CI, scripts), pass `--yes`: `pnpm run deploy -- --yes`.
 
+#### Deploying with 1Password
+
+Instead of keeping production values in `.env`, you can store them in 1Password and resolve them at deploy time with the [1Password CLI](https://developer.1password.com/docs/cli/). `.env.op` holds `op://` secret references (no secret values), so it is committed.
+
+1. Create a **Secure Note** item named `Cloudflare` in a `Pigeon` vault, with a custom field for each reference in `.env.op` (`domain`, `alert-email`, `from-email`, `access-team-domain`, `access-aud`, `allowed-emails`). Use the password field type for sensitive values. Edit `.env.op` if your vault, item, or field names differ.
+2. Delete `.env`, or variables missing from `.env.op` will still be read from it.
+3. Deploy:
+
+```bash
+pnpm run deploy:prod
+```
+
+This runs `op run --env-file .env.op -- pnpm run deploy`, which injects the resolved values into the deploy process only. To use an API token instead of `alchemy login`, add `account-id` and `api-token` fields and uncomment the `CLOUDFLARE_*` lines in `.env.op`.
+
 After deploying, check that:
 
 - The dashboard URL redirects to your Access login (or `/login` in password mode).
