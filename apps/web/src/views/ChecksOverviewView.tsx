@@ -229,7 +229,7 @@ export function ChecksOverviewView() {
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-board-row">
+        <div className="mt-2 divide-y divide-board-row">
           {rows.map((check) => (
             <BoardRow
               key={check.id}
