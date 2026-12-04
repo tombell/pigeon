@@ -1,4 +1,5 @@
-import { Unauthorized } from "@pigeon/contract";
+import type { AuthSession, LogoutResponse } from "@pigeon/contract";
+import { LoginPayload, Unauthorized } from "@pigeon/contract";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -32,11 +33,6 @@ export type RouteKind =
 export interface AssetsFetcher {
   readonly fetch: (request: Request) => Promise<Response>;
 }
-
-const LoginPayload = Schema.Struct({
-  password: Schema.optional(Schema.String),
-  secret: Schema.optional(Schema.String),
-});
 
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -256,19 +252,19 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
         return HttpServerResponse.jsonUnsafe({
           authenticated: false,
           mode: runtime.config.mode,
-        });
+        } satisfies AuthSession);
       }
       if (result.principal.mode === "access" && result.principal.email) {
         return HttpServerResponse.jsonUnsafe({
           authenticated: true,
           mode: result.principal.mode,
           email: result.principal.email,
-        });
+        } satisfies AuthSession);
       }
       return HttpServerResponse.jsonUnsafe({
         authenticated: true,
         mode: result.principal.mode,
-      });
+      } satisfies AuthSession);
     }),
   );
 
@@ -310,8 +306,8 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
 
       return HttpServerResponse.jsonUnsafe({
         authenticated: true,
-        mode: "password" as const,
-      }).pipe(
+        mode: "password",
+      } satisfies AuthSession).pipe(
         HttpServerResponse.setCookieUnsafe(runtime.cookieName, token, {
           httpOnly: true,
           sameSite: "lax",
@@ -329,7 +325,7 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
     Effect.sync(() =>
       HttpServerResponse.jsonUnsafe({
         authenticated: false,
-      }).pipe(
+      } satisfies LogoutResponse).pipe(
         HttpServerResponse.expireCookieUnsafe(runtime.cookieName, {
           httpOnly: true,
           sameSite: "lax",

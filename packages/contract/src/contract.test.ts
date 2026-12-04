@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Etag from "effect/http/Etag";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
@@ -25,6 +26,7 @@ import {
   IanaTimezone,
   InvalidSchedule,
   IsoTimestamp,
+  makePigeonAuthClientFromHttpClient,
   makePigeonClient,
   Notification,
   NotificationId,
@@ -579,5 +581,43 @@ describe("@pigeon/contract HttpApi & HttpApiClient", () => {
     } finally {
       await dispose();
     }
+  });
+});
+
+describe("@pigeon/contract auth client", () => {
+  it("decodes the session and a refused login from the auth endpoints", async () => {
+    const requests: Array<string> = [];
+    const mockFetch: typeof globalThis.fetch = async (input, init) => {
+      const url = new URL(
+        typeof input === "string" ? input : "url" in input ? input.url : input.href,
+      );
+      requests.push(`${init?.method ?? "GET"} ${url.pathname}`);
+      if (url.pathname === "/api/auth/session") {
+        return Response.json({ authenticated: false, mode: "password" });
+      }
+      return Response.json(
+        { _tag: "Unauthorized", message: "Invalid credentials." },
+        { status: 401 },
+      );
+    };
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const auth = yield* makePigeonAuthClientFromHttpClient({ baseUrl: "https://pigeon.test" });
+        const session = yield* auth.session();
+        const login = yield* auth.login({ payload: { password: "wrong" } }).pipe(Effect.flip);
+        return { session, login };
+      }).pipe(
+        Effect.provide(
+          FetchHttpClient.layer.pipe(
+            Layer.provide(Layer.succeed(FetchHttpClient.Fetch, mockFetch)),
+          ),
+        ),
+      ),
+    );
+
+    expect(result.session).toEqual({ authenticated: false, mode: "password" });
+    expect(result.login).toMatchObject({ _tag: "Unauthorized", message: "Invalid credentials." });
+    expect(requests).toEqual(["GET /api/auth/session", "POST /api/auth/login"]);
   });
 });
