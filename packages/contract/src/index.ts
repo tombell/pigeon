@@ -7,9 +7,12 @@ export {
   PingGroup,
   PingsGroup,
 } from "./api.ts";
+export { AuthGroup, AuthMode, AuthSession, LoginPayload, LogoutResponse } from "./auth.ts";
 export {
+  makePigeonAuthClientFromHttpClient,
   makePigeonClient,
   makePigeonClientFromHttpClient,
+  type PigeonAuthClient,
   type PigeonClient,
   type PigeonClientOptions,
 } from "./client.ts";

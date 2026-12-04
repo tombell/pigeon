@@ -5,11 +5,17 @@ import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 
 import { PigeonApi } from "./api.ts";
+import { AuthGroup } from "./auth.ts";
 
 /**
  * Typed HTTP client interface derived from {@link PigeonApi}.
  */
 export type PigeonClient = HttpApiClient.ForApi<typeof PigeonApi>;
+
+/**
+ * Typed HTTP client for the dashboard session endpoints in {@link AuthGroup}.
+ */
+export type PigeonAuthClient = HttpApiClient.Client.Group<typeof AuthGroup, never, never>;
 
 export interface PigeonClientOptions {
   /**
@@ -35,6 +41,17 @@ export const makePigeonClientFromHttpClient = (
   options?: Pick<PigeonClientOptions, "baseUrl" | "transformClient">,
 ): Effect.Effect<PigeonClient, never, HttpClient.HttpClient> =>
   HttpApiClient.make(PigeonApi, {
+    baseUrl: options?.baseUrl,
+    transformClient: options?.transformClient,
+  });
+
+/**
+ * Constructs a typed {@link PigeonAuthClient} using the ambient `HttpClient` service.
+ */
+export const makePigeonAuthClientFromHttpClient = (
+  options?: Pick<PigeonClientOptions, "baseUrl" | "transformClient">,
+): Effect.Effect<PigeonAuthClient, never, HttpClient.HttpClient> =>
+  HttpApiClient.fromGroup(AuthGroup, {
     baseUrl: options?.baseUrl,
     transformClient: options?.transformClient,
   });
