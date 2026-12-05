@@ -48,6 +48,10 @@ const workerProps: Cloudflare.Workers.WorkerProps = {
 };
 if (process.env.PIGEON_DOMAIN) {
   workerProps.domain = { name: process.env.PIGEON_DOMAIN };
+  // The ping Access application only covers the custom hostname.
+  if (!process.env.ALCHEMY_DEV && process.env.PIGEON_PING_ALLOWED_IP) {
+    workerProps.workersDev = false;
+  }
 }
 
 const isAssetsFetcher = (value: unknown): value is AssetsFetcher =>
