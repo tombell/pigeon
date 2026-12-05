@@ -1,6 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
+import type { InputProps } from "alchemy/Input";
 import * as Config from "effect/Config";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
@@ -28,6 +30,10 @@ if (process.env.PIGEON_FROM_EMAIL) {
 
 export const PigeonEmail = Cloudflare.Email.SendEmail("PigeonEmail", sendEmailProps);
 
+export const PigeonWorkerRouting = Context.Reference<
+  InputProps<Pick<Cloudflare.Workers.WorkerProps, "domain" | "workersDev">>
+>("PigeonWorkerRouting", { defaultValue: () => ({}) });
+
 const workerProps: Cloudflare.Workers.WorkerProps = {
   main: import.meta.url,
   assets: {
@@ -46,13 +52,6 @@ const workerProps: Cloudflare.Workers.WorkerProps = {
     issues: { enabled: true },
   },
 };
-if (process.env.PIGEON_DOMAIN) {
-  workerProps.domain = { name: process.env.PIGEON_DOMAIN };
-  // The ping Access application only covers the custom hostname.
-  if (!process.env.ALCHEMY_DEV && process.env.PIGEON_PING_ALLOWED_IP) {
-    workerProps.workersDev = false;
-  }
-}
 
 const isAssetsFetcher = (value: unknown): value is AssetsFetcher =>
   typeof value === "object" &&
@@ -62,7 +61,7 @@ const isAssetsFetcher = (value: unknown): value is AssetsFetcher =>
 
 export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker>()(
   "PigeonWorker",
-  workerProps,
+  Effect.map(PigeonWorkerRouting, (routing) => ({ ...workerProps, ...routing })),
   Effect.gen(function* () {
     const db = yield* Cloudflare.D1.QueryDatabase(PigeonDb);
     const email = yield* Cloudflare.Email.Send(PigeonEmail);

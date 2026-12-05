@@ -1,11 +1,10 @@
 // Loads `.env` (or `.env.local` during `alchemy dev`) into `process.env` before
 // the stack modules are evaluated.
 //
-// `apps/api/src/index.ts` reads `PIGEON_DOMAIN`, `PIGEON_ALERT_EMAIL`, and
-// `PIGEON_FROM_EMAIL` from `process.env` at import time to shape resources
-// (custom domain, send_email binding). Alchemy only exposes the env file to the
-// Worker's runtime config, so without this the deploy silently drops those
-// settings. Variables already set in the shell take precedence.
+// The stack reads the custom domain and ping policy from `process.env`, and the
+// Worker module reads the email settings at import time for its binding.
+// Alchemy exposes the env file to the Worker's runtime config. Loading it here
+// also makes it available during deployment. Shell variables take precedence.
 //
 // Import this module first in `alchemy.run.ts`: ES modules evaluate in import
 // order, so it runs before the Worker module.
