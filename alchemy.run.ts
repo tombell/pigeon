@@ -7,7 +7,6 @@ import * as Effect from "effect/Effect";
 import { pigeonHostname } from "./apps/api/src/domain.ts";
 import PigeonWorker, { PigeonWorkerRouting } from "./apps/api/src/index.ts";
 import { pingAccessProps } from "./scripts/ping-access.ts";
-import { pigeonProviders } from "./scripts/ping-worker-provider.ts";
 
 const issueEmail = (process.env.PIGEON_ISSUE_EMAIL || process.env.PIGEON_ALERT_EMAIL)?.trim();
 const hostname = pigeonHostname(process.env.PIGEON_DOMAIN);
@@ -15,9 +14,7 @@ const hostname = pigeonHostname(process.env.PIGEON_DOMAIN);
 export default Alchemy.Stack(
   "pigeon",
   {
-    providers: pigeonProviders(
-      !process.env.ALCHEMY_DEV && process.env.PIGEON_PING_ALLOWED_IP ? hostname : undefined,
-    ),
+    providers: Cloudflare.providers(),
     state: process.env.ALCHEMY_DEV ? Alchemy.localState() : Cloudflare.state(),
   },
   Effect.gen(function* () {

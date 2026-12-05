@@ -181,7 +181,7 @@ Set `PIGEON_DOMAIN` and `PIGEON_PING_ALLOWED_IP` in your deploy environment. Use
 
 If you already have a dedicated Access application for `/ping/*`, set `PIGEON_PING_ACCESS_APP_ID` to **that application's ID** before the first deploy. Find it under **Zero Trust → Access controls → Applications**. The dashboard application has a separate ID and audience tag. Alchemy takes ownership of the ping application and replaces its policies, including any existing bypass. For a new application, omit the ID.
 
-For 1Password deploys, add the `ping-allowed-ip` field and, when adopting an application, `ping-access-app-id` to the `Pigeon/Cloudflare` item. Uncomment the corresponding references in `.env.op`. Deploy with credentials that can edit Access applications and policies. Keep these settings on subsequent deploys. To add or remove addresses, update the list and redeploy. An IP-only change updates the Access application. If the Worker also needs an update, Alchemy applies the ping policy first. Removing both settings and deploying removes the managed ping application.
+For 1Password deploys, add the `ping-allowed-ip` field and, when adopting an application, `ping-access-app-id` to the `Pigeon/Cloudflare` item. Uncomment the corresponding references in `.env.op`. Deploy with credentials that can edit Access applications and policies. Keep these settings on subsequent deploys. To add or remove addresses, update the list and redeploy. Changing the IP list can also redeploy the Worker. Alchemy applies the ping policy before publishing the Worker. Removing both settings and deploying removes the managed ping application.
 
 ### Password mode (local dev or simple deploys)
 
