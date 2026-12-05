@@ -1,20 +1,28 @@
-import type { Channel, CreateChannelPayload, WebhookPreset } from "./schemas.ts";
+import type { Channel, CreateChannelPayload } from "@pigeon/contract";
+import {
+  ChannelId,
+  ChannelType,
+  EmailAddress,
+  isValidHttpUrl,
+  WebhookPreset,
+} from "@pigeon/contract";
+import * as Schema from "effect/Schema";
 
-export interface HeaderRow {
-  readonly key: string;
-  readonly value: string;
-}
+export const HeaderRow = Schema.Struct({ key: Schema.String, value: Schema.String });
+export type HeaderRow = typeof HeaderRow.Type;
 
-export interface ChannelFormState {
-  readonly editingId: string | null;
-  readonly name: string;
-  readonly type: "email" | "webhook";
-  readonly emailAddress: string;
-  readonly webhookUrl: string;
-  readonly preset: WebhookPreset;
-  readonly headers: ReadonlyArray<HeaderRow>;
-  readonly enabled: boolean;
-}
+/** The channel form as typed; `editingId` is the channel being edited, `null` for a new one. */
+export const ChannelFormState = Schema.Struct({
+  editingId: Schema.NullOr(ChannelId),
+  name: Schema.String,
+  type: ChannelType,
+  emailAddress: Schema.String,
+  webhookUrl: Schema.String,
+  preset: WebhookPreset,
+  headers: Schema.Array(HeaderRow),
+  enabled: Schema.Boolean,
+});
+export type ChannelFormState = typeof ChannelFormState.Type;
 
 export interface ChannelFormValidation {
   readonly payload: CreateChannelPayload | null;
@@ -60,16 +68,7 @@ export const formFromChannel = (channel: Channel): ChannelFormState => {
   };
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const isHttpUrl = (value: string): boolean => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
+const isEmailAddress = Schema.is(EmailAddress);
 
 export const validateChannelForm = (form: ChannelFormState): ChannelFormValidation => {
   const name = form.name.trim();
@@ -83,7 +82,7 @@ export const validateChannelForm = (form: ChannelFormState): ChannelFormValidati
   let candidate: CreateChannelPayload;
   if (form.type === "email") {
     const address = form.emailAddress.trim();
-    if (!EMAIL_PATTERN.test(address)) {
+    if (!isEmailAddress(address)) {
       return { payload: null, error: "Enter a valid destination email address." };
     }
     candidate = {
@@ -93,7 +92,7 @@ export const validateChannelForm = (form: ChannelFormState): ChannelFormValidati
     };
   } else {
     const url = form.webhookUrl.trim();
-    if (!isHttpUrl(url)) {
+    if (!isValidHttpUrl(url)) {
       return { payload: null, error: "Enter a valid http:// or https:// webhook URL." };
     }
     const headers: Record<string, string> = {};

@@ -1,4 +1,4 @@
-import type { CheckSchedule, WebhookPreset } from "./schemas.ts";
+import type { CheckSchedule, WebhookPreset } from "@pigeon/contract";
 
 /** Zero-pads a number to two digits, e.g. `7` → `07`. */
 export const pad2 = (value: number): string => String(value).padStart(2, "0");

@@ -1,5 +1,5 @@
-import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
+import type { ServerOptions } from "vite";
 import { defineConfig } from "vite";
 
 // The Worker started by `alchemy dev` serves /api and /ping. Proxy them so the
@@ -10,23 +10,27 @@ const devHostEnv = process.env.PIGEON_DEV_HOST;
 const devHost =
   devHostEnv === "true" || devHostEnv === "1" ? true : devHostEnv ? devHostEnv : undefined;
 
-export default defineConfig({
-  plugins: [preact(), tailwindcss()],
-  server: {
-    host: devHost,
-    allowedHosts: [".ts.net"],
-    proxy: {
-      "/api": {
-        target: workerUrl,
-        changeOrigin: true,
-        headers: { origin: workerOrigin },
-      },
-      "/ping": {
-        target: workerUrl,
-        changeOrigin: true,
-      },
+const server: ServerOptions = {
+  allowedHosts: [".ts.net"],
+  proxy: {
+    "/api": {
+      target: workerUrl,
+      changeOrigin: true,
+      headers: { origin: workerOrigin },
+    },
+    "/ping": {
+      target: workerUrl,
+      changeOrigin: true,
     },
   },
+};
+if (devHost !== undefined) {
+  server.host = devHost;
+}
+
+export default defineConfig({
+  plugins: [tailwindcss()],
+  server,
   build: {
     outDir: "dist",
     emptyOutDir: true,

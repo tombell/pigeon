@@ -1,4 +1,4 @@
-import type { Check } from "./schemas.ts";
+import type { Check } from "@pigeon/contract";
 
 export interface PingUrls {
   readonly success: string;
