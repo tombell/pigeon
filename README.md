@@ -110,7 +110,7 @@ pnpm destroy
 | `PIGEON_FROM_EMAIL`                              | Sender address on your Cloudflare zone (e.g. `alerts@example.com`)                                              |
 | `PIGEON_ISSUE_EMAIL`                             | Where Cloudflare emails Workers Issues for the Pigeon Worker itself; defaults to `PIGEON_ALERT_EMAIL`           |
 | `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN`           | Public base URL used in alert links                                                                             |
-| `PIGEON_PING_ALLOWED_IP`                         | Optional public IPv4 or IPv6 address allowed to ping the custom domain                                          |
+| `PIGEON_PING_ALLOWED_IP`                         | Optional comma-separated public IPv4 or IPv6 addresses allowed to ping the custom domain                        |
 | `PIGEON_PING_ACCESS_APP_ID`                      | Existing `/ping/*` Access application ID for Alchemy to adopt                                                   |
 | `PIGEON_AUTH_MODE`                               | `access` (recommended) or `password`                                                                            |
 | `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_AUD` | Required when `PIGEON_AUTH_MODE=access`                                                                         |
@@ -166,7 +166,7 @@ Ping URLs use a per-check key and can also require a specific source IP. The das
 
 1. **Zero Trust → Access → Applications → Add → Self-hosted** for your Pigeon hostname (dashboard + `/api/*`).
 2. Add an **Allow** policy for your identity (email or IdP).
-3. Configure [static-IP ping access](#restrict-pings-to-a-static-ip), or add a Bypass policy on a separate application for `your-host/ping/*` to accept pings from any IP. Optionally bypass `/api/health` for external probes.
+3. Configure [static-IP ping access](#restrict-pings-to-static-ips), or add a Bypass policy on a separate application for `your-host/ping/*` to accept pings from any IP. Optionally bypass `/api/health` for external probes.
 4. Set in `.env`:
 
 ```bash
@@ -175,13 +175,13 @@ PIGEON_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
 PIGEON_ACCESS_AUD=<your-application-aud-tag>
 ```
 
-### Restrict pings to a static IP
+### Restrict pings to static IPs
 
-Set `PIGEON_DOMAIN` and `PIGEON_PING_ALLOWED_IP` in your deploy environment. Use the public address Cloudflare sees from your scripts, for example `203.0.113.42`. Alchemy creates a Service Auth policy for that single address on `<PIGEON_DOMAIN>/ping/*` and disables the Worker's `workers.dev` and version-preview URLs. This works with either dashboard authentication mode. Local development skips the policy.
+Set `PIGEON_DOMAIN` and `PIGEON_PING_ALLOWED_IP` in your deploy environment. Use the public addresses Cloudflare sees from your scripts. A single address works, or you can mix IPv4 and IPv6 in a comma-separated list such as `203.0.113.42,2001:db8::42`. Alchemy creates one Service Auth policy on `<PIGEON_DOMAIN>/ping/*` that accepts pings from any listed address and disables the Worker's `workers.dev` and version-preview URLs. This works with either dashboard authentication mode. Local development skips the policy.
 
 If you already have a dedicated Access application for `/ping/*`, set `PIGEON_PING_ACCESS_APP_ID` to **that application's ID** before the first deploy. Find it under **Zero Trust → Access controls → Applications**. The dashboard application has a separate ID and audience tag. Alchemy takes ownership of the ping application and replaces its policies, including any existing bypass. For a new application, omit the ID.
 
-For 1Password deploys, add the `ping-allowed-ip` field and, when adopting an application, `ping-access-app-id` to the `Pigeon/Cloudflare` item. Uncomment the corresponding references in `.env.op`. Deploy with credentials that can edit Access applications and policies. Keep these settings on subsequent deploys. To rotate the address, update only the IP and redeploy. Removing both settings and deploying removes the managed ping application.
+For 1Password deploys, add the `ping-allowed-ip` field and, when adopting an application, `ping-access-app-id` to the `Pigeon/Cloudflare` item. Uncomment the corresponding references in `.env.op`. Deploy with credentials that can edit Access applications and policies. Keep these settings on subsequent deploys. To add or remove addresses, update the list and redeploy. Removing both settings and deploying removes the managed ping application.
 
 ### Password mode (local dev or simple deploys)
 
