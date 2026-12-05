@@ -18,13 +18,50 @@ import { BrowserLocation } from "#lib/browser.ts";
 import { getPublicBaseUrl } from "#lib/config.ts";
 import { GetSession } from "#lib/queries.ts";
 import { errorOf, valueOf } from "#lib/results.ts";
-import { ChannelsPage } from "#pages/ChannelsPage.ts";
-import { CheckDetailPage } from "#pages/CheckDetailPage.ts";
-import { CheckFormPage } from "#pages/CheckFormPage.ts";
-import { LoginPage } from "#pages/LoginPage.ts";
-import { OverviewPage } from "#pages/OverviewPage.ts";
 
 import { AppNavigation, AppRoute } from "./routes.ts";
+
+// Each page loads from its own chunk on its first visit. These `import()`s must stay the only
+// references to the page modules: a static import anywhere else pulls a page back into the entry
+// chunk. Each page provides its own Layers, so they travel with it.
+export const OverviewPage = Component.lazy("OverviewPage", () =>
+  import("#pages/OverviewPage.ts").then((module) => module.OverviewPage),
+);
+export const CheckDetailPage = Component.lazy("CheckDetailPage", () =>
+  import("#pages/CheckDetailPage.ts").then((module) => module.CheckDetailPage),
+);
+export const CheckFormPage = Component.lazy("CheckFormPage", () =>
+  import("#pages/CheckFormPage.ts").then((module) => module.CheckFormPage),
+);
+export const ChannelsPage = Component.lazy("ChannelsPage", () =>
+  import("#pages/ChannelsPage.ts").then((module) => module.ChannelsPage),
+);
+export const LoginPage = Component.lazy("LoginPage", () =>
+  import("#pages/LoginPage.ts").then((module) => module.LoginPage),
+);
+
+/**
+ * Starts loading a page's chunk when the user points at, focuses or touches a link to it, so it
+ * is usually there by the click. Only the chunk: each page provides its query Layers inside its
+ * own chunk, so `Router.page` can't prefetch its data from here, and the handler returns no pages.
+ */
+const preloadChunk =
+  (page: { readonly preload: () => Promise<void> }) => (): ReadonlyArray<never> => {
+    // A failed load is retried when the page mounts, which shows the error then.
+    page.preload().catch(() => undefined);
+    return [];
+  };
+
+const preloadPageChunks = Router.prefetch(AppRoute, {
+  Overview: preloadChunk(OverviewPage),
+  CheckNew: preloadChunk(CheckFormPage),
+  CheckEdit: preloadChunk(CheckFormPage),
+  CheckDetail: preloadChunk(CheckDetailPage),
+  Channels: preloadChunk(ChannelsPage),
+  // Nothing links to sign in: the app shows it in place, and sign out reloads onto it.
+  Login: () => [],
+  NotFound: preloadChunk(OverviewPage),
+});
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
@@ -32,6 +69,7 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedSignOut: {},
   SucceededSignOut: {},
   FailedSignOut: { message: Schema.String },
+  ClickedReload: {},
   RetriedSession: {},
 });
 
@@ -138,6 +176,17 @@ const Shell = <M>(
 
 const RefreshSession = Command.make("RefreshSession", {}, () => GetSession.invalidate());
 
+export const ReloadPage = Command.make("ReloadPage", {}, () =>
+  Effect.sync(() => window.location.reload()),
+);
+
+const pageLoadFailed = (h: Html.H<typeof AppMessage.Type>) =>
+  ErrorBanner(h, {
+    message: "Couldn't load this page. Check your connection and reload.",
+    onRetry: AppMessage.ClickedReload(),
+    retryLabel: "Reload",
+  });
+
 /** Where to come back to after signing in. */
 const nextAfterSignIn = (route: AppRoute): string | undefined =>
   route._tag === "Login" ? route.search.next : AppRoute.print(route);
@@ -182,12 +231,14 @@ export const AppNoDeps = Html.component({
       AuthenticatedWithAccess: () =>
         $.model.route._tag === "Login" ? $.run(replaceWithOverview()) : $.model,
       RetriedSession: () => $.run(RefreshSession.make().pipe(Command.asNoop)),
+      ClickedReload: () => $.run(ReloadPage.make().pipe(Command.asNoop)),
       ClickedSignOut: () => $.evolve({ signOutError: () => null }).run(SignOut.make()),
       SucceededSignOut: () => $.model,
       FailedSignOut: ({ message }) => $.evolve({ signOutError: () => message }),
     }),
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+    preloadPageChunks,
   ],
   view: (h, { route, signOutError }) => {
     const sessionResult = h.queries.session;
@@ -204,6 +255,11 @@ export const AppNoDeps = Html.component({
       LoginPage(h, {
         key: "login",
         props: next === undefined ? {} : { next },
+        // The sign-in chunk is small: show nothing while it loads rather than flash a skeleton.
+        fallback: (result) =>
+          result._tag === "Failure"
+            ? h.main.class("mx-auto max-w-lg px-6 py-16 font-board").children(pageLoadFailed(h))
+            : h.main.class("min-h-screen"),
       });
 
     if (
@@ -226,17 +282,23 @@ export const AppNoDeps = Html.component({
         NotFound: () => ChecksOverviewSkeleton(h),
       });
 
+    // While a page's chunk loads it shows the same skeleton as while its data loads.
+    const fallback = (
+      result: AsyncResult.Initial<never, unknown> | AsyncResult.Failure<never, unknown>,
+    ) => (result._tag === "Failure" ? pageLoadFailed(h) : skeleton());
     const page = () =>
       AppRoute.match(route, {
-        CheckNew: () => CheckFormPage(h, { key, props: { checkId: null } }),
-        CheckEdit: ({ params }) => CheckFormPage(h, { key, props: { checkId: params.id } }),
+        CheckNew: () => CheckFormPage(h, { key, props: { checkId: null }, fallback }),
+        CheckEdit: ({ params }) =>
+          CheckFormPage(h, { key, props: { checkId: params.id }, fallback }),
         CheckDetail: ({ params }) =>
           CheckDetailPage(h, {
             key,
             props: { id: params.id, publicBaseUrl: getPublicBaseUrl() },
+            fallback,
           }),
-        Channels: () => ChannelsPage(h, { key }),
-        Overview: (overview) => OverviewPage(h, { key, props: { route: overview } }),
+        Channels: () => ChannelsPage(h, { key, fallback }),
+        Overview: (overview) => OverviewPage(h, { key, props: { route: overview }, fallback }),
         Login: () => ChecksOverviewSkeleton(h),
         NotFound: () => ChecksOverviewSkeleton(h),
       });
