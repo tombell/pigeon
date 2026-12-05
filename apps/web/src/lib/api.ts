@@ -105,7 +105,6 @@ export const toApiError = (error: unknown): ApiError => {
   });
 };
 
-/** The message to show for a failed call. */
 export const formatApiError = (error: unknown): string => toApiError(error).message;
 
 /**

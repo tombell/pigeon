@@ -16,10 +16,6 @@ import {
   PositiveInt,
 } from "./primitives.ts";
 
-// ---------------------------------------------------------------------------
-// Health
-// ---------------------------------------------------------------------------
-
 export const HealthResponse = Schema.Struct({
   status: Schema.Literals(["ok", "degraded"]),
   service: Schema.String,
@@ -28,10 +24,6 @@ export const HealthResponse = Schema.Struct({
   timestamp: IsoTimestamp,
 }).annotate({ identifier: "HealthResponse" });
 export type HealthResponse = typeof HealthResponse.Type;
-
-// ---------------------------------------------------------------------------
-// Checks & Schedules
-// ---------------------------------------------------------------------------
 
 export const CheckStatus = Schema.Literals(["new", "up", "grace", "down", "paused"]).annotate({
   identifier: "CheckStatus",
@@ -64,9 +56,6 @@ export const CronSchedule = Schema.Struct({
 });
 export type CronSchedule = typeof CronSchedule.Type;
 
-/**
- * Discriminated union of the two supported check schedule styles.
- */
 export const CheckSchedule = Schema.Union([PeriodSchedule, CronSchedule]).annotate({
   identifier: "CheckSchedule",
 });
@@ -161,9 +150,6 @@ export const CheckListResponse = Schema.Struct({
 }).annotate({ identifier: "CheckListResponse" });
 export type CheckListResponse = typeof CheckListResponse.Type;
 
-/**
- * Payload for creating a new check. Accepts either `PeriodSchedule` or `CronSchedule`.
- */
 export const CreateCheckPayload = Schema.Struct({
   name: CheckName,
   description: Schema.optional(Schema.NullOr(CheckDescription)),
@@ -185,10 +171,6 @@ export const UpdateCheckPayload = Schema.Struct({
   channelIds: Schema.optional(Schema.Array(ChannelId)),
 });
 export type UpdateCheckPayload = typeof UpdateCheckPayload.Type;
-
-// ---------------------------------------------------------------------------
-// Pings
-// ---------------------------------------------------------------------------
 
 export const PingKind = Schema.Literals(["success", "start", "fail", "exit_code"]).annotate({
   identifier: "PingKind",
@@ -221,9 +203,6 @@ export const PingListResponse = Schema.Struct({
 }).annotate({ identifier: "PingListResponse" });
 export type PingListResponse = typeof PingListResponse.Type;
 
-/**
- * Response returned by public `/ping/:key` ingestion endpoints.
- */
 export const PingResponse = Schema.Struct({
   ok: Schema.Boolean,
   pingKey: Schema.String,
@@ -232,10 +211,6 @@ export const PingResponse = Schema.Struct({
   receivedAt: IsoTimestamp,
 });
 export type PingResponse = typeof PingResponse.Type;
-
-// ---------------------------------------------------------------------------
-// Run History
-// ---------------------------------------------------------------------------
 
 /**
  * Outcome of one run in a check's recent history:
@@ -270,10 +245,6 @@ export const RunHistoryResponse = Schema.Struct({
   histories: Schema.Array(CheckRunHistory),
 }).annotate({ identifier: "RunHistoryResponse" });
 export type RunHistoryResponse = typeof RunHistoryResponse.Type;
-
-// ---------------------------------------------------------------------------
-// Notification Channels
-// ---------------------------------------------------------------------------
 
 export const ChannelType = Schema.Literals(["email", "webhook"]);
 export type ChannelType = typeof ChannelType.Type;
@@ -338,10 +309,6 @@ export const UpdateChannelPayload = Schema.Struct({
 });
 export type UpdateChannelPayload = typeof UpdateChannelPayload.Type;
 
-// ---------------------------------------------------------------------------
-// Notifications
-// ---------------------------------------------------------------------------
-
 export const NotificationEvent = Schema.Literals(["down", "fail", "recovery", "test"]);
 export type NotificationEvent = typeof NotificationEvent.Type;
 
@@ -375,10 +342,6 @@ export const TestChannelResponse = Schema.Struct({
   notification: Notification,
 }).annotate({ identifier: "TestChannelResponse" });
 export type TestChannelResponse = typeof TestChannelResponse.Type;
-
-// ---------------------------------------------------------------------------
-// Dashboard Summary
-// ---------------------------------------------------------------------------
 
 export const CheckStatusCounts = Schema.Struct({
   total: NonNegativeInt,

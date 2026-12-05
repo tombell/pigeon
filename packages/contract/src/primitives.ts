@@ -42,9 +42,6 @@ export const PingKey = Schema.String.check(
 ).pipe(Schema.brand("PingKey"));
 export type PingKey = typeof PingKey.Type;
 
-/**
- * Non-empty trimmed display string helper.
- */
 export const NonEmptyString = Schema.String.check(
   Schema.makeFilter((value) => value.trim().length > 0, {
     message: "Must be a non-empty string",
@@ -104,9 +101,6 @@ export const parseIanaTimezone = (value: string): Option.Option<DateTime.TimeZon
   return DateTime.zoneMakeNamed(trimmed);
 };
 
-/**
- * Validated IANA timezone name (e.g. `UTC`, `America/New_York`, `Europe/London`).
- */
 export const isValidIanaTimezone = (value: string): boolean =>
   Option.isSome(parseIanaTimezone(value));
 
@@ -148,9 +142,6 @@ export const parseFiveFieldCron = (
   return Result.succeed(parsed.success);
 };
 
-/**
- * Validated 5-field cron expression (`minute hour day-of-month month day-of-week`).
- */
 export const isValidCronExpression = (value: string): boolean =>
   Result.isSuccess(parseFiveFieldCron(value));
 
@@ -161,9 +152,6 @@ export const CronExpression = Schema.String.check(
 );
 export type CronExpression = typeof CronExpression.Type;
 
-/**
- * Basic email address validation for email notification channels.
- */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const EmailAddress = Schema.String.check(
@@ -173,9 +161,6 @@ export const EmailAddress = Schema.String.check(
 );
 export type EmailAddress = typeof EmailAddress.Type;
 
-/**
- * HTTP(S) URL validation for webhook notification channels.
- */
 export const isValidHttpUrl = (value: string): boolean => {
   try {
     const parsed = new URL(value);

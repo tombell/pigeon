@@ -202,9 +202,6 @@ export const formatEmailMessage = (input: FormatMessageInput): FormattedEmailMes
   };
 };
 
-/**
- * Build the documented generic JSON webhook payload.
- */
 export const buildGenericWebhookPayload = (input: FormatMessageInput): GenericWebhookPayload => {
   const checkUrl = buildCheckUrl(input.publicUrl, input.check?.id);
   return {

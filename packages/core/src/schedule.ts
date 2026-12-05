@@ -153,9 +153,6 @@ export const parseCronSchedule = (
     return Effect.succeed(parsed.success);
   });
 
-/**
- * Validates a `ScheduleConfig` (period or cron + IANA timezone + grace).
- */
 export const validateSchedule = (schedule: ScheduleConfig): Effect.Effect<void, ScheduleError> =>
   Effect.gen(function* () {
     yield* validateGraceSeconds(schedule.graceSeconds);

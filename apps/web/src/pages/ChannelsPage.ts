@@ -63,7 +63,6 @@ export class ToggleChannel extends Command.Service<ToggleChannel>()("pigeon/Togg
   );
 }
 
-/** Sends a test notification through a channel. */
 export class TestChannel extends Command.Service<TestChannel>()("pigeon/TestChannel", {
   args: { id: ChannelId, name: Schema.String },
   success: ChannelsPageMessage,
