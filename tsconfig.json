@@ -8,7 +8,7 @@
     "load-env.ts",
     "oxlint.config.ts",
     "vitest.config.ts",
-    "scripts/**/*.test.ts",
+    "scripts/**/*.ts",
     "apps/api/src/**/*.ts",
     "packages/contract/src/**/*.ts",
     "packages/core/src/**/*.ts"
