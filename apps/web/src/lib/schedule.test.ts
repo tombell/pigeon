@@ -1,7 +1,7 @@
+import { ChannelId } from "@pigeon/contract";
 import { describe, expect, it } from "vitest";
 
 import { splitDuration, validateCheckForm } from "./schedule.ts";
-import { serializeSchedule } from "./useSchedulePreview.ts";
 
 describe("web schedule validation and preview", () => {
   it("validates a period schedule matching @pigeon/contract", () => {
@@ -16,7 +16,7 @@ describe("web schedule validation and preview", () => {
       timezone: "UTC",
       graceValue: "15",
       graceUnit: "minutes",
-      channelIds: ["chn_1"],
+      channelIds: [ChannelId.make("chn_1")],
     });
 
     expect(result.errors).toEqual({});
@@ -34,7 +34,7 @@ describe("web schedule validation and preview", () => {
         periodSeconds: 86_400,
         graceSeconds: 900,
       },
-      channelIds: ["chn_1"],
+      channelIds: [ChannelId.make("chn_1")],
     });
   });
 
@@ -76,6 +76,26 @@ describe("web schedule validation and preview", () => {
     expect(invalidCron.errors.timezone).toBeDefined();
   });
 
+  it("rejects durations that exceed the integer range after conversion to seconds", () => {
+    const result = validateCheckForm({
+      name: "Long interval",
+      description: "",
+      tagsText: "",
+      scheduleType: "period",
+      periodValue: "1000000000000000",
+      periodUnit: "hours",
+      cronExpr: "",
+      timezone: "UTC",
+      graceValue: "1000000000000000",
+      graceUnit: "minutes",
+      channelIds: [],
+    });
+    expect(result.errors.period).toBeDefined();
+    expect(result.errors.grace).toBeDefined();
+    expect(result.schedule).toBeNull();
+    expect(result.payload).toBeNull();
+  });
+
   it("allows 0-second grace periods while still rejecting empty or negative grace values", () => {
     const zeroGracePeriod = validateCheckForm({
       name: "Immediate alert check",
@@ -112,44 +132,6 @@ describe("web schedule validation and preview", () => {
     });
     expect(emptyGrace.payload).toBeNull();
     expect(emptyGrace.errors.grace).toBeDefined();
-  });
-
-  it("produces a stable schedule preview key across unrelated form edits", () => {
-    const base = {
-      name: "Nightly backup",
-      description: "",
-      tagsText: "",
-      scheduleType: "period" as const,
-      periodValue: "1",
-      periodUnit: "hours" as const,
-      cronExpr: "0 3 * * *",
-      timezone: "UTC",
-      graceValue: "10",
-      graceUnit: "minutes" as const,
-      channelIds: [] as Array<string>,
-    };
-
-    const first = validateCheckForm(base);
-    const afterUnrelatedEdit = validateCheckForm({
-      ...base,
-      name: "Nightly backup (renamed)",
-      description: "Added description",
-      tagsText: "prod, db",
-      channelIds: ["chn_1"],
-    });
-    const afterScheduleEdit = validateCheckForm({
-      ...base,
-      graceValue: "0",
-    });
-
-    // Distinct object references, identical serialized key for unrelated edits
-    expect(first.schedule).not.toBe(afterUnrelatedEdit.schedule);
-    expect(serializeSchedule(first.schedule)).toBe(serializeSchedule(afterUnrelatedEdit.schedule));
-    // Schedule edit changes the serialized key
-    expect(serializeSchedule(afterScheduleEdit.schedule)).not.toBe(
-      serializeSchedule(first.schedule),
-    );
-    expect(serializeSchedule(null)).toBeNull();
   });
 
   it("splits seconds into the cleanest human duration unit", () => {

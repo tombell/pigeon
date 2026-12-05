@@ -331,9 +331,12 @@
   }
 }
 
-/* Subtle dark-board loading placeholders that reserve layout without bright flashes. */
+/*
+ * Subtle dark-board loading placeholders that reserve layout without bright flashes. Page
+ * skeletons stay invisible for their first 150ms, so a fast response paints without one.
+ */
 .skeleton-enter {
-  animation: skeleton-fade-in 150ms ease-out both;
+  animation: skeleton-fade-in 150ms ease-out 150ms both;
 }
 
 .skeleton-bar {
@@ -367,7 +370,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-enter {
-    animation: none;
+    animation: skeleton-fade-in 1ms linear 150ms both;
   }
   .skeleton-bar,
   .skeleton-flap .flap-tile {

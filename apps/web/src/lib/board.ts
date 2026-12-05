@@ -1,5 +1,6 @@
+import type { Check, CheckStatus, Ping, RunHistoryEntry, RunOutcome } from "@pigeon/contract";
+
 import { formatDurationMs, formatRelativeTime, formatTimestamp, pad2 } from "./format.ts";
-import type { Check, CheckStatus, Ping, RunHistoryEntry, RunOutcome } from "./schemas.ts";
 
 /**
  * Departures-board vocabulary for each check status.

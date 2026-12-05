@@ -1,6 +1,7 @@
+import { Check } from "@pigeon/contract";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
-import type { Check } from "./schemas.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
@@ -8,7 +9,7 @@ import {
   buildSystemdSnippet,
 } from "./snippets.ts";
 
-const sampleCronCheck: Check = {
+const sampleCronCheck = Schema.decodeUnknownSync(Check)({
   id: "chk_1",
   pingKey: "abc12345xyz",
   name: "Nightly Postgres Backup",
@@ -27,7 +28,7 @@ const sampleCronCheck: Check = {
   channelIds: [],
   createdAt: "2026-11-20T00:00:00.000Z",
   updatedAt: "2026-11-27T03:00:00.000Z",
-};
+});
 
 describe("integration snippet builders", () => {
   it("constructs public ping URLs", () => {

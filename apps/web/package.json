@@ -6,21 +6,15 @@
   "imports": {
     "#components/*": "./src/components/*",
     "#lib/*": "./src/lib/*",
-    "#views/*": "./src/views/*"
+    "#pages/*": "./src/pages/*"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.0",
-    "@nanostores/preact": "^1.1.1",
-    "@nanostores/query": "^0.3.4",
-    "@nanostores/router": "^2.0.1",
-    "nanostores": "^1.5.5",
-    "preact": "^11.2.0",
-    "zod": "^4.6.7"
+    "@pigeon/contract": "workspace:*",
+    "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.13",
-    "@pigeon/contract": "workspace:*",
-    "@preact/preset-vite": "^2.10.6",
+    "@effect/vitest": "^4.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0"

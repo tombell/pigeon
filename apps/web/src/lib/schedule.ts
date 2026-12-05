@@ -1,4 +1,6 @@
-import type { CheckSchedule, CreateCheckPayload } from "./schemas.ts";
+import type { CheckSchedule, CreateCheckPayload } from "@pigeon/contract";
+import { ChannelId } from "@pigeon/contract";
+import * as Schema from "effect/Schema";
 
 /**
  * Quick shape check for a cron expression. Field values are validated by the API, which the
@@ -17,7 +19,8 @@ export const isKnownTimezone = (timezone: string): boolean => {
   }
 };
 
-export type DurationUnit = "seconds" | "minutes" | "hours" | "days";
+export const DurationUnit = Schema.Literals(["seconds", "minutes", "hours", "days"]);
+export type DurationUnit = typeof DurationUnit.Type;
 
 export const parseDurationUnit = (value: string): DurationUnit => {
   if (value === "seconds" || value === "minutes" || value === "hours" || value === "days") {
@@ -70,19 +73,24 @@ export const toDurationSeconds = (
   return allowZero ? rounded : rounded >= 1 ? rounded : Number.NaN;
 };
 
-export interface CheckFormValues {
-  readonly name: string;
-  readonly description: string;
-  readonly tagsText: string;
-  readonly scheduleType: "period" | "cron";
-  readonly periodValue: string;
-  readonly periodUnit: DurationUnit;
-  readonly cronExpr: string;
-  readonly timezone: string;
-  readonly graceValue: string;
-  readonly graceUnit: DurationUnit;
-  readonly channelIds: ReadonlyArray<string>;
-}
+export const ScheduleType = Schema.Literals(["period", "cron"]);
+export type ScheduleType = typeof ScheduleType.Type;
+
+/** The check form as typed: numbers stay strings until validation. */
+export const CheckFormValues = Schema.Struct({
+  name: Schema.String,
+  description: Schema.String,
+  tagsText: Schema.String,
+  scheduleType: ScheduleType,
+  periodValue: Schema.String,
+  periodUnit: DurationUnit,
+  cronExpr: Schema.String,
+  timezone: Schema.String,
+  graceValue: Schema.String,
+  graceUnit: DurationUnit,
+  channelIds: Schema.Array(ChannelId),
+});
+export type CheckFormValues = typeof CheckFormValues.Type;
 
 export interface CheckFormValidation {
   readonly errors: Partial<
@@ -129,14 +137,18 @@ export const validateCheckForm = (values: CheckFormValues): CheckFormValidation 
   }
 
   const graceSeconds = toDurationSeconds(values.graceValue, values.graceUnit, { allowZero: true });
-  if (!Number.isInteger(graceSeconds) || graceSeconds < 0) {
+  if (graceSeconds > Number.MAX_SAFE_INTEGER) {
+    errors.grace = "Grace period is too large.";
+  } else if (!Number.isInteger(graceSeconds) || graceSeconds < 0) {
     errors.grace = "Grace period must be 0 or greater.";
   }
 
   let schedule: CheckSchedule | null = null;
   if (values.scheduleType === "period") {
     const periodSeconds = toDurationSeconds(values.periodValue, values.periodUnit);
-    if (!Number.isInteger(periodSeconds) || periodSeconds < 1) {
+    if (periodSeconds > Number.MAX_SAFE_INTEGER) {
+      errors.period = "Period is too large.";
+    } else if (!Number.isInteger(periodSeconds) || periodSeconds < 1) {
       errors.period = "Period must be a positive duration (>= 1 second).";
     } else if (!errors.grace) {
       schedule = {

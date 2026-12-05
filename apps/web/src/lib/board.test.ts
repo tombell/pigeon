@@ -1,3 +1,5 @@
+import { Check } from "@pigeon/contract";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,26 +9,26 @@ import {
   sortChecksForBoard,
   toTileText,
 } from "./board.ts";
-import type { Check } from "./schemas.ts";
 
 const now = new Date("2026-11-27T12:00:00.000Z");
 
-const makeCheck = (overrides: Partial<Check>): Check => ({
-  id: "chk_1",
-  pingKey: "pingkey123",
-  name: "Backup",
-  description: null,
-  tags: [],
-  schedule: { scheduleType: "period", periodSeconds: 3600, graceSeconds: 600 },
-  status: "up",
-  lastPingAt: null,
-  lastStartAt: null,
-  nextDeadlineAt: null,
-  channelIds: [],
-  createdAt: "2026-11-01T00:00:00.000Z",
-  updatedAt: "2026-11-01T00:00:00.000Z",
-  ...overrides,
-});
+const makeCheck = (overrides: Partial<typeof Check.Encoded>): Check =>
+  Schema.decodeUnknownSync(Check)({
+    id: "chk_1",
+    pingKey: "pingkey123",
+    name: "Backup",
+    description: null,
+    tags: [],
+    schedule: { scheduleType: "period", periodSeconds: 3600, graceSeconds: 600 },
+    status: "up",
+    lastPingAt: null,
+    lastStartAt: null,
+    nextDeadlineAt: null,
+    channelIds: [],
+    createdAt: "2026-11-01T00:00:00.000Z",
+    updatedAt: "2026-11-01T00:00:00.000Z",
+    ...overrides,
+  });
 
 describe("departures board", () => {
   it("lists missing and delayed checks first, then by soonest deadline", () => {
