@@ -36,19 +36,11 @@ import {
 } from "./models.ts";
 import { ChannelId, CheckId } from "./primitives.ts";
 
-// ---------------------------------------------------------------------------
-// Health Group
-// ---------------------------------------------------------------------------
-
 export const HealthGroup = HttpApiGroup.make("health").add(
   HttpApiEndpoint.get("check", "/api/health", {
     success: HealthResponse,
   }),
 );
-
-// ---------------------------------------------------------------------------
-// Checks Group (authenticated dashboard/management API)
-// ---------------------------------------------------------------------------
 
 export const ChecksGroup = HttpApiGroup.make("checks")
   .add(
@@ -113,10 +105,6 @@ export const ChecksGroup = HttpApiGroup.make("checks")
     }),
   );
 
-// ---------------------------------------------------------------------------
-// Pings Group (authenticated ping history API)
-// ---------------------------------------------------------------------------
-
 const PingListLimit = Schema.FiniteFromString.check(
   Schema.isInt(),
   Schema.isBetween({ minimum: 1, maximum: 200 }),
@@ -135,18 +123,13 @@ export const PingsGroup = HttpApiGroup.make("pings").add(
   }),
 );
 
-// ---------------------------------------------------------------------------
-// Public Ping Ingestion Group (`/ping/:key` unauthenticated surface)
-//
-// POST handlers intentionally omit a JSON payload schema so cron jobs can send
-// arbitrary text/plain log snippets (capped at MAX_PING_BODY_BYTES by the API).
-// ---------------------------------------------------------------------------
-
 const ExitCodeParam = Schema.FiniteFromString.check(
   Schema.isInt(),
   Schema.isBetween({ minimum: 0, maximum: 255 }),
 );
 
+// POST handlers omit a JSON payload schema so cron jobs can send arbitrary text/plain log
+// snippets (capped at MAX_PING_BODY_BYTES by the API).
 export const PingGroup = HttpApiGroup.make("ping")
   .add(
     HttpApiEndpoint.get("get", "/ping/:key", {
@@ -205,10 +188,6 @@ export const PingGroup = HttpApiGroup.make("ping")
     }),
   );
 
-// ---------------------------------------------------------------------------
-// Channels Group (authenticated notification channel management API)
-// ---------------------------------------------------------------------------
-
 export const ChannelsGroup = HttpApiGroup.make("channels")
   .add(
     HttpApiEndpoint.get("list", "/api/channels", {
@@ -254,10 +233,6 @@ export const ChannelsGroup = HttpApiGroup.make("channels")
     }),
   );
 
-// ---------------------------------------------------------------------------
-// Dashboard Group (authenticated overview summary API)
-// ---------------------------------------------------------------------------
-
 const RunHistoryLimit = Schema.FiniteFromString.check(
   Schema.isInt(),
   Schema.isBetween({ minimum: 1, maximum: 50 }),
@@ -279,10 +254,6 @@ export const DashboardGroup = HttpApiGroup.make("dashboard")
       error: [ValidationError, Unauthorized],
     }),
   );
-
-// ---------------------------------------------------------------------------
-// Combined Pigeon HTTP API
-// ---------------------------------------------------------------------------
 
 export const PigeonApi = HttpApi.make("pigeon")
   .add(HealthGroup)

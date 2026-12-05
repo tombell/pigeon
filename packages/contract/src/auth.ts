@@ -4,15 +4,11 @@ import * as Schema from "effect/Schema";
 
 import { Unauthorized } from "./errors.ts";
 
-// ---------------------------------------------------------------------------
-// Dashboard session endpoints (`/api/auth/*`)
-//
-// The Worker's auth middleware serves these routes itself, ahead of the
-// authenticated `PigeonApi`, because they run before a session exists and set
-// or clear the session cookie. They are described here so the dashboard and
-// the Worker share one set of Schemas. Build a client for them with
+// The dashboard session endpoints (`/api/auth/*`). The Worker's auth middleware serves these
+// routes itself, ahead of the authenticated `PigeonApi`, because they run before a session
+// exists and set or clear the session cookie. They are described here so the dashboard and the
+// Worker share one set of Schemas. Build a client for them with
 // `HttpApiClient.fromGroup(AuthGroup)`.
-// ---------------------------------------------------------------------------
 
 export const AuthMode = Schema.Literals(["access", "password", "misconfigured"]);
 export type AuthMode = typeof AuthMode.Type;

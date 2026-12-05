@@ -19,10 +19,6 @@ import {
 } from "./auth/index.ts";
 import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
 
-// ---------------------------------------------------------------------------
-// Test fixtures
-// ---------------------------------------------------------------------------
-
 const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
   Context.make(RuntimeContext, {
     Type: "test",
@@ -227,10 +223,6 @@ const resolveFetchUrl = (input: RequestInfo | URL): string => {
   return input.toString();
 };
 
-// ---------------------------------------------------------------------------
-// Configuration resolution tests
-// ---------------------------------------------------------------------------
-
 describe("resolveAuthConfig", () => {
   it("defaults to password in dev and access in production", () => {
     const devConfig = resolveAuthConfig({
@@ -280,10 +272,6 @@ describe("resolveAuthConfig", () => {
     expect(sanitizeNextPath("")).toBe("/");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Cloudflare Access JWT mode tests
-// ---------------------------------------------------------------------------
 
 describe("Cloudflare Access auth mode", () => {
   const teamDomain = "myteam.cloudflareaccess.com";
@@ -550,10 +538,6 @@ describe("Cloudflare Access auth mode", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Password / shared secret fallback mode tests
-// ---------------------------------------------------------------------------
-
 describe("Password / shared secret fallback auth mode", () => {
   const secret = "super-secret-operator-password-123";
 
@@ -789,10 +773,6 @@ describe("Password / shared secret fallback auth mode", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Misconfigured mode (fail-closed) tests
-// ---------------------------------------------------------------------------
 
 describe("Misconfigured auth mode fails closed", () => {
   it("blocks /api/* and dashboard while keeping /ping/* reachable", async () => {

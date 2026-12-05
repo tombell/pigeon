@@ -512,15 +512,9 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
   };
 };
 
-/**
- * Effect service tag for the Pigeon `Notifier`.
- */
 export class Notifier extends Context.Service<Notifier, NotifierService<RuntimeContext>>()(
   "pigeon/Notifier",
 ) {}
 
-/**
- * Build a `Layer` providing the `Notifier` Effect service for the Cloudflare Worker.
- */
 export const makeNotifierLayer = (deps: NotifierDeps<RuntimeContext>): Layer.Layer<Notifier> =>
   Layer.succeed(Notifier, makeNotifier(deps));

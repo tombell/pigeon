@@ -288,7 +288,6 @@ export const ChannelCardsSkeleton = <M>(h: Html.H<M>, count = 3) =>
       ),
     );
 
-/** Full Channels page skeleton. */
 export const ChannelsViewSkeleton = <M>(h: Html.H<M>) =>
   BoardPanel(h, { padding: "board", className: "skeleton-enter font-board text-board-ink" })
     .attr("aria-label", "Notification channels")
