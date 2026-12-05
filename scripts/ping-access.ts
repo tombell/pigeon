@@ -2,6 +2,8 @@ import { isIP } from "node:net";
 
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 
+import { pigeonHostname } from "../apps/api/src/domain.ts";
+
 export function pingAccessProps(
   env: NodeJS.ProcessEnv,
 ): Cloudflare.Access.ApplicationProps | undefined {
@@ -33,21 +35,9 @@ export function pingAccessProps(
     }
   }
 
-  const domain = env.PIGEON_DOMAIN?.trim();
+  const domain = pigeonHostname(env.PIGEON_DOMAIN);
   if (!domain) {
     throw new Error("PIGEON_PING_ALLOWED_IP requires PIGEON_DOMAIN.");
-  }
-  const url = URL.parse(`https://${domain}`);
-  if (
-    !url ||
-    url.pathname !== "/" ||
-    url.username ||
-    url.password ||
-    url.port ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error("Set PIGEON_DOMAIN to the Worker's custom hostname.");
   }
   if (applicationId === "") {
     throw new Error(
@@ -59,7 +49,7 @@ export function pingAccessProps(
     type: "self_hosted",
     name: "Pigeon pings",
     appLauncherVisible: false,
-    domain: `${url.hostname}/ping/*`,
+    domain: `${domain}/ping/*`,
     applicationId,
     policies: [
       {

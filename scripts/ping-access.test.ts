@@ -9,6 +9,8 @@ describe("ping Access configuration", () => {
     const applicationId = "00000000-0000-4000-8000-000000000001";
     expect(pingAccessProps({ ...env, PIGEON_PING_ACCESS_APP_ID: applicationId })).toMatchObject({
       applicationId,
+      name: "Pigeon pings",
+      type: "self_hosted",
       appLauncherVisible: false,
       domain: "pigeon.example.com/ping/*",
       policies: [{ decision: "non_identity", include: [{ ip: "203.0.113.42/32" }] }],

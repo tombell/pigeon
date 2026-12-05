@@ -13,6 +13,7 @@ import { makeNotifierAlertDispatcherLayer } from "./alerts.ts";
 import { makePigeonHttpLayer } from "./api.ts";
 import type { AssetsFetcher } from "./auth/index.ts";
 import { resolveAuthConfig } from "./auth/index.ts";
+import { pigeonPublicUrl } from "./domain.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import { runDueCheckSweep } from "./sweep.ts";
 
@@ -78,12 +79,7 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
       Config.withDefault(""),
     );
     const configuredDomain = yield* Config.String("PIGEON_DOMAIN").pipe(Config.withDefault(""));
-    const publicUrl =
-      configuredPublicUrl.trim().length > 0
-        ? configuredPublicUrl.trim()
-        : configuredDomain.trim().length > 0
-          ? `https://${configuredDomain.trim()}`
-          : null;
+    const publicUrl = pigeonPublicUrl(configuredPublicUrl, configuredDomain);
 
     const rawAuthMode = yield* Config.String("PIGEON_AUTH_MODE").pipe(Config.option);
     const rawAuthSecret = yield* Config.Redacted("PIGEON_AUTH_SECRET").pipe(Config.option);
