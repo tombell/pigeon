@@ -70,7 +70,7 @@ export const BoardPanel = <M>(
 /** A red banner for a failed load or save, with an optional Retry button. */
 export const ErrorBanner = <M>(
   h: Html.H<M>,
-  options: { readonly message: string; readonly onRetry?: M },
+  options: { readonly message: string; readonly onRetry?: M; readonly retryLabel?: string },
 ) =>
   h.div
     .class(
@@ -79,7 +79,9 @@ export const ErrorBanner = <M>(
     .children(
       h.span(options.message),
       options.onRetry !== undefined &&
-        Button(h, { variant: "danger", size: "sm" }).on("click", options.onRetry).children("Retry"),
+        Button(h, { variant: "danger", size: "sm" })
+          .on("click", options.onRetry)
+          .children(options.retryLabel ?? "Retry"),
     );
 
 export const FIELD_LABEL_CLASS = "block text-xs font-medium text-board-dim uppercase";
