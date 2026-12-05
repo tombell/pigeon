@@ -9,16 +9,22 @@ export function pingAccessProps(
     return;
   }
 
-  const ip = env.PIGEON_PING_ALLOWED_IP?.trim();
+  const allowedIps = env.PIGEON_PING_ALLOWED_IP;
   const applicationId = env.PIGEON_PING_ACCESS_APP_ID?.trim();
-  if (ip === undefined && applicationId === undefined) {
+  if (allowedIps === undefined && applicationId === undefined) {
     return;
   }
 
-  const family = isIP(ip ?? "");
-  if (!ip || !family || ip.includes("%")) {
-    throw new Error("Set PIGEON_PING_ALLOWED_IP to a single IPv4 or IPv6 address.");
-  }
+  const addresses = new Set((allowedIps ?? "").split(",").map((entry) => entry.trim()));
+  const include = Array.from(addresses, (ip) => {
+    const family = isIP(ip);
+    if (!family || ip.includes("%")) {
+      throw new Error(
+        "Set PIGEON_PING_ALLOWED_IP to one or more comma-separated IPv4 or IPv6 addresses.",
+      );
+    }
+    return { ip: `${ip}/${family === 4 ? 32 : 128}` };
+  });
   if (!env.PIGEON_DOMAIN?.trim()) {
     throw new Error("PIGEON_PING_ALLOWED_IP requires PIGEON_DOMAIN.");
   }
@@ -36,7 +42,7 @@ export function pingAccessProps(
       {
         name: "Allow pings from home",
         decision: "non_identity",
-        include: [{ ip: `${ip}/${family === 4 ? 32 : 128}` }],
+        include,
       },
     ],
   };
