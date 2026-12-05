@@ -7,7 +7,7 @@ Pigeon is a pnpm monorepo. All Cloudflare infrastructure (Worker, D1 database an
 ```
 apps/
   api/          # Effect Worker: HttpApi, /ping/*, scheduled handler, Alchemy resource bindings
-  web/          # Preact SPA: nanostores + query + router, Tailwind CSS, Vite build
+  web/          # Effect UI SPA: components, queries and typed routes, Tailwind CSS, Vite build
 packages/
   contract/     # Shared Effect Schema + HttpApi definition + typed HttpApiClient (@pigeon/contract)
   core/         # Pure scheduling, state-machine, and notification logic (@pigeon/core)
@@ -31,7 +31,7 @@ alchemy.run.ts  # Alchemy stack entrypoint (single command dev & deploy)
 
 ## Web dashboard (`apps/web`)
 
-The operator UI is a Preact SPA built with Vite and Tailwind CSS. Client-side routing and cached API loading use [nanostores](https://github.com/nanostores/nanostores) ([@nanostores/router](https://github.com/nanostores/router), [@nanostores/query](https://github.com/nanostores/query), [@nanostores/preact](https://github.com/nanostores/preact)). Shared request/response types come from `@pigeon/contract`; the web app does not import Effect at runtime.
+The operator UI is an [Effect UI](https://effect.website/) SPA (`effect/ui`) built with Vite and Tailwind CSS. Each page and stateful widget is a component with Schema-typed props, model and messages; side effects run as Commands. API data loads through Effect UI queries backed by the typed `HttpApiClient` from `@pigeon/contract`, so the dashboard and the Worker share one set of Schemas. Routes are typed with `Route.union` in `src/routes.ts`. Pages and components are tested with Effect UI `Scene` tests (`*.scene.test.ts`).
 
 ## Workspace commands & tooling
 

@@ -6,7 +6,7 @@
 
 Self-hostable dead-man's-switch monitoring for backups and cron jobs. Create checks with expected schedules, ping when jobs succeed or fail, and get alerted when something stops checking in.
 
-Pigeon runs on the [Cloudflare Free Tier](https://developers.cloudflare.com/workers/platform/pricing/) (Worker, D1, Cron, static assets, and email). The API uses [Effect](https://effect.website/); the dashboard is a [Preact](https://preactjs.com/) SPA. Everything is provisioned from TypeScript via [Alchemy](https://alchemy.run/).
+Pigeon runs on the [Cloudflare Free Tier](https://developers.cloudflare.com/workers/platform/pricing/) (Worker, D1, Cron, static assets, and email). The API uses [Effect](https://effect.website/); the dashboard is an [Effect UI](https://effect.website/) SPA. Everything is provisioned from TypeScript via [Alchemy](https://alchemy.run/).
 
 - Web dashboard to manage checks, view run history, and configure alert channels
 - Unauthenticated **ping URLs** for scripts and cron (secured by unlisted keys, not login)
