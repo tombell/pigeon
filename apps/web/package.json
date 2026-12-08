@@ -9,7 +9,7 @@
     "#pages/*": "./src/pages/*"
   },
   "dependencies": {
-    "@fontsource-variable/golos-text": "^5.3.0",
+    "@fontsource-variable/golos-text": "^5.3.1",
     "@pigeon/contract": "workspace:*",
     "effect": "^4.2.1"
   },
