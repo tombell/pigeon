@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "@pigeon/contract": "workspace:*",
-    "effect": "^4.2.0"
+    "effect": "^4.2.1"
   }
 }

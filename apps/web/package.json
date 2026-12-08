@@ -11,10 +11,10 @@
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.0",
     "@pigeon/contract": "workspace:*",
-    "effect": "^4.2.0"
+    "effect": "^4.2.1"
   },
   "devDependencies": {
-    "@effect/vitest": "^4.2.0",
+    "@effect/vitest": "^4.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1"

@@ -65,9 +65,10 @@ describe("CheckDetailPage", () => {
   it.effect("switches integration snippets", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(CheckDetailPageNoDeps, props);
+      const crontab = HtmlLocator.role("button", { name: "CRONTAB", hidden: true });
       loadPage(s)
-        .click(button("CRONTAB"))
-        .expect(button("CRONTAB"))
+        .click(crontab)
+        .expect(crontab)
         .toHaveAttribute("aria-pressed", "true")
         .expect(Locator.tag("pre"))
         // `toHaveText` collapses whitespace, line breaks included.
