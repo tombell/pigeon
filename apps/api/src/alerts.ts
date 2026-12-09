@@ -26,7 +26,7 @@ export interface DownAlertEvent {
  * Notification channel delivery (email & webhooks) is implemented separately
  * and wired in by providing a concrete `AlertDispatcher` layer.
  */
-export interface AlertDispatcherService {
+interface AlertDispatcherService {
   readonly dispatchDownAlert: (event: DownAlertEvent) => Effect.Effect<void, unknown>;
 }
 

@@ -5,8 +5,8 @@ import { truncateUtf8 } from "#src/utf8.ts";
 
 import type { GenericWebhookPayload, NotificationCheckContext } from "./types.ts";
 
-export const MAX_NOTIFICATION_ERROR_BYTES = 2048;
-export const MAX_PING_SNIPPET_CHARS = 500;
+const MAX_NOTIFICATION_ERROR_BYTES = 2048;
+const MAX_PING_SNIPPET_CHARS = 500;
 
 export interface FormatMessageInput {
   readonly event: NotificationEvent;
@@ -20,12 +20,12 @@ export interface FormatMessageInput {
   readonly publicUrl?: string | null;
 }
 
-export interface FormattedEmailMessage {
+interface FormattedEmailMessage {
   readonly subject: string;
   readonly text: string;
 }
 
-export interface FormattedWebhookRequest {
+interface FormattedWebhookRequest {
   readonly headers: Record<string, string>;
   readonly body: string;
 }
@@ -85,7 +85,7 @@ export const buildCheckUrl = (
 /**
  * Truncate a string to a maximum character count, appending an ellipsis when clipped.
  */
-export const truncateSnippet = (
+const truncateSnippet = (
   value: string | null | undefined,
   maxChars: number = MAX_PING_SNIPPET_CHARS,
 ): string | null => {
@@ -129,7 +129,7 @@ export const truncateUtf8Bytes = (
 
 const stripHeaderNewlines = (value: string): string => value.replaceAll(/[\r\n]+/g, " ").trim();
 
-export const buildEventTitle = (input: FormatMessageInput): string => {
+const buildEventTitle = (input: FormatMessageInput): string => {
   const label = EVENT_LABELS[input.event];
   if (input.check) {
     if (input.event === "fail" && input.exitCode !== null && input.exitCode !== undefined) {
@@ -141,7 +141,7 @@ export const buildEventTitle = (input: FormatMessageInput): string => {
   return `[Pigeon] ${label}: Test notification${target}`;
 };
 
-export const buildEventSummary = (input: FormatMessageInput): string => {
+const buildEventSummary = (input: FormatMessageInput): string => {
   if (input.event === "test") {
     if (input.testMessage && input.testMessage.trim().length > 0) {
       return input.testMessage.trim();
@@ -199,7 +199,7 @@ export const formatEmailMessage = (input: FormatMessageInput): FormattedEmailMes
   };
 };
 
-export const buildGenericWebhookPayload = (input: FormatMessageInput): GenericWebhookPayload => {
+const buildGenericWebhookPayload = (input: FormatMessageInput): GenericWebhookPayload => {
   const checkUrl = buildCheckUrl(input.publicUrl, input.check?.id);
   return {
     service: SERVICE_NAME,

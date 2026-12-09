@@ -27,10 +27,10 @@ import { AppNavigation, AppRoute } from "./routes.ts";
 export const OverviewPage = Component.lazy("OverviewPage", () =>
   import("#pages/OverviewPage.ts").then((module) => module.OverviewPage),
 );
-export const CheckDetailPage = Component.lazy("CheckDetailPage", () =>
+const CheckDetailPage = Component.lazy("CheckDetailPage", () =>
   import("#pages/CheckDetailPage.ts").then((module) => module.CheckDetailPage),
 );
-export const CheckFormPage = Component.lazy("CheckFormPage", () =>
+const CheckFormPage = Component.lazy("CheckFormPage", () =>
   import("#pages/CheckFormPage.ts").then((module) => module.CheckFormPage),
 );
 export const ChannelsPage = Component.lazy("ChannelsPage", () =>

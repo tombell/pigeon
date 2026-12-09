@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { RunPing } from "./index.ts";
-import { buildRunHistory } from "./index.ts";
+import type { RunPing } from "./run-history.ts";
+import { buildRunHistory } from "./run-history.ts";
 
 const ping = (overrides: Partial<RunPing>): RunPing => ({
   kind: "success",

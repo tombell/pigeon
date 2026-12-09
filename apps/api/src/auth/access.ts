@@ -11,7 +11,7 @@ export interface AccessPrincipal {
   readonly subject?: string | undefined;
 }
 
-export type AccessVerificationResult =
+type AccessVerificationResult =
   | { readonly ok: true; readonly principal: AccessPrincipal }
   | { readonly ok: false; readonly reason: string };
 
@@ -54,7 +54,7 @@ interface JwksCacheEntry {
 
 const MIN_FORCE_REFRESH_INTERVAL_MS = 10_000;
 
-export interface AccessJwtVerifier {
+interface AccessJwtVerifier {
   readonly verify: (token: string, nowMs?: number) => Promise<AccessVerificationResult>;
 }
 

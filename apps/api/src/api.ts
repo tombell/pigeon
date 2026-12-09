@@ -50,7 +50,7 @@ const TestEmailPayload = Schema.Struct({
   text: Schema.optional(Schema.String),
 });
 
-export interface PigeonApiDeps {
+interface PigeonApiDeps {
   readonly db: DbClient<RuntimeContext>;
   readonly email: EmailTransport<RuntimeContext>;
   readonly fromEmail: string;

@@ -45,7 +45,7 @@ export const truncatePingBody = (
  * Extracts the client IP address from Cloudflare / proxy headers or the
  * underlying HTTP request metadata.
  */
-export const extractClientIp = (req: HttpServerRequest.HttpServerRequest): string | null => {
+const extractClientIp = (req: HttpServerRequest.HttpServerRequest): string | null => {
   const cfIp = req.headers["cf-connecting-ip"];
   if (typeof cfIp === "string" && cfIp.trim().length > 0) {
     return cfIp.trim();
@@ -72,7 +72,7 @@ export const extractClientIp = (req: HttpServerRequest.HttpServerRequest): strin
 /**
  * Extracts and bounds the User-Agent header for ping diagnostics.
  */
-export const extractUserAgent = (req: HttpServerRequest.HttpServerRequest): string | null => {
+const extractUserAgent = (req: HttpServerRequest.HttpServerRequest): string | null => {
   const ua = req.headers["user-agent"];
   if (typeof ua !== "string") {
     return null;
@@ -84,7 +84,7 @@ export const extractUserAgent = (req: HttpServerRequest.HttpServerRequest): stri
   return trimmed.length <= MAX_USER_AGENT_CHARS ? trimmed : trimmed.slice(0, MAX_USER_AGENT_CHARS);
 };
 
-export interface IngestPingInput<R> {
+interface IngestPingInput<R> {
   readonly db: DbClient<R>;
   readonly notifier: NotifierService<R>;
   readonly pingKey: string;

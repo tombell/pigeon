@@ -16,14 +16,14 @@ import {
 import type { FormatMessageInput } from "./format.ts";
 import type { NotificationDeliveryResult, NotifyCheckInput, NotifyTestInput } from "./types.ts";
 
-export const DEFAULT_WEBHOOK_TIMEOUT_MS = 10_000;
+const DEFAULT_WEBHOOK_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_SNIPPET_CHARS = 512;
 
 export interface EmailTransport<R = never> {
   readonly send: (message: Cloudflare.Email.SendEmailMessage) => Effect.Effect<unknown, unknown, R>;
 }
 
-export interface NotifierDeps<R = never> {
+interface NotifierDeps<R = never> {
   readonly db: DbClient<R>;
   readonly email: EmailTransport<R>;
   readonly fromEmail: string;

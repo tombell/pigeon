@@ -3,13 +3,13 @@ import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 
 import {
-  computeGraceDeadline,
   computeNextDeadlines,
   computeNextExpectedAt,
   computeRetentionCutoff,
   formatUtcTimestamp,
   validateSchedule,
 } from "./index.ts";
+import { computeGraceDeadline } from "./schedule.ts";
 
 describe("@pigeon/core schedule evaluator", () => {
   describe("period schedules", () => {

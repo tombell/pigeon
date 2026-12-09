@@ -87,7 +87,7 @@ const validatePeriodSeconds = (periodSeconds: number): Effect.Effect<number, Sch
  * Node-only APIs) and rejects non-5-field expressions to stay aligned with
  * `@pigeon/contract`.
  */
-export const parseCronSchedule = (
+const parseCronSchedule = (
   cronExpr: string,
   timezone: string,
 ): Effect.Effect<Cron.Cron, ScheduleError> =>

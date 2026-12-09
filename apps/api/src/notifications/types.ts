@@ -38,7 +38,7 @@ export interface NotifyTestInput {
   readonly message?: string;
 }
 
-export type NotificationSkipReason = "duplicate_incident" | "not_down";
+type NotificationSkipReason = "duplicate_incident" | "not_down";
 
 /**
  * Per-channel delivery outcome returned by `Notifier.notifyCheck`.

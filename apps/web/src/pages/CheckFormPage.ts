@@ -60,7 +60,7 @@ const valuesFromCheck = (check: Check): CheckFormValues => {
   };
 };
 
-export const CheckFormPageMessage = UiSchema.TaggedEnum({ ClickedRetry: { id: CheckId } });
+const CheckFormPageMessage = UiSchema.TaggedEnum({ ClickedRetry: { id: CheckId } });
 export const RetryCheck = Command.make("RetryCheck", { args: { id: CheckId } }, ({ id }) =>
   GetCheck.invalidate({ id }),
 );

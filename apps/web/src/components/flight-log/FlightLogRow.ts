@@ -25,7 +25,7 @@ const formatLogTime = (iso: string): string => {
   return `${pad2(date.getDate())} ${month} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 };
 
-export const FlightLogRowMessage = UiSchema.TaggedEnum({
+const FlightLogRowMessage = UiSchema.TaggedEnum({
   ToggledPayload: {},
 });
 

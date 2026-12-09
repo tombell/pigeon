@@ -16,7 +16,7 @@ export interface PasswordPrincipal {
   readonly mode: "password";
 }
 
-export type SessionVerificationResult =
+type SessionVerificationResult =
   | { readonly ok: true; readonly principal: PasswordPrincipal }
   | { readonly ok: false; readonly reason: string };
 
