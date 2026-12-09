@@ -127,12 +127,9 @@ describe("due-check Cron Trigger sweep", () => {
       {
         checkId: "chk-1",
         checkName: "Nightly Backup",
-        pingKey: "key_check_1",
         incidentId: "inc-1",
-        previousStatus: "grace",
         transitionedAt: "2026-11-27T12:06:00.000Z",
         lastPingAt: "2026-11-27T11:00:00.000Z",
-        lastStartAt: null,
       },
     ]);
 
@@ -335,7 +332,6 @@ describe("due-check Cron Trigger sweep", () => {
     expect(events).toHaveLength(1);
     expect(events[0]?.checkId).toBe("chk-start");
     expect(events[0]?.incidentId).toBe("inc-hung-1");
-    expect(events[0]?.lastStartAt).toBe("2026-11-27T12:00:00.000Z");
 
     rawDb.close();
   });

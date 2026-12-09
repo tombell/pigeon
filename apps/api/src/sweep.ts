@@ -350,12 +350,9 @@ export const runDueCheckSweep = <R>(
             const event: DownAlertEvent = {
               checkId: pending.row.id,
               checkName: pending.row.name,
-              pingKey: pending.row.ping_key,
               incidentId: pending.incidentId,
-              previousStatus: pending.previousStatus,
               transitionedAt: nowIso,
               lastPingAt: pending.row.last_ping_at,
-              lastStartAt: pending.row.last_start_at,
             };
 
             const dispatchResult = yield* dispatcher.dispatchDownAlert(event).pipe(Effect.result);
