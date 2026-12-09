@@ -1,8 +1,7 @@
 export const SERVICE_NAME = "pigeon" as const;
 
 export {
-  computeNotificationRetentionCutoff,
-  computePingRetentionCutoff,
+  computeRetentionCutoff,
   NOTIFICATION_RETENTION_POLICY,
   PING_RETENTION_POLICY,
 } from "./retention.ts";

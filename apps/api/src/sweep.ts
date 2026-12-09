@@ -1,6 +1,5 @@
 import {
-  computeNotificationRetentionCutoff,
-  computePingRetentionCutoff,
+  computeRetentionCutoff,
   evaluateSweep,
   formatUtcTimestamp,
   NOTIFICATION_RETENTION_POLICY,
@@ -155,7 +154,7 @@ export const pruneOldPings = <R>(
   },
 ): Effect.Effect<{ readonly prunedByAge: number; readonly prunedByCount: number }, unknown, R> =>
   Effect.gen(function* () {
-    const cutoff = yield* computePingRetentionCutoff(now, options.maxAgeDays);
+    const cutoff = yield* computeRetentionCutoff(now, options.maxAgeDays);
     const cutoffIso = formatUtcTimestamp(cutoff);
 
     const ageResult = yield* db
@@ -195,7 +194,7 @@ export const pruneOldNotifications = <R>(
   },
 ): Effect.Effect<number, unknown, R> =>
   Effect.gen(function* () {
-    const cutoff = yield* computeNotificationRetentionCutoff(now, options.maxNotificationAgeDays);
+    const cutoff = yield* computeRetentionCutoff(now, options.maxNotificationAgeDays);
     const cutoffIso = formatUtcTimestamp(cutoff);
 
     const result = yield* db

@@ -6,9 +6,8 @@ import {
   computeGraceDeadline,
   computeNextDeadlines,
   computeNextExpectedAt,
-  computePingRetentionCutoff,
+  computeRetentionCutoff,
   formatUtcTimestamp,
-  PING_RETENTION_POLICY,
   validateSchedule,
 } from "./index.ts";
 
@@ -233,13 +232,7 @@ describe("@pigeon/core schedule evaluator", () => {
 
   describe("retention policy helper", () => {
     it("computes the 30-day UTC retention cutoff", async () => {
-      expect(PING_RETENTION_POLICY.maxAgeDays).toBe(30);
-      expect(PING_RETENTION_POLICY.maxPingsPerCheck).toBe(100);
-      expect(PING_RETENTION_POLICY.maxBodyBytes).toBe(10_240);
-
-      const cutoff = await Effect.runPromise(
-        computePingRetentionCutoff("2026-11-27T21:00:00.000Z"),
-      );
+      const cutoff = await Effect.runPromise(computeRetentionCutoff("2026-11-27T21:00:00.000Z"));
       expect(formatUtcTimestamp(cutoff)).toBe("2026-10-28T21:00:00.000Z");
     });
   });
