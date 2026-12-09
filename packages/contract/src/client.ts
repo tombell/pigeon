@@ -21,10 +21,6 @@ export interface PigeonClientOptions {
    * Optional custom `fetch` implementation (defaults to `globalThis.fetch`).
    */
   readonly fetch?: typeof globalThis.fetch | undefined;
-  /**
-   * Optional request/client middleware transform (for example, attaching auth headers).
-   */
-  readonly transformClient?: ((client: HttpClient.HttpClient) => HttpClient.HttpClient) | undefined;
 }
 
 /**
@@ -32,41 +28,28 @@ export interface PigeonClientOptions {
  * Useful in Effect programs and tests that supply their own `HttpClient` layer.
  */
 export const makePigeonClientFromHttpClient = (
-  options?: Pick<PigeonClientOptions, "baseUrl" | "transformClient">,
+  options?: Pick<PigeonClientOptions, "baseUrl">,
 ): Effect.Effect<PigeonClient, never, HttpClient.HttpClient> =>
   HttpApiClient.make(PigeonApi, {
     baseUrl: options?.baseUrl,
-    transformClient: options?.transformClient,
   });
 
 export const makePigeonAuthClientFromHttpClient = (
-  options?: Pick<PigeonClientOptions, "baseUrl" | "transformClient">,
+  options?: Pick<PigeonClientOptions, "baseUrl">,
 ): Effect.Effect<PigeonAuthClient, never, HttpClient.HttpClient> =>
   HttpApiClient.fromGroup(AuthGroup, {
     baseUrl: options?.baseUrl,
-    transformClient: options?.transformClient,
   });
 
 /**
  * Constructs a ready-to-run typed {@link PigeonClient} backed by `FetchHttpClient`.
- *
- * Accepts either a base URL string or a {@link PigeonClientOptions} object with an
- * optional custom `fetch` implementation and `transformClient` hook.
  */
-export const makePigeonClient = (
-  options?: string | PigeonClientOptions,
-): Effect.Effect<PigeonClient> => {
-  const normalized: PigeonClientOptions =
-    typeof options === "string" ? { baseUrl: options } : (options ?? {});
-
-  const fetchLayer = normalized.fetch
-    ? FetchHttpClient.layer.pipe(
-        Layer.provide(Layer.succeed(FetchHttpClient.Fetch, normalized.fetch)),
-      )
+export const makePigeonClient = (options?: PigeonClientOptions): Effect.Effect<PigeonClient> => {
+  const fetchLayer = options?.fetch
+    ? FetchHttpClient.layer.pipe(Layer.provide(Layer.succeed(FetchHttpClient.Fetch, options.fetch)))
     : FetchHttpClient.layer;
 
   return makePigeonClientFromHttpClient({
-    baseUrl: normalized.baseUrl,
-    transformClient: normalized.transformClient,
+    baseUrl: options?.baseUrl,
   }).pipe(Effect.provide(fetchLayer));
 };

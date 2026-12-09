@@ -21,7 +21,6 @@ export {
   ChannelNotFound,
   CheckNotFound,
   InvalidSchedule,
-  type PigeonApiError,
   PingKeyNotFound,
   Unauthorized,
   ValidationError,
