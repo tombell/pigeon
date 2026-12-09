@@ -1,5 +1,5 @@
 import type { CheckSchedule, CreateCheckPayload } from "@pigeon/contract";
-import { ChannelId } from "@pigeon/contract";
+import { ChannelId, isValidIanaTimezone, ScheduleType } from "@pigeon/contract";
 import * as Schema from "effect/Schema";
 
 /**
@@ -8,16 +8,6 @@ import * as Schema from "effect/Schema";
  */
 export const hasFiveCronFields = (cronExpr: string): boolean =>
   cronExpr.trim().split(/\s+/).length === 5;
-
-/** Whether the browser recognises `timezone` as an IANA zone (the API has the final say). */
-export const isKnownTimezone = (timezone: string): boolean => {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 export const DurationUnit = Schema.Literals(["seconds", "minutes", "hours", "days"]);
 export type DurationUnit = typeof DurationUnit.Type;
@@ -72,9 +62,6 @@ export const toDurationSeconds = (
   const rounded = Number.isInteger(seconds) ? seconds : Math.round(seconds);
   return allowZero ? rounded : rounded >= 1 ? rounded : Number.NaN;
 };
-
-export const ScheduleType = Schema.Literals(["period", "cron"]);
-export type ScheduleType = typeof ScheduleType.Type;
 
 /** The check form as typed: numbers stay strings until validation. */
 export const CheckFormValues = Schema.Struct({
@@ -169,7 +156,7 @@ export const validateCheckForm = (values: CheckFormValues): CheckFormValidation 
 
     if (trimmedTz.length === 0) {
       errors.timezone = "IANA timezone is required (e.g. UTC, America/New_York, Europe/London).";
-    } else if (!isKnownTimezone(trimmedTz)) {
+    } else if (!isValidIanaTimezone(trimmedTz)) {
       errors.timezone = `Unknown IANA timezone "${trimmedTz}".`;
     }
 
@@ -221,7 +208,7 @@ export const COMMON_TIMEZONES: ReadonlyArray<string> = [
 export const detectLocalTimezone = (): string => {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && isKnownTimezone(tz)) {
+    if (tz && isValidIanaTimezone(tz)) {
       return tz;
     }
   } catch {
