@@ -150,19 +150,3 @@ export const createSessionToken = async (
     readonly nowMs?: number | undefined;
   },
 ): Promise<string> => createSessionTokenWithKey(secret, options);
-
-/**
- * Verifies a signed session token's HMAC signature and expiration window.
- */
-export const verifySessionToken = async (
-  token: string,
-  secret: string,
-  options?: {
-    readonly nowMs?: number | undefined;
-  },
-): Promise<SessionVerificationResult> => {
-  if (secret.length === 0) {
-    return { ok: false, reason: "Auth secret is not configured." };
-  }
-  return verifySessionTokenWithKey(token, secret, options);
-};

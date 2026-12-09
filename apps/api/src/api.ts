@@ -58,8 +58,6 @@ export interface PigeonApiDeps {
   readonly alertEmail: string;
   readonly publicUrl?: string | null;
   readonly notifier?: NotifierService<RuntimeContext>;
-  readonly webhookTimeoutMs?: number;
-  readonly fetch?: typeof globalThis.fetch;
   readonly isDev: boolean;
   readonly auth: AuthConfig;
   readonly assets?: AssetsFetcher | undefined;
@@ -235,8 +233,6 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
         fromEmail: deps.fromEmail,
         defaultAlertEmail: deps.alertEmail,
         publicUrl: deps.publicUrl,
-        webhookTimeoutMs: deps.webhookTimeoutMs,
-        fetch: deps.fetch,
         now: nowIso,
       });
 
