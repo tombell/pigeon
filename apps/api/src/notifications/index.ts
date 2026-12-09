@@ -29,9 +29,7 @@ export {
 } from "./format.ts";
 export {
   DEFAULT_WEBHOOK_TIMEOUT_MS,
-  Notifier,
   makeNotifier,
-  makeNotifierLayer,
   rowToNotification,
   type EmailTransport,
   type NotificationRow,
