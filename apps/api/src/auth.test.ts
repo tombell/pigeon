@@ -1,6 +1,5 @@
 import { makePigeonClient } from "@pigeon/contract";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -19,15 +18,7 @@ import {
 } from "./auth/index.ts";
 import type { DbClient, DbPreparedStatement } from "./db.ts";
 import type { EmailTransport } from "./notifications/index.ts";
-
-const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
-  Context.make(RuntimeContext, {
-    Type: "test",
-    id: "test",
-    env: {},
-    get: () => Effect.succeed(undefined),
-    set: (id) => Effect.succeed(id),
-  });
+import { makeStubRuntimeContext, resolveFetchUrl } from "./test-db.ts";
 
 const MOCK_PING_CHECK_ROW = {
   id: "chk_auth_test",
@@ -212,16 +203,6 @@ const extractCookiePair = (setCookieHeader: string | null): string => {
     throw new Error("Malformed Set-Cookie header");
   }
   return pair;
-};
-
-const resolveFetchUrl = (input: RequestInfo | URL): string => {
-  if (typeof input === "string") {
-    return input;
-  }
-  if ("url" in input) {
-    return input.url;
-  }
-  return input.toString();
 };
 
 describe("resolveAuthConfig", () => {

@@ -3,7 +3,6 @@ import type { DatabaseSync } from "node:sqlite";
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelId, CheckId, makePigeonClient } from "@pigeon/contract";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -14,7 +13,12 @@ import { describe, expect, it } from "vitest";
 
 import { makePigeonHttpLayer } from "#src/api.ts";
 import { createSessionToken } from "#src/auth/index.ts";
-import { makeSqliteDbClient, openMigratedDb } from "#src/test-db.ts";
+import {
+  makeSqliteDbClient,
+  makeStubRuntimeContext,
+  openMigratedDb,
+  resolveFetchUrl,
+} from "#src/test-db.ts";
 
 import { DEFAULT_EMAIL_CHANNEL_ID, createChannel, makeNotifier, updateChannel } from "./index.ts";
 import type { EmailTransport, NotificationCheckContext } from "./index.ts";
@@ -22,30 +26,11 @@ import type { EmailTransport, NotificationCheckContext } from "./index.ts";
 const decodeCheckId = Schema.decodeUnknownSync(CheckId);
 const decodeChannelId = Schema.decodeUnknownSync(ChannelId);
 
-const requestUrlToString = (input: Parameters<typeof globalThis.fetch>[0]): string => {
-  if (typeof input === "string") {
-    return input;
-  }
-  if ("url" in input) {
-    return input.url;
-  }
-  return input.toString();
-};
-
 const slowFetch: typeof globalThis.fetch = (_input, init) =>
   new Promise((_resolve, reject) => {
     init?.signal?.addEventListener("abort", () => {
       reject(init.signal?.reason ?? new Error("Aborted"));
     });
-  });
-
-const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
-  Context.make(RuntimeContext, {
-    Type: "test",
-    id: "test",
-    env: {},
-    get: () => Effect.succeed(undefined),
-    set: (id) => Effect.succeed(id),
   });
 
 function seedCheck(
@@ -87,7 +72,7 @@ describe("Notifier service", () => {
     const webhookCalls: Array<{ url: string; headers: Headers; body: string }> = [];
     const mockFetch: typeof globalThis.fetch = async (input, init) => {
       webhookCalls.push({
-        url: requestUrlToString(input),
+        url: resolveFetchUrl(input),
         headers: new Headers(init?.headers),
         body: String(init?.body ?? ""),
       });
@@ -464,7 +449,7 @@ describe("Notifier service", () => {
 
     const events: Array<string> = [];
     const concurrentFetch: typeof globalThis.fetch = async (input, init) => {
-      const url = requestUrlToString(input);
+      const url = resolveFetchUrl(input);
       if (url.endsWith("/slow")) {
         events.push("slow:start");
         return await slowFetch(input, init).finally(() => {

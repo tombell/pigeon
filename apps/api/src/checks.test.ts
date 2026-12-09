@@ -1,7 +1,6 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelId, CheckId, makePigeonClient } from "@pigeon/contract";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -18,19 +17,10 @@ import { makeNotifier } from "./notifications/index.ts";
 import type { EmailTransport } from "./notifications/index.ts";
 import { ingestPing } from "./ping.ts";
 import { runDueCheckSweep } from "./sweep.ts";
-import { makeSqliteDbClient, openMigratedDb } from "./test-db.ts";
+import { makeSqliteDbClient, makeStubRuntimeContext, openMigratedDb } from "./test-db.ts";
 
 const decodeCheckId = Schema.decodeUnknownSync(CheckId);
 const decodeChannelId = Schema.decodeUnknownSync(ChannelId);
-
-const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
-  Context.make(RuntimeContext, {
-    Type: "test",
-    id: "test",
-    env: {},
-    get: () => Effect.succeed(undefined),
-    set: (id) => Effect.succeed(id),
-  });
 
 describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
   it("supports Checks CRUD, pause/resume, ping history pagination, and dashboard summary", async () => {
