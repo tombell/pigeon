@@ -1,6 +1,6 @@
 import type { Check } from "@pigeon/contract";
 
-export interface PingUrls {
+interface PingUrls {
   readonly success: string;
   readonly start: string;
   readonly fail: string;

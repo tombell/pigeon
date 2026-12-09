@@ -76,7 +76,7 @@ export const formatDueClock = (check: Check): string => {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 };
 
-export type BoardRemark = {
+type BoardRemark = {
   readonly text: string;
   readonly detail: string | null;
 };
@@ -175,7 +175,7 @@ export const summarizeRuns = (runs: ReadonlyArray<RunHistoryEntry>): string => {
 
 export type PingEventTone = "arrived" | "late" | "departed" | "failed";
 
-export interface PingEventDescription {
+interface PingEventDescription {
   readonly label: string;
   readonly tone: PingEventTone;
 }

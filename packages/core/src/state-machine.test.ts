@@ -4,7 +4,8 @@ import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 
 import type { CheckState } from "./index.ts";
-import { applyPing, computeRunDurationMs, evaluateSweep, formatUtcTimestamp } from "./index.ts";
+import { applyPing, evaluateSweep, formatUtcTimestamp } from "./index.ts";
+import { computeRunDurationMs } from "./state-machine.ts";
 
 const utc = (iso: string): DateTime.Utc => DateTime.makeUnsafe(iso);
 

@@ -5,28 +5,13 @@ export {
   NOTIFICATION_RETENTION_POLICY,
   PING_RETENTION_POLICY,
 } from "./retention.ts";
-export { buildRunHistory, type RunHistoryInput, type RunPing } from "./run-history.ts";
+export { buildRunHistory } from "./run-history.ts";
 export {
-  computeGraceDeadline,
   computeNextDeadlines,
   computeNextExpectedAt,
   formatUtcTimestamp,
-  parseCronSchedule,
-  type ScheduleDeadlines,
   ScheduleError,
   toUtcDateTime,
   validateSchedule,
 } from "./schedule.ts";
-export {
-  type AlertTransitionKind,
-  applyPing,
-  type CheckState,
-  type CheckStatus,
-  computeRunDurationMs,
-  evaluateSweep,
-  isFailurePing,
-  type PingEvent,
-  type PingKind,
-  type PingTransition,
-  type SweepTransition,
-} from "./state-machine.ts";
+export { applyPing, type CheckState, evaluateSweep, type PingEvent } from "./state-machine.ts";

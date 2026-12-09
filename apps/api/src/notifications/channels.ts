@@ -18,7 +18,7 @@ const decodeChannelIdSync = Schema.decodeUnknownSync(ChannelId);
  * `PIGEON_ALERT_EMAIL` is configured.
  */
 export const DEFAULT_EMAIL_CHANNEL_ID = decodeChannelIdSync("chn_default_email");
-export const DEFAULT_EMAIL_CHANNEL_NAME = "Default Email";
+const DEFAULT_EMAIL_CHANNEL_NAME = "Default Email";
 
 interface ChannelRow {
   readonly id: string;
@@ -92,7 +92,7 @@ const serializeChannelConfig = (config: ChannelConfig): SerializedChannelConfig 
   };
 };
 
-export const rowToChannel = (row: ChannelRow): Channel =>
+const rowToChannel = (row: ChannelRow): Channel =>
   decodeChannelSync({
     id: row.id,
     name: row.name,
@@ -241,7 +241,7 @@ export const deleteChannel = <R>(
  * so fallback notifications satisfy the `notifications.channel_id` foreign key
  * and can be inspected or disabled via `/api/channels`.
  */
-export const ensureDefaultEmailChannel = <R>(
+const ensureDefaultEmailChannel = <R>(
   db: DbClient<R>,
   alertEmail: string,
   nowIso: string = new Date().toISOString(),

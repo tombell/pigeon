@@ -4,8 +4,8 @@ import type { Html } from "effect/ui/html";
 // Stateless building blocks shared by every page. Each returns a builder, so callers chain
 // attributes, handlers and children onto it as usual.
 
-export type ButtonVariant = "primary" | "secondary" | "accent" | "danger" | "danger-solid";
-export type ButtonSize = "sm" | "md" | "nav";
+type ButtonVariant = "primary" | "secondary" | "accent" | "danger" | "danger-solid";
+type ButtonSize = "sm" | "md" | "nav";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "btn-primary font-bold",
@@ -21,14 +21,14 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   nav: "rounded-lg px-4 py-2 text-sm font-semibold",
 };
 
-export interface ButtonOptions {
+interface ButtonOptions {
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
   readonly className?: string;
 }
 
 /** Shared beveled keycap button classes for `<button>` and `<a>` elements. */
-export const buttonClassName = ({
+const buttonClassName = ({
   variant = "secondary",
   size = "sm",
   className = "",
@@ -45,7 +45,7 @@ export const Button = <M>(
 export const ButtonLink = <M>(h: Html.H<M>, href: string, options: ButtonOptions = {}) =>
   h.a.attr("href", href).class(buttonClassName(options));
 
-export const BOARD_PANEL_CLASS =
+const BOARD_PANEL_CLASS =
   "rounded-xl border border-board-edge bg-board shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]";
 
 const PADDING_CLASSES = {
@@ -54,7 +54,7 @@ const PADDING_CLASSES = {
   dialog: "p-7 sm:p-8",
 } as const;
 
-export type BoardPanelPadding = keyof typeof PADDING_CLASSES;
+type BoardPanelPadding = keyof typeof PADDING_CLASSES;
 
 /** Dark departures-board card surface shared across pages and form sections. */
 export const BoardPanel = <M>(
@@ -82,7 +82,7 @@ export const ErrorBanner = <M>(
           .children(options.retryLabel ?? "Retry"),
     );
 
-export const FIELD_LABEL_CLASS = "block text-xs font-medium text-board-dim uppercase";
+const FIELD_LABEL_CLASS = "block text-xs font-medium text-board-dim uppercase";
 
 export const FIELD_INPUT_CLASS =
   "w-full rounded-md border border-board-edge bg-transparent px-3.5 py-2.5 text-sm text-board-ink placeholder-board-faint outline-none focus:border-board-amber";

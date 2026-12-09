@@ -23,12 +23,12 @@ import { ApiError, PigeonApi, toApiError } from "./api.ts";
 import { errorOf, valueOf } from "./results.ts";
 
 /** How often the board refreshes while it is on screen. */
-export const BOARD_REFRESH = "30 seconds";
+const BOARD_REFRESH = "30 seconds";
 
 /** Number of recent runs shown in each board row's history strip. */
 export const RUN_HISTORY_LENGTH = 14;
 
-export const PING_PAGE_SIZE = 25;
+const PING_PAGE_SIZE = 25;
 
 /** Show cached data at once and refetch it once it is older than this. */
 const STALE_TIME = "10 seconds";
@@ -197,7 +197,7 @@ export class ListChannels extends Query.Service<ListChannels>()("pigeon/ListChan
 }
 
 /** Upcoming deadlines shown under the schedule being edited. */
-export const SCHEDULE_PREVIEW_COUNT = 3;
+const SCHEDULE_PREVIEW_COUNT = 3;
 
 /**
  * Previews a draft schedule through the API, which evaluates it with the same code as the sweep,

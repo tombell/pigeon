@@ -41,7 +41,7 @@ const toSqlInputValue = (value: unknown): SQLInputValue => {
   return String(value);
 };
 
-export interface SqliteDbClientOptions {
+interface SqliteDbClientOptions {
   readonly maxBindParams?: number;
   readonly onBatch?: (statementCount: number) => void;
 }

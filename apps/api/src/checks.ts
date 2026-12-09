@@ -127,13 +127,13 @@ export const CHECK_SELECT_COLUMNS = `
   updated_at
 `;
 
-export const generateCheckId = (): CheckId =>
+const generateCheckId = (): CheckId =>
   decodeCheckIdSync(`chk_${crypto.randomUUID().replaceAll("-", "")}`);
 
 export const generatePingId = (): PingId =>
   decodePingIdSync(`png_${crypto.randomUUID().replaceAll("-", "")}`);
 
-export const generatePingKey = (): PingKey => {
+const generatePingKey = (): PingKey => {
   const bytes = new Uint8Array(24);
   crypto.getRandomValues(bytes);
   return decodePingKeySync(base64UrlEncode(bytes));
@@ -157,7 +157,7 @@ const normalizeTags = (tags: ReadonlyArray<string>): ReadonlyArray<string> => {
 const dedupeChannelIds = (channelIds: ReadonlyArray<ChannelId>): ReadonlyArray<ChannelId> =>
   Array.from(new Set(channelIds));
 
-export const rowToScheduleConfig = (row: CheckRow): CheckSchedule =>
+const rowToScheduleConfig = (row: CheckRow): CheckSchedule =>
   row.schedule_type === "period"
     ? {
         scheduleType: "period",
@@ -188,7 +188,7 @@ export const rowToCheckState = (row: CheckRow): Effect.Effect<CheckState, Schedu
     };
   });
 
-export const rowToCheck = (row: CheckRow, channelIds: ReadonlyArray<ChannelId>): Check =>
+const rowToCheck = (row: CheckRow, channelIds: ReadonlyArray<ChannelId>): Check =>
   decodeCheckSync({
     id: row.id,
     pingKey: row.ping_key,
@@ -379,7 +379,7 @@ const getCheckRowById = <R>(
     return row;
   });
 
-export interface ListChecksFilter {
+interface ListChecksFilter {
   readonly status?: CheckStatus | undefined;
   readonly tag?: string | undefined;
   readonly search?: string | undefined;
@@ -772,7 +772,7 @@ const decodePingCursor = (
   return Effect.succeed({ receivedAt, id });
 };
 
-export interface ListCheckPingsOptions {
+interface ListCheckPingsOptions {
   readonly limit?: number | undefined;
   readonly cursor?: string | undefined;
   readonly kind?: PingKind | undefined;

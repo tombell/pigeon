@@ -6,7 +6,7 @@ import { pad2 } from "#lib/format.ts";
 
 import { clockTicks } from "./clock.ts";
 
-export const BoardClockMessage = UiSchema.TaggedEnum({
+const BoardClockMessage = UiSchema.TaggedEnum({
   TickedClock: { now: Schema.Number },
 });
 

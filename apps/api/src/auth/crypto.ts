@@ -6,7 +6,7 @@ const textDecoder = new TextDecoder();
 
 export const encodeUtf8 = (value: string): Uint8Array => textEncoder.encode(value);
 
-export const decodeUtf8 = (bytes: Uint8Array): string => textDecoder.decode(bytes);
+const decodeUtf8 = (bytes: Uint8Array): string => textDecoder.decode(bytes);
 
 export const base64UrlEncode = (bytes: Uint8Array): string => {
   let binary = "";
@@ -58,7 +58,7 @@ export const base64UrlDecodeSchema = <A, E>(
 /**
  * Constant-time comparison of two equal-length byte buffers.
  */
-export const timingSafeEqual = (a: Uint8Array, b: Uint8Array): boolean => {
+const timingSafeEqual = (a: Uint8Array, b: Uint8Array): boolean => {
   if (a.length !== b.length) {
     return false;
   }

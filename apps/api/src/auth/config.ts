@@ -27,7 +27,7 @@ export interface MisconfiguredAuthConfig {
 
 export type AuthConfig = AccessAuthConfig | PasswordAuthConfig | MisconfiguredAuthConfig;
 
-export interface ResolveAuthConfigInput {
+interface ResolveAuthConfigInput {
   readonly rawMode?: string | undefined;
   readonly teamDomain?: string | undefined;
   readonly audience?: string | undefined;
@@ -42,7 +42,7 @@ export interface ResolveAuthConfigInput {
  * `"https://myteam.cloudflareaccess.com/"` or `"myteam.cloudflareaccess.com"`
  * to a bare lowercase hostname without protocol or trailing slashes.
  */
-export const normalizeTeamDomain = (raw: string): string | null => {
+const normalizeTeamDomain = (raw: string): string | null => {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
     return null;

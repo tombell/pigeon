@@ -141,7 +141,7 @@ export const parseFiveFieldCron = (
   return Result.succeed(parsed.success);
 };
 
-export const isValidCronExpression = (value: string): boolean =>
+const isValidCronExpression = (value: string): boolean =>
   Result.isSuccess(parseFiveFieldCron(value));
 
 export const CronExpression = Schema.String.check(

@@ -24,7 +24,7 @@ export const ChannelFormState = Schema.Struct({
 });
 export type ChannelFormState = typeof ChannelFormState.Type;
 
-export interface ChannelFormValidation {
+interface ChannelFormValidation {
   readonly payload: CreateChannelPayload | null;
   readonly error: string | null;
 }

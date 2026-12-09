@@ -20,13 +20,13 @@ import { DEFAULT_SESSION_COOKIE_NAME, DEFAULT_SESSION_TTL_SECONDS } from "./conf
 import type { PasswordPrincipal, SessionTokenSigner } from "./session.ts";
 import { createSessionTokenSigner, verifyPassword } from "./session.ts";
 
-export type AuthPrincipal = AccessPrincipal | PasswordPrincipal;
+type AuthPrincipal = AccessPrincipal | PasswordPrincipal;
 
-export type AuthCheckResult =
+type AuthCheckResult =
   | { readonly ok: true; readonly principal: AuthPrincipal }
   | { readonly ok: false; readonly reason: string };
 
-export type RouteKind =
+type RouteKind =
   | "public-ping"
   | "public-health"
   | "auth-endpoint"
@@ -52,7 +52,7 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join("; ");
 
-export const parseRequestUrl = (req: HttpServerRequest.HttpServerRequest): URL => {
+const parseRequestUrl = (req: HttpServerRequest.HttpServerRequest): URL => {
   const host = req.headers.host;
   const proto = req.headers["x-forwarded-proto"] ?? req.protocol ?? "http";
   const base = host ? `${proto}://${host}` : "http://localhost";
@@ -66,7 +66,7 @@ export const parseRequestUrl = (req: HttpServerRequest.HttpServerRequest): URL =
 /**
  * Classifies an incoming pathname into its security boundary.
  */
-export const classifyPath = (pathname: string): RouteKind => {
+const classifyPath = (pathname: string): RouteKind => {
   if (pathname === "/ping" || pathname.startsWith("/ping/")) {
     return "public-ping";
   }
@@ -130,7 +130,7 @@ const isSameOriginAllowed = (req: HttpServerRequest.HttpServerRequest, url: URL)
   }
 };
 
-export const applySecurityHeaders = (
+const applySecurityHeaders = (
   response: HttpServerResponse.HttpServerResponse,
   options: { readonly isDev: boolean; readonly routeKind: RouteKind },
 ): HttpServerResponse.HttpServerResponse => {
@@ -204,7 +204,7 @@ interface AuthRuntimeBase {
   ) => Promise<AuthCheckResult>;
 }
 
-export type AuthRuntime =
+type AuthRuntime =
   | (AuthRuntimeBase & {
       readonly mode: "password";
       readonly config: PasswordAuthConfig;

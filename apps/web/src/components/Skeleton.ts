@@ -19,7 +19,7 @@ export const SkeletonBar = <M>(h: Html.H<M>, className: string) =>
 const range = (count: number): ReadonlyArray<number> => Array.from({ length: count }, (_, i) => i);
 
 /** Fixed-width blank split-flap bezel matching `SplitFlap` dimensions. */
-export const FlapSkeleton = <M>(h: Html.H<M>, width: number) =>
+const FlapSkeleton = <M>(h: Html.H<M>, width: number) =>
   h.span
     .attr("aria-hidden", "true")
     .class("flap-row skeleton-flap inline-flex gap-0.5")
@@ -28,7 +28,7 @@ export const FlapSkeleton = <M>(h: Html.H<M>, width: number) =>
     );
 
 /** Recessed run-meter placeholder matching `RunStrip` dimensions. */
-export const RunStripSkeleton = <M>(h: Html.H<M>) =>
+const RunStripSkeleton = <M>(h: Html.H<M>) =>
   h.span
     .attr("aria-hidden", "true")
     .class("run-meter-bezel skeleton-flap")
@@ -37,7 +37,7 @@ export const RunStripSkeleton = <M>(h: Html.H<M>) =>
     );
 
 /** Reserved status filter bar shown while the dashboard summary is loading. */
-export const StatusBarSkeleton = <M>(h: Html.H<M>) =>
+const StatusBarSkeleton = <M>(h: Html.H<M>) =>
   h.div
     .attr("aria-hidden", "true")
     .class(
@@ -247,7 +247,7 @@ export const CheckDetailSkeleton = <M>(h: Html.H<M>) =>
     );
 
 /** Placeholder cards matching `ChannelCard` geometry on the Channels page. */
-export const ChannelCardsSkeleton = <M>(h: Html.H<M>, count = 3) =>
+const ChannelCardsSkeleton = <M>(h: Html.H<M>, count = 3) =>
   h.div
     .class("mt-5 divide-y divide-board-row border-t border-board-edge")
     .attr("role", "status")

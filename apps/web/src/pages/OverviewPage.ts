@@ -36,7 +36,7 @@ type OverviewRoute = typeof OverviewRoute.Type;
 const SEARCH_DEBOUNCE = "300 millis";
 
 /** The list filters in a route's search, trimmed, with blanks left out. */
-export const filtersOf = (search: OverviewRoute["search"]): CheckListFilters => {
+const filtersOf = (search: OverviewRoute["search"]): CheckListFilters => {
   const q = search.q?.trim();
   const tag = search.tag?.trim();
   return { status: search.status, search: q || undefined, tag: tag || undefined };

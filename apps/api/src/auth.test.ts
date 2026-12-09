@@ -17,7 +17,8 @@ import {
   resolveAuthConfig,
   sanitizeNextPath,
 } from "./auth/index.ts";
-import type { DbClient, DbPreparedStatement, EmailTransport } from "./notifications/index.ts";
+import type { DbClient, DbPreparedStatement } from "./db.ts";
+import type { EmailTransport } from "./notifications/index.ts";
 
 const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
   Context.make(RuntimeContext, {

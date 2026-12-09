@@ -16,7 +16,7 @@ import type { CheckRow } from "./checks.ts";
 import { CHECK_SELECT_COLUMNS, generateIncidentId, rowToCheckState } from "./checks.ts";
 import type { DbClient } from "./db.ts";
 
-export interface SweepOptions {
+interface SweepOptions {
   /** Instant at which the sweep is evaluated. Defaults to `new Date()`. */
   readonly now?: DateTime.DateTime.Input;
   /** Maximum due checks fetched and updated per D1 batch. Defaults to 50. */
@@ -44,7 +44,7 @@ export interface SweepOptions {
   readonly generateIncidentId?: () => string;
 }
 
-export interface SweepSummary {
+interface SweepSummary {
   readonly evaluatedAt: string;
   readonly inspected: number;
   readonly transitionedToGrace: number;
@@ -56,7 +56,7 @@ export interface SweepSummary {
   readonly prunedNotifications: number;
 }
 
-export const DEFAULT_SWEEP_OPTIONS = {
+const DEFAULT_SWEEP_OPTIONS = {
   batchSize: 50,
   maxBatches: 5,
   pruneAgeBatchSize: 200,
@@ -143,7 +143,7 @@ export const PRUNE_NOTIFICATIONS_BY_AGE_DELETE = `
  * 1. Global age cap (default 30 days) in bounded batches via `idx_pings_received_at`
  * 2. Per-check count cap (default latest 100 pings) via `idx_pings_check_received`
  */
-export const pruneOldPings = <R>(
+const pruneOldPings = <R>(
   db: DbClient<R>,
   now: DateTime.Utc,
   options: {
@@ -185,7 +185,7 @@ export const pruneOldPings = <R>(
  * Bounded age-based notification retention pruner enforcing the global age cap
  * (default 30 days) via `idx_notifications_created_at`.
  */
-export const pruneOldNotifications = <R>(
+const pruneOldNotifications = <R>(
   db: DbClient<R>,
   now: DateTime.Utc,
   options: {

@@ -281,5 +281,3 @@ export const applyPing = (
       resolvedIncidentId: wasDown ? state.currentIncidentId : null,
     };
   });
-
-export type { CheckStatus, PingKind };

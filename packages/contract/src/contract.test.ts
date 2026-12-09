@@ -21,11 +21,8 @@ import {
   CheckSchedule,
   CreateChannelPayload,
   CreateCheckPayload,
-  CronExpression,
   DashboardSummary,
-  IanaTimezone,
   InvalidSchedule,
-  IsoTimestamp,
   makePigeonAuthClientFromHttpClient,
   makePigeonClient,
   Notification,
@@ -39,6 +36,7 @@ import {
   UpdateCheckPayload,
   ValidationError,
 } from "./index.ts";
+import { CronExpression, IanaTimezone, IsoTimestamp } from "./primitives.ts";
 
 const NOW = "2026-11-27T21:00:00.000Z";
 const NEXT_HOUR = "2026-11-27T22:00:00.000Z";
