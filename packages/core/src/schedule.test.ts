@@ -149,18 +149,6 @@ describe("@pigeon/core schedule evaluator", () => {
 
       const afterFirstDefault = await Effect.runPromise(computeNextExpectedAt(schedule, first));
       expect(formatUtcTimestamp(afterFirstDefault)).toBe("2026-10-26T01:30:00.000Z");
-
-      // "later" policy picks only the second occurrence (post-fallback).
-      const laterOnly = await Effect.runPromise(
-        computeNextExpectedAt(schedule, "2026-10-25T00:00:00.000Z", { onDstOverlap: "later" }),
-      );
-      expect(formatUtcTimestamp(laterOnly)).toBe("2026-10-25T01:30:00.000Z");
-
-      // "both" policy fires on both the earlier and later occurrences in order.
-      const bothSecond = await Effect.runPromise(
-        computeNextExpectedAt(schedule, first, { onDstOverlap: "both" }),
-      );
-      expect(formatUtcTimestamp(bothSecond)).toBe("2026-10-25T01:30:00.000Z");
     });
 
     it("handles DST fall-back in America/New_York", async () => {

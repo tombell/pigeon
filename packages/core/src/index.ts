@@ -11,8 +11,6 @@ export {
   computeGraceDeadline,
   computeNextDeadlines,
   computeNextExpectedAt,
-  type CronEvaluationOptions,
-  type DstOverlapPolicy,
   formatUtcTimestamp,
   parseCronSchedule,
   type ScheduleDeadlines,

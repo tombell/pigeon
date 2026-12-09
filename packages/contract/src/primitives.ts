@@ -123,7 +123,6 @@ export interface CronParseFailure {
 export const parseFiveFieldCron = (
   value: string,
   zone: DateTime.TimeZone | string = "UTC",
-  options?: { readonly onDstOverlap?: Cron.DstOverlapPolicy },
 ): Result.Result<Cron.Cron, CronParseFailure> => {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
@@ -135,7 +134,7 @@ export const parseFiveFieldCron = (
       message: `Cron expression must have exactly 5 fields (minute hour day-of-month month day-of-week), received ${String(fields.length)}`,
     });
   }
-  const parsed = Cron.parse(trimmed, zone, options);
+  const parsed = Cron.parse(trimmed, zone, { onDstOverlap: "earlier" });
   if (Result.isFailure(parsed)) {
     return Result.fail({ message: parsed.failure.message, cause: parsed.failure });
   }

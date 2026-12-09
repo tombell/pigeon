@@ -2,7 +2,7 @@ import type { CheckSchedule, CheckStatus, PingKind } from "@pigeon/contract";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import type { CronEvaluationOptions, ScheduleError } from "./schedule.ts";
+import type { ScheduleError } from "./schedule.ts";
 import { computeGraceDeadline, computeNextExpectedAt, toUtcDateTime } from "./schedule.ts";
 
 /**
@@ -210,7 +210,6 @@ export const applyPing = (
   state: CheckState,
   event: PingEvent,
   nowInput: DateTime.DateTime.Input,
-  options?: CronEvaluationOptions,
 ): Effect.Effect<PingTransition, ScheduleError> =>
   Effect.gen(function* () {
     const now = yield* toUtcDateTime(nowInput);
@@ -267,7 +266,7 @@ export const applyPing = (
     }
 
     // Success ping (`kind === "success"` or `exit_code === 0`).
-    const nextExpectedAt = yield* computeNextExpectedAt(state.schedule, now, options);
+    const nextExpectedAt = yield* computeNextExpectedAt(state.schedule, now);
     const wasDown = state.status === "down";
 
     return {
