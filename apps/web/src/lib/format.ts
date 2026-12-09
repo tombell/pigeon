@@ -1,4 +1,4 @@
-import type { CheckSchedule, WebhookPreset } from "@pigeon/contract";
+import type { WebhookPreset } from "@pigeon/contract";
 
 /** Zero-pads a number to two digits, e.g. `7` → `07`. */
 export const pad2 = (value: number): string => String(value).padStart(2, "0");
@@ -105,16 +105,6 @@ export const formatTimestamp = (isoTimestamp: string | null, timeZone?: string):
   } catch {
     return date.toISOString();
   }
-};
-
-/**
- * Formats a concise single-line summary of a check's schedule.
- */
-export const formatScheduleSummary = (schedule: CheckSchedule): string => {
-  if (schedule.scheduleType === "period") {
-    return `Every ${formatSeconds(schedule.periodSeconds)} · ${formatSeconds(schedule.graceSeconds)} grace`;
-  }
-  return `${schedule.cronExpr} (${schedule.timezone}) · ${formatSeconds(schedule.graceSeconds)} grace`;
 };
 
 export const WEBHOOK_PRESET_LABELS: Record<WebhookPreset, string> = {

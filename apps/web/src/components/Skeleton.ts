@@ -56,11 +56,11 @@ export const BoardRowsSkeleton = <M>(h: Html.H<M>, count = 4) =>
       range(count).map((index) =>
         h.div
           .key(String(index))
-          .class(BOARD_ROW_GRID, "rounded px-3 py-3.5")
+          .class(BOARD_ROW_GRID, "rounded px-3 py-2.5")
           .children(
             h.div
               .class("col-span-2 row-start-1 min-w-0 overflow-hidden sm:col-span-1 sm:col-start-2")
-              .children(FlapSkeleton(h, 18), SkeletonBar(h, "mt-2 h-3.5 w-32")),
+              .children(FlapSkeleton(h, 18)),
             h.div.class("col-start-1 row-start-2 sm:row-start-1").children(FlapSkeleton(h, 8)),
             h.div
               .class(
@@ -69,14 +69,15 @@ export const BoardRowsSkeleton = <M>(h: Html.H<M>, count = 4) =>
               .children(FlapSkeleton(h, 5)),
             h.div
               .class(
-                "col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:row-start-1 lg:self-start",
+                "col-start-2 row-start-3 self-center justify-self-end sm:col-start-4 sm:row-start-2 sm:justify-self-start lg:col-start-4 lg:row-start-1",
               )
               .children(RunStripSkeleton(h)),
             h.div
-              .class(
-                "col-start-1 row-start-3 min-w-0 sm:col-start-4 sm:row-start-1 sm:pt-2 lg:col-start-5",
-              )
-              .children(SkeletonBar(h, "h-4 w-28"), SkeletonBar(h, "mt-1.5 h-3 w-20")),
+              .class("col-start-1 row-start-3 min-w-0 sm:col-start-4 sm:row-start-1 lg:col-start-5")
+              .children(SkeletonBar(h, "h-4 w-32")),
+            h.div
+              .class("hidden items-center justify-end gap-2 xl:col-start-6 xl:row-start-1 xl:flex")
+              .children(SkeletonBar(h, "h-4 w-14"), SkeletonBar(h, "h-4 w-10")),
           ),
       ),
     );
@@ -95,6 +96,7 @@ export const BoardHeader = <M>(h: Html.H<M>) =>
       h.div("DUE"),
       h.div.class("hidden lg:block").children(`LAST ${RUN_HISTORY_LENGTH} RUNS`),
       h.div("REMARKS"),
+      h.div.class("hidden text-right xl:block").children("TAGS"),
     );
 
 const PAGE_TITLE_CLASS =
