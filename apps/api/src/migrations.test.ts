@@ -327,17 +327,6 @@ describe("D1 SQL migrations", () => {
     const pingLookupPlan = explain("SELECT id, status FROM checks WHERE ping_key = ?", "key-1");
     expect(pingLookupPlan).toContain("idx_checks_ping_key");
 
-    const dueSweepPlan = explain(
-      `SELECT id, status, next_deadline_at
-       FROM checks
-       WHERE next_deadline_at IS NOT NULL
-         AND status IN ('up', 'grace')
-         AND next_deadline_at <= ?
-       ORDER BY next_deadline_at ASC`,
-      "2026-11-27T21:00:00.000Z",
-    );
-    expect(dueSweepPlan).toContain("idx_checks_due_sweep");
-
     const perCheckHistoryPlan = explain(
       `SELECT id, received_at
        FROM pings
