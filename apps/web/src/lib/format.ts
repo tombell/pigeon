@@ -130,7 +130,7 @@ export const copyTextToClipboard = async (text: string): Promise<boolean> => {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fallback below
+      // Fall through to execCommand fallback.
     }
   }
   if (typeof document !== "undefined") {

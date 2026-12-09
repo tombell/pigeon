@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 
 /**
  * Full-page navigation. Signing in and out reload the dashboard, so every cached query starts
- * over under the new session, as the Preact app did.
+ * over under the new session.
  */
 export class BrowserLocation extends Context.Service<
   BrowserLocation,

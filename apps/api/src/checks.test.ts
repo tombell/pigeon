@@ -234,7 +234,6 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       expect(onlyFails.pings).toHaveLength(1);
       expect(onlyFails.pings[0]?.body).toBe("disk full");
 
-      // 9. Dashboard summary reflects real counts, down checks, upcoming deadlines, notifications
       // Schedule preview uses the sweep's evaluator, including cron timezones.
       const preview = await Effect.runPromise(
         client.checks.previewSchedule({
@@ -271,6 +270,7 @@ describe("Checks, Pings, Dashboard HTTP API & Sweep Notifier wiring", () => {
       expect(badPreview.status).toBe(400);
       expect(await badPreview.json()).toMatchObject({ _tag: "InvalidSchedule", field: "cronExpr" });
 
+      // 9. Dashboard summary reflects real counts, down checks, upcoming deadlines, notifications
       const summary = await Effect.runPromise(client.dashboard.summary());
       expect(summary.counts).toEqual({
         total: 2,

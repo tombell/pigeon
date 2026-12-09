@@ -117,7 +117,7 @@ describe("@pigeon/contract schedule validation", () => {
   });
 
   it("rejects invalid period and cron schedule payloads", () => {
-    // Non-positive period or grace
+    // Non-positive period or negative grace
     expect(() =>
       decode(CreateCheckPayload, {
         name: "Nightly backup",

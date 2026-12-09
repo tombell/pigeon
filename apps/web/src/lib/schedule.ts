@@ -211,7 +211,7 @@ export const detectLocalTimezone = (): string => {
       return tz;
     }
   } catch {
-    // Fallback to UTC
+    // Ignore Intl errors in restricted environments.
   }
   return "UTC";
 };
