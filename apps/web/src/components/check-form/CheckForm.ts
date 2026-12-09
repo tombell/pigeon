@@ -1,4 +1,4 @@
-import { Channel, ChannelId, CheckId, CreateCheckPayload } from "@pigeon/contract";
+import { Channel, ChannelId, CheckId, CreateCheckPayload, ScheduleType } from "@pigeon/contract";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { AsyncResult } from "effect/reactivity";
@@ -29,7 +29,6 @@ import {
   COMMON_TIMEZONES,
   DurationUnit,
   parseDurationUnit,
-  ScheduleType,
   validateCheckForm,
 } from "#lib/schedule.ts";
 
