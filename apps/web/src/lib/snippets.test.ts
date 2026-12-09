@@ -1,7 +1,6 @@
-import { Check } from "@pigeon/contract";
-import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 
+import { makeCheck } from "../testing/fixtures.ts";
 import {
   buildCrontabSnippet,
   buildCurlWithLogsSnippet,
@@ -9,11 +8,9 @@ import {
   buildSystemdSnippet,
 } from "./snippets.ts";
 
-const sampleCronCheck = Schema.decodeUnknownSync(Check)({
-  id: "chk_1",
+const sampleCronCheck = makeCheck({
   pingKey: "abc12345xyz",
   name: "Nightly Postgres Backup",
-  description: null,
   tags: ["backups"],
   schedule: {
     scheduleType: "cron",
@@ -21,11 +18,8 @@ const sampleCronCheck = Schema.decodeUnknownSync(Check)({
     timezone: "Europe/London",
     graceSeconds: 600,
   },
-  status: "up",
   lastPingAt: "2026-11-27T03:00:00.000Z",
-  lastStartAt: null,
   nextDeadlineAt: "2026-11-28T03:00:00.000Z",
-  channelIds: [],
   createdAt: "2026-11-20T00:00:00.000Z",
   updatedAt: "2026-11-27T03:00:00.000Z",
 });

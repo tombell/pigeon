@@ -3,7 +3,6 @@ import type { DatabaseSync } from "node:sqlite";
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { MAX_PING_BODY_BYTES } from "@pigeon/contract";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -15,18 +14,9 @@ import { makePigeonHttpLayer } from "./api.ts";
 import type { EmailTransport } from "./notifications/index.ts";
 import { makeNotifier } from "./notifications/index.ts";
 import { ingestPing, truncatePingBody } from "./ping.ts";
-import { makeSqliteDbClient, openMigratedDb } from "./test-db.ts";
+import { makeSqliteDbClient, makeStubRuntimeContext, openMigratedDb } from "./test-db.ts";
 
 const textEncoder = new TextEncoder();
-
-const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
-  Context.make(RuntimeContext, {
-    Type: "test",
-    id: "test",
-    env: {},
-    get: () => Effect.succeed(undefined),
-    set: (id) => Effect.succeed(id),
-  });
 
 function createPingTestApp(options: {
   readonly sqlite: DatabaseSync;

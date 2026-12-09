@@ -3,9 +3,30 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { SQLInputValue } from "node:sqlite";
 
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
 import type { DbClient, DbPreparedStatement } from "./db.ts";
+
+export const makeStubRuntimeContext = (): Context.Context<RuntimeContext> =>
+  Context.make(RuntimeContext, {
+    Type: "test",
+    id: "test",
+    env: {},
+    get: () => Effect.succeed(undefined),
+    set: (id) => Effect.succeed(id),
+  });
+
+export const resolveFetchUrl = (input: Parameters<typeof globalThis.fetch>[0]): string => {
+  if (typeof input === "string") {
+    return input;
+  }
+  if ("url" in input) {
+    return input.url;
+  }
+  return input.toString();
+};
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../migrations");
 
@@ -67,6 +88,16 @@ export function makeSqliteDbClient<R = never>(
     query: string,
     params: ReadonlyArray<unknown> = [],
   ): DbPreparedStatement<R> => {
+    const executeRun = <T>() => {
+      const stmt = sqlite.prepare(query);
+      const info = stmt.run(...params.map(toSqlInputValue));
+      return {
+        results: [] as Array<T>,
+        success: true,
+        meta: { changes: Number(info.changes) },
+      };
+    };
+
     const statement: DbPreparedStatement<R> = {
       bind: (...values) => {
         if (options?.maxBindParams !== undefined && values.length > options.maxBindParams) {
@@ -94,26 +125,9 @@ export function makeSqliteDbClient<R = never>(
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- matches D1's caller-typed `.first<T>()` contract in tests
           return structuredClone(row) as T;
         }),
-      run: <T>() =>
-        Effect.sync(() => {
-          const stmt = sqlite.prepare(query);
-          const info = stmt.run(...params.map(toSqlInputValue));
-          return {
-            results: [] as Array<T>,
-            success: true,
-            meta: { changes: Number(info.changes) },
-          };
-        }),
+      run: <T>() => Effect.sync(() => executeRun<T>()),
     };
-    runners.set(statement, () => {
-      const stmt = sqlite.prepare(query);
-      const info = stmt.run(...params.map(toSqlInputValue));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes) },
-      };
-    });
+    runners.set(statement, () => executeRun<never>());
     return statement;
   };
 
