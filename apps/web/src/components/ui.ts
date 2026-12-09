@@ -56,16 +56,14 @@ const PADDING_CLASSES = {
 
 export type BoardPanelPadding = keyof typeof PADDING_CLASSES;
 
-export const boardPanelClassName = (
-  padding: BoardPanelPadding = "default",
-  className = "",
-): string => `${BOARD_PANEL_CLASS} ${PADDING_CLASSES[padding]} ${className}`.trim();
-
 /** Dark departures-board card surface shared across pages and form sections. */
 export const BoardPanel = <M>(
   h: Html.H<M>,
   options: { readonly padding?: BoardPanelPadding; readonly className?: string } = {},
-) => h.section.class(boardPanelClassName(options.padding, options.className));
+) =>
+  h.section.class(
+    `${BOARD_PANEL_CLASS} ${PADDING_CLASSES[options.padding ?? "default"]} ${options.className ?? ""}`.trim(),
+  );
 
 /** A red banner for a failed load or save, with an optional Retry button. */
 export const ErrorBanner = <M>(

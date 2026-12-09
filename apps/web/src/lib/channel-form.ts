@@ -41,30 +41,28 @@ export const makeEmptyForm = (): ChannelFormState => ({
 });
 
 export const formFromChannel = (channel: Channel): ChannelFormState => {
+  const base: ChannelFormState = {
+    ...makeEmptyForm(),
+    editingId: channel.id,
+    name: channel.name,
+    enabled: channel.enabled,
+  };
   if (channel.config.type === "email") {
     return {
-      editingId: channel.id,
-      name: channel.name,
+      ...base,
       type: "email",
       emailAddress: channel.config.address,
-      webhookUrl: "",
-      preset: "discord",
-      headers: [],
-      enabled: channel.enabled,
     };
   }
   const headerRows: Array<HeaderRow> = Object.entries(channel.config.headers ?? {}).map(
     ([key, value]) => ({ key, value }),
   );
   return {
-    editingId: channel.id,
-    name: channel.name,
+    ...base,
     type: "webhook",
-    emailAddress: "",
     webhookUrl: channel.config.url,
     preset: channel.config.preset,
     headers: headerRows,
-    enabled: channel.enabled,
   };
 };
 
@@ -103,27 +101,11 @@ export const validateChannelForm = (form: ChannelFormState): ChannelFormValidati
         headers[k] = v;
       }
     }
-    candidate =
+    const config: CreateChannelPayload["config"] =
       Object.keys(headers).length > 0
-        ? {
-            name,
-            config: {
-              type: "webhook",
-              url,
-              preset: form.preset,
-              headers,
-            },
-            enabled: form.enabled,
-          }
-        : {
-            name,
-            config: {
-              type: "webhook",
-              url,
-              preset: form.preset,
-            },
-            enabled: form.enabled,
-          };
+        ? { type: "webhook", url, preset: form.preset, headers }
+        : { type: "webhook", url, preset: form.preset };
+    candidate = { name, config, enabled: form.enabled };
   }
 
   return { payload: candidate, error: null };

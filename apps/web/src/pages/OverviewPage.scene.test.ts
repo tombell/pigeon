@@ -9,7 +9,7 @@ import { Locator } from "effect/ui/testing";
 import { SplitFlap } from "#components/SplitFlap.ts";
 import { ApiError } from "#lib/api.ts";
 
-import { AppNavigation, AppRoute } from "../routes.ts";
+import { AppRoute } from "../routes.ts";
 import { childrenOf, makeCheck, makeSummary } from "../testing/fixtures.ts";
 import {
   DebounceSearch,
@@ -192,9 +192,8 @@ describe("OverviewPage", () => {
         .toExist()
         .expect(Locator.text("NO CHECKS"))
         .toExist()
-        .click("CREATE FIRST CHECK")
-        .expectExact(AppNavigation.CheckNew.push())
-        .resolve(Router.Push, "navigated");
+        .expect(HtmlLocator.role("link", { name: "CREATE FIRST CHECK" }))
+        .toHaveAttribute("href", "/checks/new");
     }),
   );
 
