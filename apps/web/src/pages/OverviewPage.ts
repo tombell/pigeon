@@ -15,7 +15,7 @@ import {
   BoardRowsSkeleton,
   ChecksOverviewSkeleton,
 } from "#components/Skeleton.ts";
-import { BoardPanel, Button, ErrorBanner } from "#components/ui.ts";
+import { BoardPanel, Button, ButtonLink, ErrorBanner } from "#components/ui.ts";
 import { PigeonApi } from "#lib/api.ts";
 import {
   BOARD_STATUS_LABELS,
@@ -28,7 +28,7 @@ import type { CheckListFilters } from "#lib/queries.ts";
 import { ChecksTag, GetDashboardSummary, GetRunHistory, ListChecks } from "#lib/queries.ts";
 import { errorOf, isPending, valueOf } from "#lib/results.ts";
 
-import { AppNavigation, AppRoute } from "../routes.ts";
+import { AppRoute } from "../routes.ts";
 
 const OverviewRoute = AppRoute.subset(["Overview"]);
 type OverviewRoute = typeof OverviewRoute.Type;
@@ -49,7 +49,6 @@ export const OverviewPageMessage = UiSchema.TaggedEnum({
   SelectedTag: { tag: Schema.optional(Schema.String) },
   ClickedClearFilters: {},
   ClickedRefresh: {},
-  ClickedCreateFirstCheck: {},
   TickedClock: { now: Schema.Number },
   SettledBoardQuery: {},
 });
@@ -128,7 +127,6 @@ export const OverviewPageNoDeps = Html.component({
           patch({ status: undefined, q: undefined, tag: undefined }),
         ),
       ClickedRefresh: () => $.run(RefreshBoard.make()),
-      ClickedCreateFirstCheck: () => $.run(AppNavigation.CheckNew.push().pipe(Command.asNoop)),
       TickedClock: ({ now }) => $.evolve({ now: () => now }),
       SettledBoardQuery: () =>
         isPending($.queries.checks) || isPending($.queries.summary)
@@ -265,14 +263,15 @@ export const OverviewPageNoDeps = Html.component({
                       ? "Try a different status, tag, or name."
                       : "Create a check to get a ping URL for a cron job, backup or systemd timer.",
                   ),
-                Button(h, { variant: "primary", size: "md", className: "mt-6" })
-                  .on(
-                    "click",
-                    hasActiveFilters
-                      ? OverviewPageMessage.ClickedClearFilters()
-                      : OverviewPageMessage.ClickedCreateFirstCheck(),
-                  )
-                  .children(hasActiveFilters ? "RESET FILTERS" : "CREATE FIRST CHECK"),
+                hasActiveFilters
+                  ? Button(h, { variant: "primary", size: "md", className: "mt-6" })
+                      .on("click", OverviewPageMessage.ClickedClearFilters())
+                      .children("RESET FILTERS")
+                  : ButtonLink(h, AppRoute.CheckNew.href(), {
+                      variant: "primary",
+                      size: "md",
+                      className: "mt-6 inline-block",
+                    }).children("CREATE FIRST CHECK"),
               )
             : h.div.class("mt-2 divide-y divide-board-row").children(
                 rows.map((check) =>

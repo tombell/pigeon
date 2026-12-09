@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 import { Command, Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button, boardPanelClassName, FIELD_INPUT_CLASS, FormField } from "#components/ui.ts";
+import { BoardPanel, Button, FIELD_INPUT_CLASS, FormField } from "#components/ui.ts";
 import { PigeonApi, toApiError } from "#lib/api.ts";
 import { getSafeNextPath } from "#lib/auth.ts";
 import { buildDocumentTitle } from "#lib/board.ts";
@@ -80,7 +80,7 @@ export const LoginPageNoDeps = Html.component({
         "mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16 font-board text-board-ink",
       )
       .children(
-        h.div.class(boardPanelClassName("dialog")).children(
+        BoardPanel(h, { padding: "dialog" }).children(
           h.div
             .class("flex items-center gap-3.5")
             .children(

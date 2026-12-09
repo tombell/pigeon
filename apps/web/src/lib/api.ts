@@ -105,8 +105,6 @@ export const toApiError = (error: unknown): ApiError => {
   });
 };
 
-export const formatApiError = (error: unknown): string => toApiError(error).message;
-
 /**
  * Typed clients for the Pigeon API, built from the contract shared with the Worker. Requires the
  * platform `HttpClient`, which the entry module provides.

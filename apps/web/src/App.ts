@@ -13,7 +13,7 @@ import {
   ChecksOverviewSkeleton,
 } from "#components/Skeleton.ts";
 import { Button, ButtonLink, ErrorBanner } from "#components/ui.ts";
-import { formatApiError, PigeonApi } from "#lib/api.ts";
+import { PigeonApi, toApiError } from "#lib/api.ts";
 import { BrowserLocation } from "#lib/browser.ts";
 import { getPublicBaseUrl } from "#lib/config.ts";
 import { GetSession } from "#lib/queries.ts";
@@ -84,7 +84,7 @@ export class SignOut extends Command.Service<SignOut>()("pigeon/SignOut", { succ
           Effect.andThen(() => location.assign("/login")),
           Effect.match({
             onSuccess: () => AppMessage.SucceededSignOut(),
-            onFailure: (error) => AppMessage.FailedSignOut({ message: formatApiError(error) }),
+            onFailure: (error) => AppMessage.FailedSignOut({ message: toApiError(error).message }),
           }),
         );
     }),
