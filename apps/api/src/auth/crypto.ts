@@ -81,8 +81,6 @@ export const timingSafeStringEqual = async (a: string, b: string): Promise<boole
   return timingSafeEqual(new Uint8Array(hashA), new Uint8Array(hashB));
 };
 
-export type SessionHmacKeySource = string | CryptoKey | Promise<CryptoKey>;
-
 export const importSessionHmacKey = async (secret: string): Promise<CryptoKey> => {
   const derivedKeyMaterial = await crypto.subtle.digest(
     "SHA-256",
@@ -97,29 +95,22 @@ export const importSessionHmacKey = async (secret: string): Promise<CryptoKey> =
   );
 };
 
-const resolveSessionHmacKey = (secretOrKey: SessionHmacKeySource): Promise<CryptoKey> =>
-  typeof secretOrKey === "string"
-    ? importSessionHmacKey(secretOrKey)
-    : Promise.resolve(secretOrKey);
-
 export const signSessionPayload = async (
   payloadB64: string,
-  secretOrKey: SessionHmacKeySource,
+  keyPromise: Promise<CryptoKey>,
 ): Promise<string> => {
-  const key = await resolveSessionHmacKey(secretOrKey);
-  const signature = await crypto.subtle.sign("HMAC", key, encodeUtf8(payloadB64));
+  const signature = await crypto.subtle.sign("HMAC", await keyPromise, encodeUtf8(payloadB64));
   return base64UrlEncode(new Uint8Array(signature));
 };
 
 export const verifySessionSignature = async (
   payloadB64: string,
   signatureB64: string,
-  secretOrKey: SessionHmacKeySource,
+  keyPromise: Promise<CryptoKey>,
 ): Promise<boolean> => {
   const signatureBytes = base64UrlDecode(signatureB64);
   if (!signatureBytes) {
     return false;
   }
-  const key = await resolveSessionHmacKey(secretOrKey);
-  return crypto.subtle.verify("HMAC", key, signatureBytes, encodeUtf8(payloadB64));
+  return crypto.subtle.verify("HMAC", await keyPromise, signatureBytes, encodeUtf8(payloadB64));
 };

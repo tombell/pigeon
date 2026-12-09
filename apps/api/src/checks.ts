@@ -154,17 +154,8 @@ const normalizeTags = (tags: ReadonlyArray<string>): ReadonlyArray<string> => {
   return normalized;
 };
 
-const dedupeChannelIds = (channelIds: ReadonlyArray<ChannelId>): ReadonlyArray<ChannelId> => {
-  const seen = new Set<ChannelId>();
-  const unique: Array<ChannelId> = [];
-  for (const id of channelIds) {
-    if (!seen.has(id)) {
-      seen.add(id);
-      unique.push(id);
-    }
-  }
-  return unique;
-};
+const dedupeChannelIds = (channelIds: ReadonlyArray<ChannelId>): ReadonlyArray<ChannelId> =>
+  Array.from(new Set(channelIds));
 
 export const rowToScheduleConfig = (row: CheckRow): CheckSchedule =>
   row.schedule_type === "period"
@@ -915,14 +906,7 @@ export const getDashboardSummary = <R>(
     );
     const channelMap = yield* fetchChannelIdsMap(db, checkIdsToHydrate);
 
-    const summaryCounts: CheckStatusCounts = {
-      total,
-      new: counts.new,
-      up: counts.up,
-      grace: counts.grace,
-      down: counts.down,
-      paused: counts.paused,
-    };
+    const summaryCounts: CheckStatusCounts = { total, ...counts };
 
     return {
       counts: summaryCounts,

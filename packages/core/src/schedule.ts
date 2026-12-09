@@ -171,6 +171,6 @@ export const computeNextDeadlines = (
 ): Effect.Effect<ScheduleDeadlines, ScheduleError> =>
   Effect.gen(function* () {
     const expectedAt = yield* computeNextExpectedAt(schedule, from);
-    const graceEndsAt = yield* computeGraceDeadline(expectedAt, schedule.graceSeconds);
+    const graceEndsAt = DateTime.add(expectedAt, { seconds: schedule.graceSeconds });
     return { expectedAt, graceEndsAt };
   });
