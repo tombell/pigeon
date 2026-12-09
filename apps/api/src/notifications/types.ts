@@ -28,12 +28,6 @@ export interface NotifyCheckInput {
   readonly occurredAt?: string;
   readonly exitCode?: number | null;
   readonly pingSnippet?: string | null;
-  /**
-   * Explicit channels to notify. When omitted, the notifier resolves enabled
-   * channels linked via `check_channels` (falling back to the default env email
-   * channel when a check has no linked channels).
-   */
-  readonly channels?: ReadonlyArray<Channel>;
 }
 
 /**
@@ -42,11 +36,9 @@ export interface NotifyCheckInput {
 export interface NotifyTestInput {
   readonly channel: Channel;
   readonly message?: string;
-  readonly check?: NotificationCheckContext | null;
-  readonly occurredAt?: string;
 }
 
-export type NotificationSkipReason = "duplicate_incident" | "not_down" | "channel_disabled";
+export type NotificationSkipReason = "duplicate_incident" | "not_down";
 
 /**
  * Per-channel delivery outcome returned by `Notifier.notifyCheck`.
