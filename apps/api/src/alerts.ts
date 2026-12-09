@@ -15,12 +15,9 @@ const decodeCheckIdSync = Schema.decodeUnknownSync(CheckId);
 export interface DownAlertEvent {
   readonly checkId: string;
   readonly checkName: string;
-  readonly pingKey: string;
   readonly incidentId: string;
-  readonly previousStatus: "up" | "grace";
   readonly transitionedAt: string;
   readonly lastPingAt: string | null;
-  readonly lastStartAt: string | null;
 }
 
 /**
