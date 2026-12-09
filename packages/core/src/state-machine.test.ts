@@ -1,13 +1,14 @@
+import type { CheckSchedule } from "@pigeon/contract";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 
-import type { CheckState, ScheduleConfig } from "./index.ts";
+import type { CheckState } from "./index.ts";
 import { applyPing, computeRunDurationMs, evaluateSweep, formatUtcTimestamp } from "./index.ts";
 
 const utc = (iso: string): DateTime.Utc => DateTime.makeUnsafe(iso);
 
-const periodSchedule: ScheduleConfig = {
+const periodSchedule: CheckSchedule = {
   scheduleType: "period",
   periodSeconds: 3600,
   graceSeconds: 300,

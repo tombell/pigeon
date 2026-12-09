@@ -1,33 +1,11 @@
 import { parseFiveFieldCron, parseIanaTimezone } from "@pigeon/contract";
-import type { CronSchedule, PeriodSchedule } from "@pigeon/contract";
+import type { CheckSchedule } from "@pigeon/contract";
 import * as Cron from "effect/Cron";
 import * as Data from "effect/Data";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-
-/**
- * Pure schedule configuration accepted by `@pigeon/core`.
- *
- * Compatible with `@pigeon/contract`'s `CheckSchedule` while also allowing
- * `graceSeconds: 0` (which is permitted by the D1 schema for immediate
- * `up -> down` transitions with no grace window).
- */
-export interface PeriodScheduleConfig {
-  readonly scheduleType: PeriodSchedule["scheduleType"];
-  readonly periodSeconds: number;
-  readonly graceSeconds: number;
-}
-
-export interface CronScheduleConfig {
-  readonly scheduleType: CronSchedule["scheduleType"];
-  readonly cronExpr: string;
-  readonly timezone: string;
-  readonly graceSeconds: number;
-}
-
-export type ScheduleConfig = PeriodScheduleConfig | CronScheduleConfig;
 
 /**
  * Policy controlling how repeated wall-clock times during a DST fall-back
@@ -153,7 +131,7 @@ export const parseCronSchedule = (
     return Effect.succeed(parsed.success);
   });
 
-export const validateSchedule = (schedule: ScheduleConfig): Effect.Effect<void, ScheduleError> =>
+export const validateSchedule = (schedule: CheckSchedule): Effect.Effect<void, ScheduleError> =>
   Effect.gen(function* () {
     yield* validateGraceSeconds(schedule.graceSeconds);
     if (schedule.scheduleType === "period") {
@@ -168,7 +146,7 @@ export const validateSchedule = (schedule: ScheduleConfig): Effect.Effect<void, 
  * `from` for either a period schedule or a timezone-aware cron schedule.
  */
 export const computeNextExpectedAt = (
-  schedule: ScheduleConfig,
+  schedule: CheckSchedule,
   from: DateTime.DateTime.Input,
   options?: CronEvaluationOptions,
 ): Effect.Effect<DateTime.Utc, ScheduleError> =>
@@ -204,7 +182,7 @@ export const computeGraceDeadline = (
  * expiration (`graceEndsAt`) strictly after `from`.
  */
 export const computeNextDeadlines = (
-  schedule: ScheduleConfig,
+  schedule: CheckSchedule,
   from: DateTime.DateTime.Input,
   options?: CronEvaluationOptions,
 ): Effect.Effect<ScheduleDeadlines, ScheduleError> =>

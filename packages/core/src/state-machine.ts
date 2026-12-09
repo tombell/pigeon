@@ -1,8 +1,8 @@
-import type { CheckStatus, PingKind } from "@pigeon/contract";
+import type { CheckSchedule, CheckStatus, PingKind } from "@pigeon/contract";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import type { CronEvaluationOptions, ScheduleConfig, ScheduleError } from "./schedule.ts";
+import type { CronEvaluationOptions, ScheduleError } from "./schedule.ts";
 import { computeGraceDeadline, computeNextExpectedAt, toUtcDateTime } from "./schedule.ts";
 
 /**
@@ -19,7 +19,7 @@ import { computeGraceDeadline, computeNextExpectedAt, toUtcDateTime } from "./sc
  */
 export interface CheckState {
   readonly status: CheckStatus;
-  readonly schedule: ScheduleConfig;
+  readonly schedule: CheckSchedule;
   readonly lastPingAt: DateTime.Utc | null;
   readonly lastStartAt: DateTime.Utc | null;
   readonly nextDeadlineAt: DateTime.Utc | null;
