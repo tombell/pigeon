@@ -4,7 +4,6 @@ export interface PingUrls {
   readonly success: string;
   readonly start: string;
   readonly fail: string;
-  readonly exitCodeTemplate: string;
 }
 
 export const buildPingUrls = (baseUrl: string, pingKey: string): PingUrls => {
@@ -13,7 +12,6 @@ export const buildPingUrls = (baseUrl: string, pingKey: string): PingUrls => {
     success,
     start: `${success}/start`,
     fail: `${success}/fail`,
-    exitCodeTemplate: `${success}/$?`,
   };
 };
 

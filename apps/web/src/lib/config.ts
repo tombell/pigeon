@@ -22,13 +22,10 @@ const normalizeBaseUrl = (value: string | undefined): string | null => {
   return trimmed.replace(/\/+$/, "");
 };
 
-export const getApiBaseUrl = (fallbackOrigin?: string): string => {
+export const getApiBaseUrl = (): string => {
   const configured = normalizeBaseUrl(import.meta.env.VITE_PIGEON_API_BASE_URL);
   if (configured) {
     return configured;
-  }
-  if (fallbackOrigin) {
-    return fallbackOrigin.replace(/\/+$/, "");
   }
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin;
@@ -36,10 +33,10 @@ export const getApiBaseUrl = (fallbackOrigin?: string): string => {
   return "http://localhost:8787";
 };
 
-export const getPublicBaseUrl = (fallbackOrigin?: string): string => {
+export const getPublicBaseUrl = (): string => {
   const configured = normalizeBaseUrl(import.meta.env.VITE_PIGEON_PUBLIC_URL);
   if (configured) {
     return configured;
   }
-  return getApiBaseUrl(fallbackOrigin);
+  return getApiBaseUrl();
 };

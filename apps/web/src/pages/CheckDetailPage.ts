@@ -15,7 +15,6 @@ import {
   CheckDetailSkeleton,
   FlightLogHeader,
   FlightLogRowsSkeleton,
-  SkeletonBar,
 } from "#components/Skeleton.ts";
 import { SplitFlap } from "#components/SplitFlap.ts";
 import { BoardPanel, Button, ButtonLink, ErrorBanner } from "#components/ui.ts";
@@ -242,7 +241,6 @@ export const CheckDetailPageNoDeps = Html.component({
     const { publicBaseUrl } = h.props;
     const now = new Date(model.now ?? Date.now());
     const channels = valueOf(channelsResult)?.channels ?? [];
-    const channelsLoading = isPending(channelsResult);
     const pings = pingData?.items ?? [];
     const pingUrls = buildPingUrls(publicBaseUrl, check.pingKey);
     const snippetContent =
@@ -262,9 +260,8 @@ export const CheckDetailPageNoDeps = Html.component({
     const toggling = h.isRunning(TogglePause);
     const paused = check.status === "paused";
 
-    const sendWordDetail = channelsLoading
-      ? [SkeletonBar(h, "h-3.5 w-24")]
-      : assignedChannels.length > 1
+    const sendWordDetail =
+      assignedChannels.length > 1
         ? [
             assignedChannels
               .slice(1)
@@ -369,24 +366,22 @@ export const CheckDetailPageNoDeps = Html.component({
             label: "SEND WORD TO",
             detail: sendWordDetail,
             children: [
-              channelsLoading
-                ? SkeletonBar(h, "my-0.5 h-5 w-28")
-                : firstChannel !== undefined
-                  ? h.span(
-                      `${firstChannel.name} `,
-                      h.span
-                        .class("text-board-dim")
-                        .children(
-                          `(${
-                            firstChannel.config.type === "email"
-                              ? "Email"
-                              : WEBHOOK_PRESET_LABELS[firstChannel.config.preset]
-                          })`,
-                        ),
-                    )
-                  : h.span
+              firstChannel !== undefined
+                ? h.span(
+                    `${firstChannel.name} `,
+                    h.span
                       .class("text-board-dim")
-                      .children(defaultEmailChannel ? "Default email (fallback)" : "None selected"),
+                      .children(
+                        `(${
+                          firstChannel.config.type === "email"
+                            ? "Email"
+                            : WEBHOOK_PRESET_LABELS[firstChannel.config.preset]
+                        })`,
+                      ),
+                  )
+                : h.span
+                    .class("text-board-dim")
+                    .children(defaultEmailChannel ? "Default email (fallback)" : "None selected"),
             ],
           }),
         ),

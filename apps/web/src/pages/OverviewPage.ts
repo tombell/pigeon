@@ -14,7 +14,6 @@ import {
   BoardHeader,
   BoardRowsSkeleton,
   ChecksOverviewSkeleton,
-  StatusBarSkeleton,
 } from "#components/Skeleton.ts";
 import { BoardPanel, Button, ErrorBanner } from "#components/ui.ts";
 import { PigeonApi } from "#lib/api.ts";
@@ -207,7 +206,7 @@ export const OverviewPageNoDeps = Html.component({
                 counts.total === 0 &&
                   h.span.class("px-2.5 py-1 text-board-dim").children("NO CHECKS"),
               )
-          : isPending(summary) && StatusBarSkeleton(h),
+          : null,
         h.div.class("mt-4 flex flex-wrap items-center gap-3").children(
           h.input
             .attrs({ type: "search", placeholder: "FILTER BY NAME", "aria-label": "Filter checks" })
