@@ -31,7 +31,7 @@ import {
   toUtcDateTime,
   validateSchedule,
 } from "@pigeon/core";
-import type { CheckState, ScheduleConfig, ScheduleError } from "@pigeon/core";
+import type { CheckState, ScheduleError } from "@pigeon/core";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -166,7 +166,7 @@ const dedupeChannelIds = (channelIds: ReadonlyArray<ChannelId>): ReadonlyArray<C
   return unique;
 };
 
-export const rowToScheduleConfig = (row: CheckRow): ScheduleConfig =>
+export const rowToScheduleConfig = (row: CheckRow): CheckSchedule =>
   row.schedule_type === "period"
     ? {
         scheduleType: "period",

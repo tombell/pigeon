@@ -1,7 +1,7 @@
+import type { CheckSchedule } from "@pigeon/contract";
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 
-import type { ScheduleConfig } from "./index.ts";
 import {
   computeGraceDeadline,
   computeNextDeadlines,
@@ -15,7 +15,7 @@ import {
 describe("@pigeon/core schedule evaluator", () => {
   describe("period schedules", () => {
     it("computes next expected arrival and grace deadline for period + grace", async () => {
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "period",
         periodSeconds: 3600,
         graceSeconds: 300,
@@ -30,7 +30,7 @@ describe("@pigeon/core schedule evaluator", () => {
     });
 
     it("supports zero grace seconds", async () => {
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "period",
         periodSeconds: 60,
         graceSeconds: 0,
@@ -47,7 +47,7 @@ describe("@pigeon/core schedule evaluator", () => {
 
   describe("cron schedules with IANA timezones", () => {
     it("computes next occurrence in UTC and named IANA timezones", async () => {
-      const londonSchedule: ScheduleConfig = {
+      const londonSchedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "0 9 * * 1-5",
         timezone: "Europe/London",
@@ -64,7 +64,7 @@ describe("@pigeon/core schedule evaluator", () => {
     });
 
     it("handles winter vs summer offset in America/New_York", async () => {
-      const nySchedule: ScheduleConfig = {
+      const nySchedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "0 9 * * *",
         timezone: "America/New_York",
@@ -89,7 +89,7 @@ describe("@pigeon/core schedule evaluator", () => {
     it("handles DST spring-forward when a scheduled local time is skipped (America/New_York)", async () => {
       // On 2026-03-08 in America/New_York, clocks spring forward from 01:59:59 EST (-05:00)
       // to 03:00:00 EDT (-04:00). Local 02:30 does not exist.
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "30 2 * * *",
         timezone: "America/New_York",
@@ -112,7 +112,7 @@ describe("@pigeon/core schedule evaluator", () => {
     it("handles DST spring-forward in Europe/London", async () => {
       // On 2026-03-29 in Europe/London, clocks spring forward from 00:59:59 GMT (+00:00)
       // to 02:00:00 BST (+01:00). Local 01:15 is skipped.
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "15 1 * * *",
         timezone: "Europe/London",
@@ -134,7 +134,7 @@ describe("@pigeon/core schedule evaluator", () => {
       // On 2026-10-25 in Europe/Berlin, 02:00-02:59 occurs twice:
       //   1st occurrence (CEST +02:00): 02:30 = 2026-10-25T00:30:00.000Z
       //   2nd occurrence (CET  +01:00): 02:30 = 2026-10-25T01:30:00.000Z
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "30 2 * * *",
         timezone: "Europe/Berlin",
@@ -167,7 +167,7 @@ describe("@pigeon/core schedule evaluator", () => {
       // On 2026-11-01 in America/New_York, 01:00-01:59 occurs twice:
       //   1st occurrence (EDT -04:00): 01:30 = 2026-11-01T05:30:00.000Z
       //   2nd occurrence (EST -05:00): 01:30 = 2026-11-01T06:30:00.000Z
-      const schedule: ScheduleConfig = {
+      const schedule: CheckSchedule = {
         scheduleType: "cron",
         cronExpr: "30 1 * * *",
         timezone: "America/New_York",
