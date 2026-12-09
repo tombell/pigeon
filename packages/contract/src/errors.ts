@@ -90,12 +90,3 @@ export class ChannelDeliveryError extends Schema.Error<ChannelDeliveryError>(
     httpApiStatus: 502,
   },
 ) {}
-
-export type PigeonApiError =
-  | CheckNotFound
-  | PingKeyNotFound
-  | ChannelNotFound
-  | Unauthorized
-  | InvalidSchedule
-  | ValidationError
-  | ChannelDeliveryError;
