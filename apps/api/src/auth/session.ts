@@ -11,7 +11,6 @@ import {
   timingSafeStringEqual,
   verifySessionSignature,
 } from "./crypto.ts";
-import type { SessionHmacKeySource } from "./crypto.ts";
 
 export interface PasswordPrincipal {
   readonly mode: "password";
@@ -54,7 +53,7 @@ export interface SessionTokenSigner {
 }
 
 const createSessionTokenWithKey = async (
-  keySource: SessionHmacKeySource,
+  keySource: Promise<CryptoKey>,
   options?: {
     readonly ttlSeconds?: number | undefined;
     readonly nowMs?: number | undefined;
@@ -74,7 +73,7 @@ const createSessionTokenWithKey = async (
 
 const verifySessionTokenWithKey = async (
   token: string,
-  keySource: SessionHmacKeySource,
+  keySource: Promise<CryptoKey>,
   options?: {
     readonly nowMs?: number | undefined;
   },
@@ -149,4 +148,4 @@ export const createSessionToken = async (
     readonly ttlSeconds?: number | undefined;
     readonly nowMs?: number | undefined;
   },
-): Promise<string> => createSessionTokenWithKey(secret, options);
+): Promise<string> => createSessionTokenWithKey(importSessionHmacKey(secret), options);

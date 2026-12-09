@@ -147,8 +147,7 @@ const sendWebhook = (
           secretValues.push(value);
         }
       }
-      const redacted = redactSecrets(extractErrorMessage(error), secretValues);
-      return truncateUtf8Bytes(redacted);
+      return redactSecrets(extractErrorMessage(error), secretValues);
     },
   });
 
@@ -169,8 +168,8 @@ const deliverToChannel = <R>(
       })
       .pipe(
         Effect.asVoid,
-        Effect.mapError((error) => truncateUtf8Bytes(extractErrorMessage(error))),
-        Effect.catchDefect((defect) => Effect.fail(truncateUtf8Bytes(extractErrorMessage(defect)))),
+        Effect.mapError((error) => extractErrorMessage(error)),
+        Effect.catchDefect((defect) => Effect.fail(extractErrorMessage(defect))),
       );
   }
 
@@ -262,7 +261,7 @@ const markNotificationFailed = <R>(
 ): Effect.Effect<void, never, R> =>
   db
     .prepare("UPDATE notifications SET status = 'failed', error = ? WHERE id = ?")
-    .bind(truncateUtf8Bytes(error), id)
+    .bind(error, id)
     .run()
     .pipe(Effect.asVoid);
 

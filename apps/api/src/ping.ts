@@ -33,7 +33,7 @@ export const truncatePingBody = (
   raw: string | null | undefined,
   maxBytes: number = MAX_PING_BODY_BYTES,
 ): string | null => {
-  if (!raw || raw.length === 0) {
+  if (!raw) {
     return null;
   }
 
