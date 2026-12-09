@@ -8,18 +8,6 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
 /**
- * Policy controlling how repeated wall-clock times during a DST fall-back
- * transition are scheduled.
- *
- * Defaults to `"earlier"` (first occurrence before the offset change).
- */
-export type DstOverlapPolicy = Cron.DstOverlapPolicy;
-
-export interface CronEvaluationOptions {
-  readonly onDstOverlap?: DstOverlapPolicy | undefined;
-}
-
-/**
  * Computed deadlines for a check:
  * - `expectedAt`: when the next ping is expected (`up -> grace` boundary)
  * - `graceEndsAt`: `expectedAt + graceSeconds` (`grace -> down` boundary)
@@ -102,7 +90,6 @@ const validatePeriodSeconds = (periodSeconds: number): Effect.Effect<number, Sch
 export const parseCronSchedule = (
   cronExpr: string,
   timezone: string,
-  options?: CronEvaluationOptions,
 ): Effect.Effect<Cron.Cron, ScheduleError> =>
   Effect.suspend(() => {
     const zone = parseIanaTimezone(timezone);
@@ -115,9 +102,7 @@ export const parseCronSchedule = (
       );
     }
 
-    const parsed = parseFiveFieldCron(cronExpr, zone.value, {
-      onDstOverlap: options?.onDstOverlap ?? "earlier",
-    });
+    const parsed = parseFiveFieldCron(cronExpr, zone.value);
     if (Result.isFailure(parsed)) {
       return Effect.fail(
         new ScheduleError({
@@ -148,7 +133,6 @@ export const validateSchedule = (schedule: CheckSchedule): Effect.Effect<void, S
 export const computeNextExpectedAt = (
   schedule: CheckSchedule,
   from: DateTime.DateTime.Input,
-  options?: CronEvaluationOptions,
 ): Effect.Effect<DateTime.Utc, ScheduleError> =>
   Effect.gen(function* () {
     yield* validateGraceSeconds(schedule.graceSeconds);
@@ -159,7 +143,7 @@ export const computeNextExpectedAt = (
       return DateTime.add(fromUtc, { seconds: periodSeconds });
     }
 
-    const cron = yield* parseCronSchedule(schedule.cronExpr, schedule.timezone, options);
+    const cron = yield* parseCronSchedule(schedule.cronExpr, schedule.timezone);
     const nextDate = Cron.next(cron, fromUtc);
     return DateTime.fromDateUnsafe(nextDate);
   });
@@ -184,10 +168,9 @@ export const computeGraceDeadline = (
 export const computeNextDeadlines = (
   schedule: CheckSchedule,
   from: DateTime.DateTime.Input,
-  options?: CronEvaluationOptions,
 ): Effect.Effect<ScheduleDeadlines, ScheduleError> =>
   Effect.gen(function* () {
-    const expectedAt = yield* computeNextExpectedAt(schedule, from, options);
+    const expectedAt = yield* computeNextExpectedAt(schedule, from);
     const graceEndsAt = yield* computeGraceDeadline(expectedAt, schedule.graceSeconds);
     return { expectedAt, graceEndsAt };
   });
