@@ -10,11 +10,3 @@ export const getSafeNextPath = (next: string | undefined): string => {
   }
   return raw;
 };
-
-/** The `next` param that brings the user back to `target` after signing in, if any. */
-export const loginNextFor = (target: string): string | undefined => {
-  if (target === "" || target === "/" || target === "/login" || target.startsWith("/login?")) {
-    return undefined;
-  }
-  return target;
-};

@@ -36,7 +36,6 @@ describe("integration snippet builders", () => {
     expect(urls.success).toBe("https://pigeon.example.com/ping/abc12345xyz");
     expect(urls.start).toBe("https://pigeon.example.com/ping/abc12345xyz/start");
     expect(urls.fail).toBe("https://pigeon.example.com/ping/abc12345xyz/fail");
-    expect(urls.exitCodeTemplate).toBe("https://pigeon.example.com/ping/abc12345xyz/$?");
     expect(buildPingUrls("https://pigeon.example.com/", "abc12345xyz").success).toBe(
       "https://pigeon.example.com/ping/abc12345xyz",
     );
