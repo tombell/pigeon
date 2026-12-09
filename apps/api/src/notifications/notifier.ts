@@ -61,10 +61,8 @@ export interface NotificationRow {
   readonly id: string;
   readonly check_id: string | null;
   readonly channel_id: string;
-  readonly incident_id?: string | null;
   readonly event: NotificationEvent;
   readonly status: NotificationStatus;
-  readonly attempt_count?: number;
   readonly created_at: string;
   readonly last_attempt_at: string | null;
   readonly sent_at: string | null;
@@ -224,7 +222,7 @@ const findExistingIncidentNotification = <R>(
 ): Effect.Effect<Notification | null, never, R> =>
   db
     .prepare(
-      `SELECT id, check_id, channel_id, incident_id, event, status, attempt_count, created_at, last_attempt_at, sent_at, error
+      `SELECT id, check_id, channel_id, event, status, created_at, last_attempt_at, sent_at, error
        FROM notifications
        WHERE check_id = ? AND channel_id = ? AND incident_id = ? AND event = ?
        LIMIT 1`,
@@ -394,15 +392,12 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
     notifyCheck: (input) =>
       Effect.gen(function* () {
         const occurredAt = input.occurredAt ?? now();
-        const channels =
-          input.channels !== undefined
-            ? input.channels
-            : yield* resolveChannelsForCheck(
-                deps.db,
-                input.check.id,
-                deps.defaultAlertEmail,
-                occurredAt,
-              );
+        const channels = yield* resolveChannelsForCheck(
+          deps.db,
+          input.check.id,
+          deps.defaultAlertEmail,
+          occurredAt,
+        );
 
         if (channels.length === 0) {
           return [];
@@ -449,17 +444,8 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
 
         return yield* Effect.forEach(
           channels,
-          (channel) => {
-            if (!channel.enabled) {
-              return Effect.succeed<NotificationDeliveryResult>({
-                channelId: channel.id,
-                notification: null,
-                skipped: true,
-                skipReason: "channel_disabled",
-              });
-            }
-
-            return deliverAndRecord({
+          (channel) =>
+            deliverAndRecord({
               channel,
               checkId: input.check.id,
               incidentId,
@@ -474,24 +460,22 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
                 pingSnippet: input.pingSnippet,
                 publicUrl: deps.publicUrl,
               },
-            });
-          },
+            }),
           { concurrency: 5 },
         );
       }),
 
     sendTest: (input) =>
       Effect.gen(function* () {
-        const occurredAt = input.occurredAt ?? now();
         const result = yield* deliverAndRecord({
           channel: input.channel,
-          checkId: input.check?.id ?? null,
+          checkId: null,
           incidentId: null,
           event: "test",
           formatInput: {
             event: "test",
-            occurredAt,
-            check: input.check ?? null,
+            occurredAt: now(),
+            check: null,
             channelName: input.channel.name,
             testMessage: input.message ?? null,
             publicUrl: deps.publicUrl,

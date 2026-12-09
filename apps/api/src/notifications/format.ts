@@ -146,9 +146,6 @@ export const buildEventSummary = (input: FormatMessageInput): string => {
     if (input.testMessage && input.testMessage.trim().length > 0) {
       return input.testMessage.trim();
     }
-    if (input.check) {
-      return `Test notification for check "${input.check.name}".`;
-    }
     return `Test notification from Pigeon${input.channelName ? ` for channel "${input.channelName}"` : ""}.`;
   }
 
