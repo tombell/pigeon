@@ -34,12 +34,11 @@ import {
 } from "./checks.ts";
 import type { DbClient } from "./db.ts";
 import {
-  Notifier,
   createChannel,
   deleteChannel,
   getChannelById,
   listChannels,
-  makeNotifierLayer,
+  makeNotifier,
   updateChannel,
 } from "./notifications/index.ts";
 import type { EmailTransport, NotifierService } from "./notifications/index.ts";
@@ -93,34 +92,42 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
 
   const nowIso = () => (deps.now ? deps.now() : new Date()).toISOString();
 
-  const PingLive = HttpApiBuilder.group(PigeonApi, "ping", (handlers) =>
-    Effect.gen(function* () {
-      const notifier = yield* Notifier;
-      const ping = (pingKey: string, event: PingEvent, readBody: boolean) =>
-        handleHttpPing({
-          db: deps.db,
-          notifier,
-          pingKey,
-          event,
-          readBody,
-          now: deps.now,
-          waitUntil: deps.waitUntil,
-        });
+  const notifier =
+    deps.notifier ??
+    makeNotifier({
+      db: deps.db,
+      email: deps.email,
+      fromEmail: deps.fromEmail,
+      defaultAlertEmail: deps.alertEmail,
+      publicUrl: deps.publicUrl,
+      now: nowIso,
+    });
 
-      return handlers
-        .handle("get", ({ params }) => ping(params.key, { kind: "success" }, false))
-        .handle("post", ({ params }) => ping(params.key, { kind: "success" }, true))
-        .handle("startGet", ({ params }) => ping(params.key, { kind: "start" }, false))
-        .handle("start", ({ params }) => ping(params.key, { kind: "start" }, true))
-        .handle("failGet", ({ params }) => ping(params.key, { kind: "fail" }, false))
-        .handle("fail", ({ params }) => ping(params.key, { kind: "fail" }, true))
-        .handle("exitCodeGet", ({ params }) =>
-          ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, false),
-        )
-        .handle("exitCode", ({ params }) =>
-          ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, true),
-        );
-    }),
+  const ping = (pingKey: string, event: PingEvent, readBody: boolean) =>
+    handleHttpPing({
+      db: deps.db,
+      notifier,
+      pingKey,
+      event,
+      readBody,
+      now: deps.now,
+      waitUntil: deps.waitUntil,
+    });
+
+  const PingLive = HttpApiBuilder.group(PigeonApi, "ping", (handlers) =>
+    handlers
+      .handle("get", ({ params }) => ping(params.key, { kind: "success" }, false))
+      .handle("post", ({ params }) => ping(params.key, { kind: "success" }, true))
+      .handle("startGet", ({ params }) => ping(params.key, { kind: "start" }, false))
+      .handle("start", ({ params }) => ping(params.key, { kind: "start" }, true))
+      .handle("failGet", ({ params }) => ping(params.key, { kind: "fail" }, false))
+      .handle("fail", ({ params }) => ping(params.key, { kind: "fail" }, true))
+      .handle("exitCodeGet", ({ params }) =>
+        ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, false),
+      )
+      .handle("exitCode", ({ params }) =>
+        ping(params.key, { kind: "exit_code", exitCode: params.exitCode }, true),
+      ),
   );
 
   const ChecksLive = HttpApiBuilder.group(PigeonApi, "checks", (handlers) =>
@@ -152,25 +159,22 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
   );
 
   const ChannelsLive = HttpApiBuilder.group(PigeonApi, "channels", (handlers) =>
-    Effect.gen(function* () {
-      const notifier = yield* Notifier;
-      return handlers
-        .handle("list", () => listChannels(deps.db).pipe(Effect.map((channels) => ({ channels }))))
-        .handle("get", ({ params }) => getChannelById(deps.db, params.id))
-        .handle("create", ({ payload }) => createChannel(deps.db, payload))
-        .handle("update", ({ params, payload }) => updateChannel(deps.db, params.id, payload))
-        .handle("delete", ({ params }) => deleteChannel(deps.db, params.id))
-        .handle("test", ({ params, payload }) =>
-          Effect.gen(function* () {
-            const channel = yield* getChannelById(deps.db, params.id);
-            const notification = yield* notifier.sendTest({
-              channel,
-              message: payload?.message,
-            });
-            return { notification };
-          }),
-        );
-    }),
+    handlers
+      .handle("list", () => listChannels(deps.db).pipe(Effect.map((channels) => ({ channels }))))
+      .handle("get", ({ params }) => getChannelById(deps.db, params.id))
+      .handle("create", ({ payload }) => createChannel(deps.db, payload))
+      .handle("update", ({ params, payload }) => updateChannel(deps.db, params.id, payload))
+      .handle("delete", ({ params }) => deleteChannel(deps.db, params.id))
+      .handle("test", ({ params, payload }) =>
+        Effect.gen(function* () {
+          const channel = yield* getChannelById(deps.db, params.id);
+          const notification = yield* notifier.sendTest({
+            channel,
+            message: payload?.message,
+          });
+          return { notification };
+        }),
+      ),
   );
 
   const DashboardLive = HttpApiBuilder.group(PigeonApi, "dashboard", (handlers) =>
@@ -225,17 +229,6 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     ),
   );
 
-  const NotifierLive = deps.notifier
-    ? Layer.succeed(Notifier, deps.notifier)
-    : makeNotifierLayer({
-        db: deps.db,
-        email: deps.email,
-        fromEmail: deps.fromEmail,
-        defaultAlertEmail: deps.alertEmail,
-        publicUrl: deps.publicUrl,
-        now: nowIso,
-      });
-
   const authRuntime = createAuthRuntime(deps.auth);
   const AuthRoutes = makeAuthRoutes(authRuntime, deps.isDev);
   const AuthMiddleware = makeAuthMiddleware(authRuntime, deps.isDev);
@@ -247,7 +240,6 @@ export const makePigeonHttpLayer = (deps: PigeonApiDeps) => {
     Layer.provide(PingsLive),
     Layer.provide(ChannelsLive),
     Layer.provide(DashboardLive),
-    Layer.provide(NotifierLive),
     Layer.provide(Etag.layerWeak),
     Layer.provide(HttpPlatform.layer),
   );

@@ -1,10 +1,7 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ChannelDeliveryError, Notification, NotificationId } from "@pigeon/contract";
 import type { Channel, CheckId, NotificationEvent, NotificationStatus } from "@pigeon/contract";
-import type { RuntimeContext } from "alchemy/RuntimeContext";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import type { DbClient } from "#src/db.ts";
@@ -495,10 +492,3 @@ export const makeNotifier = <R = never>(deps: NotifierDeps<R>): NotifierService<
       }),
   };
 };
-
-export class Notifier extends Context.Service<Notifier, NotifierService<RuntimeContext>>()(
-  "pigeon/Notifier",
-) {}
-
-export const makeNotifierLayer = (deps: NotifierDeps<RuntimeContext>): Layer.Layer<Notifier> =>
-  Layer.succeed(Notifier, makeNotifier(deps));
