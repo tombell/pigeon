@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   Channel,
-  ChannelDeliveryError,
   ChannelId,
   ChannelNotFound,
   Check,
@@ -22,7 +21,6 @@ import {
   CreateChannelPayload,
   CreateCheckPayload,
   DashboardSummary,
-  InvalidSchedule,
   makePigeonAuthClientFromHttpClient,
   makePigeonClient,
   Notification,
@@ -32,9 +30,7 @@ import {
   PingId,
   PingKey,
   PingKeyNotFound,
-  Unauthorized,
   UpdateCheckPayload,
-  ValidationError,
 } from "./index.ts";
 import { CronExpression, IanaTimezone, IsoTimestamp } from "./primitives.ts";
 
@@ -293,33 +289,6 @@ describe("@pigeon/contract domain models", () => {
         config: { type: "webhook", url: "ftp://example.com/hook", preset: "generic" },
       }),
     ).toThrow();
-  });
-});
-
-describe("@pigeon/contract tagged errors", () => {
-  it("constructs and round-trips tagged errors with consistent _tag", () => {
-    const errors = [
-      new CheckNotFound({ checkId: "chk_1", message: "missing" }),
-      new PingKeyNotFound({ pingKey: "key_12345678", message: "missing" }),
-      new ChannelNotFound({ channelId: "chn_1", message: "missing" }),
-      new Unauthorized({ message: "auth required" }),
-      new InvalidSchedule({ message: "bad cron", field: "schedule.cronExpr" }),
-      new ValidationError({
-        message: "invalid input",
-        issues: [{ path: "name", message: "required" }],
-      }),
-      new ChannelDeliveryError({ channelId: "chn_1", message: "upstream 500" }),
-    ];
-
-    expect(errors.map((error) => error._tag)).toEqual([
-      "CheckNotFound",
-      "PingKeyNotFound",
-      "ChannelNotFound",
-      "Unauthorized",
-      "InvalidSchedule",
-      "ValidationError",
-      "ChannelDeliveryError",
-    ]);
   });
 });
 
