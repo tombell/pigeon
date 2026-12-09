@@ -145,7 +145,6 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
         email,
         fromEmail,
         alertEmail,
-        publicUrl,
         notifier,
         isDev,
         auth,

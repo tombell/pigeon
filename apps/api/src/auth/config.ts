@@ -1,5 +1,3 @@
-export type AuthMode = "access" | "password";
-
 export const DEFAULT_SESSION_COOKIE_NAME = "pigeon_session";
 export const DEFAULT_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 export const DEFAULT_JWKS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes

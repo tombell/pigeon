@@ -10,10 +10,15 @@ import * as Schema from "effect/Schema";
 
 import type { AccessPrincipal } from "./access.ts";
 import { createAccessJwtVerifier } from "./access.ts";
-import type { AuthConfig } from "./config.ts";
+import type {
+  AccessAuthConfig,
+  AuthConfig,
+  MisconfiguredAuthConfig,
+  PasswordAuthConfig,
+} from "./config.ts";
 import { DEFAULT_SESSION_COOKIE_NAME, DEFAULT_SESSION_TTL_SECONDS } from "./config.ts";
 import type { PasswordPrincipal, SessionTokenSigner } from "./session.ts";
-import { createSessionToken, createSessionTokenSigner, verifyPassword } from "./session.ts";
+import { createSessionTokenSigner, verifyPassword } from "./session.ts";
 
 export type AuthPrincipal = AccessPrincipal | PasswordPrincipal;
 
@@ -191,54 +196,69 @@ const redirectToLoginResponse = (
   return applySecurityHeaders(response, options);
 };
 
-export interface AuthRuntime {
-  readonly config: AuthConfig;
+interface AuthRuntimeBase {
   readonly cookieName: string;
-  readonly sessionSigner: SessionTokenSigner | null;
   readonly authenticate: (
     req: HttpServerRequest.HttpServerRequest,
     nowMs?: number,
   ) => Promise<AuthCheckResult>;
 }
 
+export type AuthRuntime =
+  | (AuthRuntimeBase & {
+      readonly mode: "password";
+      readonly config: PasswordAuthConfig;
+      readonly sessionSigner: SessionTokenSigner;
+    })
+  | (AuthRuntimeBase & {
+      readonly mode: "access" | "misconfigured";
+      readonly config: AccessAuthConfig | MisconfiguredAuthConfig;
+      readonly sessionSigner: null;
+    });
+
 export const createAuthRuntime = (config: AuthConfig): AuthRuntime => {
-  const cookieName =
-    config.mode === "password"
-      ? (config.cookieName ?? DEFAULT_SESSION_COOKIE_NAME)
-      : DEFAULT_SESSION_COOKIE_NAME;
-  const accessVerifier = config.mode === "access" ? createAccessJwtVerifier(config) : null;
-  const sessionSigner = config.mode === "password" ? createSessionTokenSigner(config.secret) : null;
+  if (config.mode === "misconfigured") {
+    return {
+      mode: "misconfigured",
+      config,
+      cookieName: DEFAULT_SESSION_COOKIE_NAME,
+      sessionSigner: null,
+      authenticate: async () => ({ ok: false, reason: config.reason }),
+    };
+  }
 
-  const authenticate = async (
-    req: HttpServerRequest.HttpServerRequest,
-    nowMs?: number,
-  ): Promise<AuthCheckResult> => {
-    if (config.mode === "misconfigured") {
-      return { ok: false, reason: config.reason };
-    }
+  if (config.mode === "access") {
+    const accessVerifier = createAccessJwtVerifier(config);
+    return {
+      mode: "access",
+      config,
+      cookieName: DEFAULT_SESSION_COOKIE_NAME,
+      sessionSigner: null,
+      authenticate: async (req, nowMs) => {
+        const token = req.headers["cf-access-jwt-assertion"];
+        if (!token) {
+          return { ok: false, reason: "Missing Cf-Access-Jwt-Assertion header." };
+        }
+        return accessVerifier.verify(token, nowMs);
+      },
+    };
+  }
 
-    if (config.mode === "access") {
-      if (!accessVerifier) {
-        return { ok: false, reason: "Access verifier not initialized." };
-      }
-      const token = req.headers["cf-access-jwt-assertion"];
+  const cookieName = config.cookieName ?? DEFAULT_SESSION_COOKIE_NAME;
+  const sessionSigner = createSessionTokenSigner(config.secret);
+  return {
+    mode: "password",
+    config,
+    cookieName,
+    sessionSigner,
+    authenticate: async (req, nowMs) => {
+      const token = req.cookies[cookieName];
       if (!token) {
-        return { ok: false, reason: "Missing Cf-Access-Jwt-Assertion header." };
+        return { ok: false, reason: "Missing session cookie." };
       }
-      return accessVerifier.verify(token, nowMs);
-    }
-
-    if (!sessionSigner) {
-      return { ok: false, reason: "Session verifier not initialized." };
-    }
-    const token = req.cookies[cookieName];
-    if (!token) {
-      return { ok: false, reason: "Missing session cookie." };
-    }
-    return sessionSigner.verify(token, { nowMs });
+      return sessionSigner.verify(token, { nowMs });
+    },
   };
-
-  return { config, cookieName, sessionSigner, authenticate };
 };
 
 export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
@@ -272,15 +292,15 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
     "POST",
     "/api/auth/login",
     Effect.gen(function* () {
-      const config = runtime.config;
-      if (config.mode !== "password") {
+      if (runtime.mode !== "password") {
         return unauthorizedResponse(
-          config.mode === "access"
+          runtime.mode === "access"
             ? "Password login is disabled when Cloudflare Access mode is active."
             : "Authentication is not properly configured.",
           { isDev, routeKind: "auth-endpoint" },
         );
       }
+      const { config, sessionSigner } = runtime;
 
       const req = yield* HttpServerRequest.HttpServerRequest;
       const rawBody = yield* req.json.pipe(Effect.orElseSucceed(() => ({})));
@@ -298,11 +318,7 @@ export const makeAuthRoutes = (runtime: AuthRuntime, isDev: boolean) => {
       }
 
       const ttlSeconds = config.sessionTtlSeconds ?? DEFAULT_SESSION_TTL_SECONDS;
-      const token = yield* Effect.promise(() =>
-        runtime.sessionSigner
-          ? runtime.sessionSigner.create({ ttlSeconds })
-          : createSessionToken(config.secret, { ttlSeconds }),
-      );
+      const token = yield* Effect.promise(() => sessionSigner.create({ ttlSeconds }));
 
       return HttpServerResponse.jsonUnsafe({
         authenticated: true,
