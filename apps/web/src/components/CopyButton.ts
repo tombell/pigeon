@@ -14,7 +14,7 @@ export const CopyButtonMessage = UiSchema.TaggedEnum({
   ExpiredCopiedNotice: {},
 });
 
-/** Writes text to the clipboard. A refused write is ignored, like the old button did. */
+/** Writes text to the clipboard. A refused write is ignored. */
 export class CopyText extends Command.Service<CopyText>()("pigeon/CopyText", {
   args: { text: Schema.String },
   success: CopyButtonMessage,

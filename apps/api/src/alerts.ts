@@ -22,9 +22,6 @@ export interface DownAlertEvent {
 
 /**
  * Effect service port for dispatching outbound alerts when a check enters `down`.
- *
- * Notification channel delivery (email & webhooks) is implemented separately
- * and wired in by providing a concrete `AlertDispatcher` layer.
  */
 interface AlertDispatcherService {
   readonly dispatchDownAlert: (event: DownAlertEvent) => Effect.Effect<void, unknown>;

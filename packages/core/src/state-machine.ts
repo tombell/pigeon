@@ -132,7 +132,6 @@ export const evaluateSweep = (
       };
     }
 
-    // Deadline not yet passed (inclusive boundary: `now <= nextDeadlineAt`).
     if (now.epochMilliseconds <= state.nextDeadlineAt.epochMilliseconds) {
       return {
         changed: false,
@@ -170,7 +169,6 @@ export const evaluateSweep = (
       };
     }
 
-    // `status === "grace"` and `now > nextDeadlineAt` -> grace has expired.
     return {
       changed: true,
       previousStatus: "grace",
@@ -265,7 +263,6 @@ export const applyPing = (
       };
     }
 
-    // Success ping (`kind === "success"` or `exit_code === 0`).
     const nextExpectedAt = yield* computeNextExpectedAt(state.schedule, now);
     const wasDown = state.status === "down";
 

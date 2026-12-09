@@ -378,7 +378,6 @@ export const makeAuthMiddleware = (runtime: AuthRuntime, isDev: boolean) =>
           return applySecurityHeaders(response, { isDev, routeKind });
         }
 
-        // Same-origin CSRF check on state-changing API requests.
         if (
           (routeKind === "protected-api" || routeKind === "auth-endpoint") &&
           STATE_CHANGING_METHODS.has(req.method.toUpperCase()) &&
@@ -396,7 +395,6 @@ export const makeAuthMiddleware = (runtime: AuthRuntime, isDev: boolean) =>
           return applySecurityHeaders(response, { isDev, routeKind });
         }
 
-        // Fallback login page in password mode.
         if (routeKind === "login-page" && runtime.config.mode === "password") {
           const auth = yield* Effect.promise(() => runtime.authenticate(req));
           if (auth.ok && req.method.toUpperCase() === "GET") {
@@ -416,7 +414,6 @@ export const makeAuthMiddleware = (runtime: AuthRuntime, isDev: boolean) =>
           );
         }
 
-        // Protected API and protected dashboard routes require valid credentials.
         const auth = yield* Effect.promise(() => runtime.authenticate(req));
         if (!auth.ok) {
           if (routeKind === "protected-api") {
