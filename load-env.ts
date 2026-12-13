@@ -1,7 +1,7 @@
 // Loads `.env` (or `.env.local` during `alchemy dev`) into `process.env` before
 // the stack modules are evaluated.
 //
-// The stack reads the custom domain and ping policy from `process.env`, and the
+// The stack reads the custom domain and Access policies from `process.env`, and the
 // Worker module reads the email settings at import time for its binding.
 // Alchemy exposes the env file to the Worker's runtime config. Loading it here
 // also makes it available during deployment. Shell variables take precedence.

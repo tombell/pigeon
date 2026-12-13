@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import type { InputProps } from "alchemy/Input";
+import type { Input, InputProps } from "alchemy/Input";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -31,9 +31,11 @@ if (process.env.PIGEON_FROM_EMAIL) {
 
 export const PigeonEmail = Cloudflare.Email.SendEmail("PigeonEmail", sendEmailProps);
 
-export const PigeonWorkerRouting = Context.Reference<
-  InputProps<Pick<Cloudflare.Workers.WorkerProps, "domain" | "workersDev">>
->("PigeonWorkerRouting", { defaultValue: () => ({}) });
+export const PigeonWorkerConfig = Context.Reference<
+  InputProps<Pick<Cloudflare.Workers.WorkerProps, "domain" | "workersDev">> & {
+    readonly env?: { readonly PIGEON_ACCESS_AUD?: Input<string> };
+  }
+>("PigeonWorkerConfig", { defaultValue: () => ({}) });
 
 const workerProps: Cloudflare.Workers.WorkerProps = {
   main: import.meta.url,
@@ -62,13 +64,15 @@ const isAssetsFetcher = (value: unknown): value is AssetsFetcher =>
 
 export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker>()(
   "PigeonWorker",
-  Effect.map(PigeonWorkerRouting, (routing) => ({ ...workerProps, ...routing })),
+  Effect.map(PigeonWorkerConfig, (config) => ({ ...workerProps, ...config })),
   Effect.gen(function* () {
     const db = yield* Cloudflare.D1.QueryDatabase(PigeonDb);
     const email = yield* Cloudflare.Email.Send(PigeonEmail);
     const workerEnv = yield* Cloudflare.Workers.WorkerEnvironment;
 
     const isDev = yield* Alchemy.ALCHEMY_DEV;
+    const phase = yield* Alchemy.ALCHEMY_PHASE;
+    const workerConfig = yield* PigeonWorkerConfig;
     const fromEmail = yield* Config.String("PIGEON_FROM_EMAIL").pipe(
       Config.withDefault("alerts@pigeon.local"),
     );
@@ -86,7 +90,10 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
     const rawAccessTeamDomain = yield* Config.String("PIGEON_ACCESS_TEAM_DOMAIN").pipe(
       Config.option,
     );
-    const rawAccessAud = yield* Config.String("PIGEON_ACCESS_AUD").pipe(Config.option);
+    const rawAccessAud =
+      phase === "plan" && workerConfig.env?.PIGEON_ACCESS_AUD !== undefined
+        ? Option.none()
+        : yield* Config.String("PIGEON_ACCESS_AUD").pipe(Config.option);
     const rawAccessAllowedEmails = yield* Config.String("PIGEON_ACCESS_ALLOWED_EMAILS").pipe(
       Config.option,
     );
@@ -100,7 +107,7 @@ export default class PigeonWorker extends Cloudflare.Workers.Worker<PigeonWorker
       isDev,
     });
 
-    if (auth.mode === "misconfigured") {
+    if (phase !== "plan" && auth.mode === "misconfigured") {
       yield* Effect.logWarning("Pigeon auth is misconfigured and will fail closed", {
         configuredMode: auth.configuredMode,
         reason: auth.reason,
