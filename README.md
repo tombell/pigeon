@@ -45,11 +45,11 @@ How the local stack fits together: [docs/architecture.md](./docs/architecture.md
 
 ### Deploy
 
-Alchemy provisions the Worker, D1 database, migrations, static assets, email binding, cron trigger, and (when `PIGEON_DOMAIN` is set) the custom domain and its DNS record. A few things must exist in your Cloudflare account first:
+Alchemy provisions the Worker, D1 database, migrations, static assets, email binding, cron trigger, and (when `PIGEON_DOMAIN` is set) the custom domain, its DNS record, and Cloudflare Access applications. A few things must exist in your Cloudflare account first:
 
 1. **A zone** (a domain on Cloudflare) if you want email alerts, a custom hostname, or Cloudflare Access. Without one, Pigeon deploys to `*.workers.dev` and you should use password auth and webhook alerts.
 2. **Email Routing** enabled on that zone, with each alert inbox verified as a destination address. See [Email](#email-cloudflare-email-sending).
-3. **An Access application** for the dashboard if you use `PIGEON_AUTH_MODE=access`. For `/ping/*`, choose a static-IP policy managed by Alchemy or a manual bypass. See [Cloudflare Access](#cloudflare-access-recommended).
+3. **Cloudflare Zero Trust** enabled on your account (with a team domain and login method) if you use `PIGEON_AUTH_MODE=access`. Alchemy manages the dashboard Access application and optionally the `/ping/*` static-IP application. See [Cloudflare Access](#cloudflare-access-recommended).
 
 Then copy `.env.example` to `.env` and fill it in. A typical production setup:
 
@@ -60,7 +60,6 @@ PIGEON_ALERT_EMAIL=you@example.com
 
 PIGEON_AUTH_MODE=access
 PIGEON_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
-PIGEON_ACCESS_AUD=<application-aud-tag>
 PIGEON_ACCESS_ALLOWED_EMAILS=you@example.com
 
 ALCHEMY_STAGE=prod
@@ -80,7 +79,7 @@ This builds the web app and runs `alchemy deploy`, which shows the plan and asks
 
 Instead of keeping production values in `.env`, you can store them in 1Password and resolve them at deploy time with the [1Password CLI](https://developer.1password.com/docs/cli/). `.env.op` holds `op://` secret references (no secret values), so it is committed.
 
-1. Create a **Secure Note** item named `Cloudflare` in a `Pigeon` vault, with a custom field for each reference in `.env.op` (`domain`, `alert-email`, `from-email`, `access-team-domain`, `access-aud`, `allowed-emails`). Use the password field type for sensitive values. Edit `.env.op` if your vault, item, or field names differ.
+1. Create a **Secure Note** item named `Cloudflare` in a `Pigeon` vault, with a custom field for each reference in `.env.op` (`domain`, `alert-email`, `from-email`, `access-team-domain`, `allowed-emails`, plus `access-app-id` if adopting an existing dashboard Access app). Use the password field type for sensitive values. Edit `.env.op` if your vault, item, or field names differ.
 2. Delete `.env`, or variables missing from `.env.op` will still be read from it.
 3. Deploy:
 
@@ -104,17 +103,18 @@ pnpm destroy
 
 ## Environment variables
 
-| Variable                                         | Purpose                                                                                                         |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `PIGEON_ALERT_EMAIL`                             | Primary verified destination for alerts; also seeds a default email channel when checks have no channels linked |
-| `PIGEON_FROM_EMAIL`                              | Sender address on your Cloudflare zone (e.g. `alerts@example.com`)                                              |
-| `PIGEON_ISSUE_EMAIL`                             | Where Cloudflare emails Workers Issues for the Pigeon Worker itself; defaults to `PIGEON_ALERT_EMAIL`           |
-| `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN`           | Public base URL used in alert links                                                                             |
-| `PIGEON_PING_ALLOWED_IP`                         | Optional comma-separated public IPv4 or IPv6 addresses allowed to ping the custom domain                        |
-| `PIGEON_PING_ACCESS_APP_ID`                      | Existing `/ping/*` Access application ID for Alchemy to adopt                                                   |
-| `PIGEON_AUTH_MODE`                               | `access` (recommended) or `password`                                                                            |
-| `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_AUD` | Required when `PIGEON_AUTH_MODE=access`                                                                         |
-| `PIGEON_AUTH_SECRET`                             | Required when `PIGEON_AUTH_MODE=password` (`openssl rand -hex 32`)                                              |
+| Variable                                                    | Purpose                                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `PIGEON_ALERT_EMAIL`                                        | Primary verified destination for alerts; also seeds a default email channel when checks have no channels linked    |
+| `PIGEON_FROM_EMAIL`                                         | Sender address on your Cloudflare zone (e.g. `alerts@example.com`)                                                 |
+| `PIGEON_ISSUE_EMAIL`                                        | Where Cloudflare emails Workers Issues for the Pigeon Worker itself; defaults to `PIGEON_ALERT_EMAIL`              |
+| `PIGEON_PUBLIC_URL` or `PIGEON_DOMAIN`                      | Public base URL used in alert links                                                                                |
+| `PIGEON_PING_ALLOWED_IP`                                    | Optional comma-separated public IPv4 or IPv6 addresses allowed to ping the custom domain                           |
+| `PIGEON_PING_ACCESS_APP_ID`                                 | Existing `/ping/*` Access application ID for Alchemy to adopt                                                      |
+| `PIGEON_AUTH_MODE`                                          | `access` (recommended) or `password`                                                                               |
+| `PIGEON_ACCESS_TEAM_DOMAIN`, `PIGEON_ACCESS_ALLOWED_EMAILS` | Required when `PIGEON_AUTH_MODE=access`; Alchemy provisions the dashboard Access application and binds its AUD tag |
+| `PIGEON_ACCESS_APP_ID`                                      | Existing dashboard Access application ID for Alchemy to adopt                                                      |
+| `PIGEON_AUTH_SECRET`                                        | Required when `PIGEON_AUTH_MODE=password` (`openssl rand -hex 32`)                                                 |
 
 See `.env.example` for the full list.
 
@@ -164,16 +164,19 @@ Ping URLs use a per-check key and can also require a specific source IP. The das
 
 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) is free for up to 50 users.
 
-1. **Zero Trust → Access → Applications → Add → Self-hosted** for your Pigeon hostname (dashboard + `/api/*`).
-2. Add an **Allow** policy for your identity (email or IdP).
-3. Configure [static-IP ping access](#restrict-pings-to-static-ips), or add a Bypass policy on a separate application for `your-host/ping/*` to accept pings from any IP. Optionally bypass `/api/health` for external probes.
-4. Set in `.env`:
+1. Set in `.env` (or 1Password via `.env.op`):
 
 ```bash
+PIGEON_DOMAIN=pigeon.example.com
 PIGEON_AUTH_MODE=access
 PIGEON_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
-PIGEON_ACCESS_AUD=<your-application-aud-tag>
+PIGEON_ACCESS_ALLOWED_EMAILS=you@example.com
 ```
+
+2. Deploy with credentials that can edit Access applications and policies. Alchemy creates a self-hosted `Pigeon` Access application on `PIGEON_DOMAIN` with an **Allow** policy for `PIGEON_ACCESS_ALLOWED_EMAILS`, wires its AUD tag directly into the Worker's `PIGEON_ACCESS_AUD` binding, applies the Access application before publishing the Worker, and disables the Worker's `workers.dev` and version-preview URLs. Local development skips the Access application.
+3. Configure [static-IP ping access](#restrict-pings-to-static-ips), or add a Bypass policy on a separate application for `<PIGEON_DOMAIN>/ping/*` to accept pings from any IP. Optionally bypass `/api/health` for external probes.
+
+If you already have a dashboard Access application for `PIGEON_DOMAIN`, set `PIGEON_ACCESS_APP_ID` to **that application's ID** before the first deploy. Find it under **Zero Trust → Access controls → Applications**. Alchemy takes ownership of the application — keeping its AUD tag — and replaces its policies with the `PIGEON_ACCESS_ALLOWED_EMAILS` allowlist. For 1Password deploys, add an `access-app-id` field to `Pigeon/Cloudflare` and uncomment `PIGEON_ACCESS_APP_ID` in `.env.op` (you no longer need `access-aud`). For a new application, omit the ID.
 
 ### Restrict pings to static IPs
 

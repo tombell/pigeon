@@ -1,6 +1,6 @@
 # Architecture & monorepo
 
-Pigeon is a pnpm monorepo. All Cloudflare infrastructure (Worker, D1 database and migrations, `* * * * *` Cron Trigger, static SPA assets, and Cloudflare Email Sending) is declared in TypeScript via `@alchemy.run/cloudflare` and [`alchemy.run.ts`](../alchemy.run.ts) — no `wrangler.jsonc`, `wrangler.toml`, or manually created D1 IDs.
+Pigeon is a pnpm monorepo. All Cloudflare infrastructure (Worker, D1 database and migrations, `* * * * *` Cron Trigger, static SPA assets, Cloudflare Email Sending, and Cloudflare Access applications) is declared in TypeScript via `@alchemy.run/cloudflare` and [`alchemy.run.ts`](../alchemy.run.ts) — no `wrangler.jsonc`, `wrangler.toml`, or manually created D1 IDs.
 
 ## Layout
 
@@ -27,7 +27,7 @@ alchemy.run.ts  # Alchemy stack entrypoint (single command dev & deploy)
   - Uses local Alchemy state instead of the Cloudflare state store
 - `dev:web` runs the Vite dev server at `http://localhost:5173` with hot module reloading, proxying `/api/*` and `/ping/*` to the Worker. Set `PIGEON_DEV_WORKER_URL` if the Worker runs on another port.
 
-[`load-env.ts`](../load-env.ts) loads `.env.local` during `alchemy dev` and `.env` otherwise, before the stack modules are evaluated, because `apps/api/src/index.ts` reads some variables at import time to shape resources. Variables already set in the shell take precedence.
+[`load-env.ts`](../load-env.ts) loads `.env.local` during `alchemy dev` and `.env` otherwise, before the stack modules are evaluated, because `alchemy.run.ts` reads the custom domain and Access configuration from `process.env` and `apps/api/src/index.ts` reads email settings at import time to shape resources. Variables already set in the shell take precedence.
 
 ## Web dashboard (`apps/web`)
 

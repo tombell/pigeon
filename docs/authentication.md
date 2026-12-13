@@ -6,9 +6,9 @@ Setup steps for Cloudflare Access and password mode are in the [README](../READM
 
 ## Cloudflare Access (`PIGEON_AUTH_MODE=access`)
 
-On every protected request, the Worker verifies the `Cf-Access-Jwt-Assertion` RS256 signature against `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` using Web Crypto, validates `iss`, `aud`, `exp`, and `nbf`, and rejects missing or invalid tokens with `401 Unauthorized`.
+On deploy, Alchemy provisions a self-hosted `PigeonAccess` application for `PIGEON_DOMAIN` with an **Allow** policy for `PIGEON_ACCESS_ALLOWED_EMAILS` (or adopts an existing application via `PIGEON_ACCESS_APP_ID`), ensures the Access application is ready before publishing the custom domain, disables `workers.dev` and version-preview URLs, and wires the application's `aud` output directly into the Worker's `PIGEON_ACCESS_AUD` binding.
 
-Optional defense-in-depth: `PIGEON_ACCESS_ALLOWED_EMAILS` restricts which JWT `email` claims are accepted.
+On every protected request, the Worker still performs full defense-in-depth verification of the `Cf-Access-Jwt-Assertion` RS256 signature against `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` using Web Crypto, validates `iss`, `aud`, `exp`, `nbf`, and the `PIGEON_ACCESS_ALLOWED_EMAILS` email allowlist, and rejects missing or invalid tokens with `401 Unauthorized`.
 
 ## Password mode (`PIGEON_AUTH_MODE=password`)
 
