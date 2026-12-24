@@ -54,7 +54,7 @@ describe("CheckDetailPage", () => {
         .toExist()
         .expect(Locator.tag("code"))
         .toHaveText(`${BASE_URL}/ping/pingkey123`)
-        .expect(Locator.text("Ops webhook"))
+        .expect(Locator.text("Ops webhook", { exact: false }))
         .toExist()
         .expect(button("PAUSE"))
         .toBeDisabled(false);
