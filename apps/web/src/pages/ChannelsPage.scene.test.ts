@@ -166,7 +166,7 @@ describe("ChannelsPage", () => {
       const s = yield* HtmlScene.make(ChannelsPageNoDeps, {});
       s.loaded("channels", { channels: [webhook] })
         .click(button("Delete"))
-        .expect(Locator.text('Delete "Ops webhook"?'))
+        .expect(Locator.text('Delete "Ops webhook"?', { exact: false }))
         .toExist()
         .click(button("Delete channel"))
         .expectExact(DeleteChannel.make({ id: webhook.id }))

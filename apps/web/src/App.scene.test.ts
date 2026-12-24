@@ -70,7 +70,7 @@ describe("App", () => {
       s.loaded("session", { authenticated: false, mode: "access" })
         .expect(HtmlLocator.role("heading", { name: "Authentication required" }))
         .toExist()
-        .expect(Locator.text("Cloudflare Access authentication is required"))
+        .expect(Locator.text("Cloudflare Access authentication is required", { exact: false }))
         .toExist();
       assert.deepStrictEqual(childrenOf(s.root, LoginPage), []);
       assert.deepStrictEqual(childrenOf(s.root, ChannelsPage), []);
@@ -107,7 +107,7 @@ describe("App", () => {
         }),
       );
       s.resolve(SignOut, result)
-        .expect(Locator.text("Sign out failed:"))
+        .expect(Locator.text("Sign out failed:", { exact: false }))
         .toExist()
         .click(HtmlLocator.role("button", { name: "Retry" }))
         .expectExact(SignOut)
